@@ -55,6 +55,12 @@ import {
   buildTryOutPacketChartSeries,
   type EquivalentJlptEstimate,
 } from '../utils/tryOutAnalytics';
+import {
+  getDaysSinceLastStudy,
+  getTopWrongItems,
+  shouldOfferFiveMinuteReturn,
+  type BeginnerProgressObject,
+} from '../utils/beginnerProgress';
 import { ChoukaiAudioPlayer } from './ChoukaiAudioPlayer';
 import { ChoukaiTranscriptPanel } from './ChoukaiTranscriptPanel';
 import { TryOutComparisonChart } from './TryOutComparisonChart';
@@ -104,6 +110,8 @@ interface ReportAndSimSectionProps {
   onReportCompleted: (report: ComputedTryOutReport) => void;
   onNavigateAnki: () => void;
   onNavigateLearn: () => void;
+  beginnerProgress?: BeginnerProgressObject;
+  onStartFiveMinuteSession?: () => void;
 }
 
 function getScoreBarTone(score: number): {
@@ -165,6 +173,8 @@ export function ReportAndSimSection({
   onTogglePacketPart,
   onNavigateAnki,
   onNavigateLearn,
+  beginnerProgress,
+  onStartFiveMinuteSession,
 }: ReportAndSimSectionProps) {
   const [partCompletionWarning, setPartCompletionWarning] = useState<{
     partId: TryOutPacketPartId;
@@ -510,21 +520,120 @@ export function ReportAndSimSection({
       </header>
 
       {activeTab === 'chart' ? (
-        <TryOutComparisonChart
-          series={chartSeries}
-          equivalentEstimate={equivalentEstimate}
-          activePacketId={packetOpened ? selectedPacketId : undefined}
-          onSelectPacket={(packetId) => {
-            if (isTryOutPacketUnlocked(packetId, completedFirstPacketParts)) {
-              const targetPacket = getTryOutPacketById(packetId);
-              setPacketFeedback(null);
-              onTabChange('n2-official');
-              onSelectedLevelChange(targetPacket.level);
-              onSelectPacket(packetId);
-              onPacketOpenedChange(true);
-            }
-          }}
-        />
+        <div className="space-y-4">
+          {beginnerProgress && shouldOfferFiveMinuteReturn(beginnerProgress) && (
+            <section
+              aria-label="Kembali belajar 5 menit"
+              className="rounded-2xl border border-primary/30 bg-primary-container/35 p-4"
+            >
+              <p className="text-xs font-bold text-primary">
+                Sudah {getDaysSinceLastStudy(beginnerProgress)} hari tidak belajar
+              </p>
+              <h3 className="mt-0.5 font-display text-base font-bold text-on-surface">
+                Mulai ringan 5 menit dulu?
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                Sesi singkat membantu mengembalikan kebiasaan belajar tanpa terasa berat.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  if (onStartFiveMinuteSession) {
+                    onStartFiveMinuteSession();
+                  } else {
+                    onNavigateLearn();
+                  }
+                }}
+                className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover sm:w-auto"
+              >
+                Mulai 5 menit saja
+              </button>
+            </section>
+          )}
+
+          {beginnerProgress && (
+            <section
+              aria-label="Perlu diulang"
+              className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-on-surface">
+                  Perlu diulang
+                </h3>
+                <span className="text-xs text-on-surface-variant">
+                  3 item paling sering salah
+                </span>
+              </div>
+              {getTopWrongItems(beginnerProgress, 3).length === 0 ? (
+                <div className="mt-3 space-y-2.5">
+                  <p className="text-xs leading-relaxed text-on-surface-variant">
+                    Belum ada catatan salah dari Mini Kuis. Selesaikan satu Mini Kuis bab untuk melihat item yang perlu diprioritaskan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      onNavigateLearn();
+                    }}
+                    className="m3-tactile inline-flex min-h-[44px] items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
+                  >
+                    Buka Materi &amp; Mini Kuis
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <ul className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
+                    {getTopWrongItems(beginnerProgress, 3).map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-kanji text-sm font-bold text-on-surface">
+                            {item.label}
+                          </p>
+                          <p className="truncate text-xs text-on-surface-variant">
+                            {item.sublabel}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-primary">
+                          {item.jumlahSalah}x salah
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      onNavigateLearn();
+                    }}
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container sm:w-auto"
+                  >
+                    Ulangi di Materi
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          <TryOutComparisonChart
+            series={chartSeries}
+            equivalentEstimate={equivalentEstimate}
+            activePacketId={packetOpened ? selectedPacketId : undefined}
+            onSelectPacket={(packetId) => {
+              if (isTryOutPacketUnlocked(packetId, completedFirstPacketParts)) {
+                const targetPacket = getTryOutPacketById(packetId);
+                setPacketFeedback(null);
+                onTabChange('n2-official');
+                onSelectedLevelChange(targetPacket.level);
+                onSelectPacket(packetId);
+                onPacketOpenedChange(true);
+              }
+            }}
+          />
+        </div>
       ) : activeTab === 'n2-official' ? (
         activeFormPart ? (
           <TryOutFormRunner

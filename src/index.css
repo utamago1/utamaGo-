@@ -65,6 +65,7 @@ html.dark,
 @theme {
   --font-display: "Plus Jakarta Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-kanji: "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-surface: var(--m3-surface);

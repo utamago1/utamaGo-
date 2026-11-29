@@ -1,21 +1,73 @@
-import { useState } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  Clock,
-  FileText,
-  Headphones,
-  Layers,
-  Search,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Lock, Search, SlidersHorizontal } from 'lucide-react';
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
+import type { AnkiSrsMap } from '../utils/ankiSrs';
+import {
+  countChapterLearnedItems,
+  createDefaultBeginnerProgress,
+  resolveChapterPathRecommendation,
+  setBeginnerModeMahir,
+  type BeginnerProgressObject,
+  type ChapterPathStep,
+} from '../utils/beginnerProgress';
 import type { BunpouN2Item } from '../utils/bunpouN2Parser';
+import {
+  buildChapterMiniQuiz,
+  type ChapterMiniQuizQuestion,
+} from '../utils/chapterMiniQuiz';
 import { vibrateTap } from '../utils/haptics';
+import {
+  loadKanjiAnkiQueue,
+  subscribeKanjiAnkiQueue,
+  type KanjiAnkiQueueStore,
+} from '../utils/kanjiAnkiQueue';
+import {
+  chunkKanjiIntoChapters,
+  getCachedKanjiLevel,
+  loadAllKanjiLevels,
+  loadKanjiLevel,
+  makeKanjiLessonId,
+  type KanjiEntry,
+} from '../utils/kanjiData';
+import {
+  loadKosakataAnkiQueue,
+  subscribeKosakataAnkiQueue,
+  type KosakataAnkiQueueStore,
+} from '../utils/kosakataAnkiQueue';
+import {
+  chunkKosakataIntoChapters,
+  getCachedKosakataLevel,
+  loadKosakataLevel,
+  makeKosakataLessonId,
+  type KosakataEntry,
+} from '../utils/kosakataData';
+import {
+  isJlptLevelUnlocked,
+  JLPT_LEVELS_ASC,
+} from '../utils/levelProgression';
+import {
+  loadMateriLevel,
+  loadMateriTab,
+  saveMateriLevel,
+  saveMateriTab,
+  type MateriTab,
+} from '../utils/materiPrefs';
 import type { AppTab } from './AppShellNav';
 import { BunpouSection } from './BunpouSection';
+import { ChapterMiniQuizModal } from './ChapterMiniQuizModal';
+import { KanjiSection, type ExternalKanjiTarget } from './KanjiSection';
+import {
+  KosakataSection,
+  type ExternalKosakataTarget,
+} from './KosakataSection';
 
-type LearnCategory = 'bunpou' | 'kosakata' | 'dokkai' | 'choukai';
+export interface ExternalLessonTarget {
+  tab: MateriTab | 'quiz';
+  level: JlptLevel;
+  chapterNumber: number;
+  nonce: number;
+}
 
 interface LearnScreenProps {
   unlockedLevel: JlptLevel;
@@ -25,6 +77,9 @@ interface LearnScreenProps {
   bunpouN2Items: BunpouN2Item[];
   bunpouN1Items: BunpouN2Item[];
   reviewedLessonIds?: string[];
+  ankiSrs?: AnkiSrsMap;
+  beginnerProgress?: BeginnerProgressObject;
+  externalLessonTarget?: ExternalLessonTarget | null;
   onMarkLessonReviewed?: (lessonId: string) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
   onOpenDictionary?: () => void;
@@ -33,66 +88,28 @@ interface LearnScreenProps {
   onNavigate?: (tab: AppTab) => void;
 }
 
-const LEARN_CATEGORIES: ReadonlyArray<{
-  id: LearnCategory;
+const MATERI_TAB_ITEMS: ReadonlyArray<{
+  id: MateriTab;
   labelId: string;
   labelEn: string;
-  comingSoon: boolean;
 }> = [
-  { id: 'kosakata', labelId: 'Kosakata', labelEn: 'Vocab', comingSoon: true },
-  { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar', comingSoon: false },
-  { id: 'dokkai', labelId: 'Dokkai', labelEn: 'Reading', comingSoon: true },
-  { id: 'choukai', labelId: 'Choukai', labelEn: 'Listening', comingSoon: true },
+  { id: 'kanji', labelId: 'Kanji', labelEn: 'Kanji' },
+  { id: 'kosakata', labelId: 'Kosakata', labelEn: 'Vocab' },
+  { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar' },
 ];
 
-const COMING_SOON_CATEGORIES: Record<
-  Exclude<LearnCategory, 'bunpou'>,
-  {
-    titleId: string;
-    titleEn: string;
-    descriptionId: string;
-    descriptionEn: string;
-    ctaLabelId: string;
-    ctaLabelEn: string;
-    ctaTarget: 'anki' | 'tryout';
-    icon: typeof BookOpen;
-  }
-> = {
+const HEADER_SUBTITLE_MAP: Record<MateriTab, { id: string; en: string }> = {
+  kanji: {
+    id: 'Belajar kanji per bab sesuai level JLPT.',
+    en: 'Study kanji chapter by chapter by JLPT level.',
+  },
   kosakata: {
-    titleId: 'Materi Kosakata — Segera Hadir',
-    titleEn: 'Vocabulary Lessons — Coming Soon',
-    descriptionId:
-      'Modul pembelajaran kosakata terstruktur per bab & tema sedang disiapkan. Sambil menunggu, kamu bisa langsung mencari kosakata di Kamus N5–N1 atau menghafal ribuan kartu di tab Anki.',
-    descriptionEn:
-      'Structured vocabulary lessons organized by chapter and theme are on the way. In the meantime, browse the N5–N1 Dictionary or memorize thousands of flashcards in the Anki tab.',
-    ctaLabelId: 'Latih Kosakata di Tab Anki',
-    ctaLabelEn: 'Practice Vocab in Anki Tab',
-    ctaTarget: 'anki',
-    icon: Layers,
+    id: 'Belajar kosakata inti per bab sesuai level JLPT.',
+    en: 'Study core vocabulary by chapter and JLPT level.',
   },
-  dokkai: {
-    titleId: 'Materi Dokkai — Segera Hadir',
-    titleEn: 'Reading (Dokkai) Lessons — Coming Soon',
-    descriptionId:
-      'Panduan bedah wacana bacaan (Tanbun, Chuubun, Choubun, & pencarian informasi) sedang disusun. Sementara ini kamu sudah bisa langsung berlatih soal bacaan teks penuh JLPT N3, N2 & N1 di tab Tryout.',
-    descriptionEn:
-      'Step-by-step reading passage breakdowns (short, medium, long passages & info retrieval) are being prepared. For now, practice full JLPT N3, N2 & N1 reading sets in the Tryout tab.',
-    ctaLabelId: 'Latihan Dokkai di Tab Tryout',
-    ctaLabelEn: 'Practice Reading in Tryout Tab',
-    ctaTarget: 'tryout',
-    icon: FileText,
-  },
-  choukai: {
-    titleId: 'Materi Choukai — Segera Hadir',
-    titleEn: 'Listening (Choukai) Lessons — Coming Soon',
-    descriptionId:
-      'Materi pembahasan strategi menyimak Mondai 1–5 beserta transkrip sedang disiapkan. Untuk latihan menyimak sekarang, buka tab Tryout yang sudah dilengkapi audio resmi & transkrip Choukai JLPT N3, N2 & N1.',
-    descriptionEn:
-      'Listening strategy guides for Mondai 1–5 with scripts are on the way. To practice listening right now, open the Tryout tab with full JLPT N3, N2 & N1 audio and transcripts.',
-    ctaLabelId: 'Latihan Audio Choukai di Tab Tryout',
-    ctaLabelEn: 'Practice Listening Audio in Tryout Tab',
-    ctaTarget: 'tryout',
-    icon: Headphones,
+  bunpou: {
+    id: 'Pelajari pola tata bahasa, nuansa, dan komparasi.',
+    en: 'Learn grammar patterns, nuances, and comparisons.',
   },
 };
 
@@ -104,141 +121,457 @@ export function LearnScreen({
   bunpouN2Items,
   bunpouN1Items,
   reviewedLessonIds = [],
+  ankiSrs,
+  beginnerProgress,
+  externalLessonTarget,
   onMarkLessonReviewed,
   onAwardPracticeXp,
   onOpenDictionary,
   onNavigateProfile,
-  onOpenTryOut,
-  onNavigate,
 }: LearnScreenProps) {
   const { t } = useLanguage();
-  // Default to Bunpou since Kosakata, Dokkai, and Choukai are marked "Segera hadir"
-  const [subTab, setSubTab] = useState<LearnCategory>('bunpou');
+  const [subTab, setSubTab] = useState<MateriTab>(() => loadMateriTab());
+  const [selectedLevel, setSelectedLevel] = useState<JlptLevel>(() =>
+    loadMateriLevel(),
+  );
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
 
-  const renderComingSoonSection = (
-    categoryId: Exclude<LearnCategory, 'bunpou'>,
-  ) => {
-    const info = COMING_SOON_CATEGORIES[categoryId];
-    const Icon = info.icon;
-    const title = t(info.titleId, info.titleEn);
-    const description = t(info.descriptionId, info.descriptionEn);
-    const ctaLabel = t(info.ctaLabelId, info.ctaLabelEn);
-    return (
-      <section
-        aria-label={title}
-        className="mx-auto w-full max-w-2xl rounded-2xl border border-outline-variant bg-surface-container-low p-5 text-center sm:p-6"
-      >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-surface-container text-primary">
-          <Icon className="h-6 w-6" aria-hidden="true" />
+  const [pendingKanjiFocus, setPendingKanjiFocus] =
+    useState<ExternalKanjiTarget | null>(null);
+  const [pendingKosakataFocus, setPendingKosakataFocus] =
+    useState<ExternalKosakataTarget | null>(null);
+  const [pendingChapterOpen, setPendingChapterOpen] = useState<{
+    chapterNumber: number;
+    level: JlptLevel;
+    nonce: number;
+  } | null>(null);
+  const [pendingQuizChapter, setPendingQuizChapter] = useState<{
+    level: JlptLevel;
+    chapterNumber: number;
+    nonce: number;
+  } | null>(null);
+  const [activeMiniQuiz, setActiveMiniQuiz] = useState<{
+    level: JlptLevel;
+    chapterNumber: number;
+    questions: ChapterMiniQuizQuestion[];
+    kanjiItems: KanjiEntry[];
+  } | null>(null);
+  const [quizNotice, setQuizNotice] = useState<string>('');
+
+  const [levelKanjiEntries, setLevelKanjiEntries] = useState<KanjiEntry[]>(
+    () => getCachedKanjiLevel(loadMateriLevel()) ?? [],
+  );
+  const [levelKosakataEntries, setLevelKosakataEntries] = useState<
+    KosakataEntry[]
+  >(() => getCachedKosakataLevel(loadMateriLevel()) ?? []);
+  const [levelDataReadyFor, setLevelDataReadyFor] = useState<JlptLevel | null>(
+    null,
+  );
+  const [kanjiQueue, setKanjiQueue] = useState<KanjiAnkiQueueStore>(() =>
+    loadKanjiAnkiQueue(),
+  );
+  const [kosakataQueue, setKosakataQueue] = useState<KosakataAnkiQueueStore>(
+    () => loadKosakataAnkiQueue(),
+  );
+
+  const handledTargetNonceRef = useRef<number>(0);
+  const kosakataReturnRef = useRef<{
+    wordId: string;
+    level: JlptLevel;
+    chapterNumber: number | null;
+  } | null>(null);
+
+  const activeProgress = useMemo(
+    () => beginnerProgress ?? createDefaultBeginnerProgress(),
+    [beginnerProgress],
+  );
+  const modeMahir = activeProgress.modeMahir;
+
+  useEffect(() => {
+    const unsubKanji = subscribeKanjiAnkiQueue(setKanjiQueue);
+    const unsubKosakata = subscribeKosakataAnkiQueue(setKosakataQueue);
+    return () => {
+      unsubKanji();
+      unsubKosakata();
+    };
+  }, []);
+
+  // Lazy-load Kanji & Kosakata for selected level to compute chapter path & mini quiz
+  useEffect(() => {
+    let cancelled = false;
+    const cachedK = getCachedKanjiLevel(selectedLevel);
+    const cachedV = getCachedKosakataLevel(selectedLevel);
+    if (cachedK && cachedV) {
+      setLevelKanjiEntries(cachedK);
+      setLevelKosakataEntries(cachedV);
+      setLevelDataReadyFor(selectedLevel);
+      return;
+    }
+
+    void Promise.all([
+      loadKanjiLevel(selectedLevel).catch(() => [] as KanjiEntry[]),
+      loadKosakataLevel(selectedLevel).catch(() => [] as KosakataEntry[]),
+    ]).then(([kEntries, vEntries]) => {
+      if (cancelled) return;
+      setLevelKanjiEntries(kEntries);
+      setLevelKosakataEntries(vEntries);
+      setLevelDataReadyFor(selectedLevel);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLevel]);
+
+  const activeBunpouItems = useMemo(() => {
+    if (selectedLevel === 'N5') return bunpouN5Items;
+    if (selectedLevel === 'N4') return bunpouN4Items;
+    if (selectedLevel === 'N3') return bunpouN3Items;
+    if (selectedLevel === 'N2') return bunpouN2Items;
+    return bunpouN1Items;
+  }, [
+    selectedLevel,
+    bunpouN5Items,
+    bunpouN4Items,
+    bunpouN3Items,
+    bunpouN2Items,
+    bunpouN1Items,
+  ]);
+
+  const kanjiChapters = useMemo(
+    () => chunkKanjiIntoChapters(levelKanjiEntries, selectedLevel),
+    [levelKanjiEntries, selectedLevel],
+  );
+
+  const kosakataChapters = useMemo(
+    () => chunkKosakataIntoChapters(levelKosakataEntries, selectedLevel),
+    [levelKosakataEntries, selectedLevel],
+  );
+
+  const bunpouChapters = useMemo(() => {
+    const map = new Map<number, BunpouN2Item[]>();
+    for (const item of activeBunpouItems) {
+      const list = map.get(item.lessonNumber);
+      if (list) list.push(item);
+      else map.set(item.lessonNumber, [item]);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([lessonNumber, items]) => ({ lessonNumber, items }));
+  }, [activeBunpouItems]);
+
+  const reviewedSet = useMemo(
+    () => new Set(reviewedLessonIds),
+    [reviewedLessonIds],
+  );
+  const kanjiQueueIds = useMemo(
+    () => new Set(Object.keys(kanjiQueue)),
+    [kanjiQueue],
+  );
+  const kosakataQueueIds = useMemo(
+    () => new Set(Object.keys(kosakataQueue)),
+    [kosakataQueue],
+  );
+
+  const totalPathChapters = Math.max(
+    kanjiChapters.length,
+    kosakataChapters.length,
+    bunpouChapters.length,
+    1,
+  );
+
+  const chapterRecommendation = useMemo(
+    () =>
+      resolveChapterPathRecommendation({
+        level: selectedLevel,
+        chapterCount: totalPathChapters,
+        progress: activeProgress,
+        kanjiChapterDone: (ch) => {
+          const target = kanjiChapters[ch - 1];
+          if (!target || target.items.length === 0) return true;
+          const learned = countChapterLearnedItems(
+            target.items.map((k) => makeKanjiLessonId(k.id)),
+            activeProgress,
+            reviewedSet,
+            kanjiQueueIds,
+            ankiSrs,
+          );
+          return learned >= target.items.length;
+        },
+        kosakataChapterDone: (ch) => {
+          const target = kosakataChapters[ch - 1];
+          if (!target || target.items.length === 0) return true;
+          const learned = countChapterLearnedItems(
+            target.items.map((w) => makeKosakataLessonId(w.id)),
+            activeProgress,
+            reviewedSet,
+            kosakataQueueIds,
+            ankiSrs,
+          );
+          return learned >= target.items.length;
+        },
+        bunpouChapterDone: (ch) => {
+          const target =
+            bunpouChapters.find((b) => b.lessonNumber === ch) ??
+            bunpouChapters[ch - 1];
+          if (!target || target.items.length === 0) return true;
+          const learned = countChapterLearnedItems(
+            target.items.map((b) => b.id),
+            activeProgress,
+            reviewedSet,
+            undefined,
+            ankiSrs,
+          );
+          return learned >= target.items.length;
+        },
+      }),
+    [
+      selectedLevel,
+      totalPathChapters,
+      activeProgress,
+      kanjiChapters,
+      kosakataChapters,
+      bunpouChapters,
+      reviewedSet,
+      kanjiQueueIds,
+      kosakataQueueIds,
+      ankiSrs,
+    ],
+  );
+
+  const launchMiniQuizForChapter = useCallback(
+    (chapterNumber: number) => {
+      const kChap = kanjiChapters[chapterNumber - 1]?.items ?? [];
+      const vChap = kosakataChapters[chapterNumber - 1]?.items ?? [];
+      const bChap =
+        (
+          bunpouChapters.find((b) => b.lessonNumber === chapterNumber) ??
+          bunpouChapters[chapterNumber - 1]
+        )?.items ?? [];
+
+      const questions = buildChapterMiniQuiz({
+        level: selectedLevel,
+        chapterNumber,
+        kanjiChapterItems: kChap,
+        kosakataChapterItems: vChap,
+        bunpouChapterItems: bChap,
+        allKanjiPool: levelKanjiEntries,
+        allKosakataPool: levelKosakataEntries,
+        allBunpouPool: activeBunpouItems,
+        maxQuestions: 8,
+      });
+
+      if (questions.length === 0) {
+        setQuizNotice(
+          `Soal Mini Kuis ${selectedLevel} Bab ${chapterNumber} belum tersedia untuk level ini.`,
+        );
+        return;
+      }
+
+      setQuizNotice('');
+      setActiveMiniQuiz({
+        level: selectedLevel,
+        chapterNumber,
+        questions,
+        kanjiItems: kChap,
+      });
+    },
+    [
+      activeBunpouItems,
+      bunpouChapters,
+      kanjiChapters,
+      kosakataChapters,
+      levelKanjiEntries,
+      levelKosakataEntries,
+      selectedLevel,
+    ],
+  );
+
+  // Handle deep-link navigation from HomeScreen or Onboarding
+  useEffect(() => {
+    if (!externalLessonTarget) return;
+    if (externalLessonTarget.nonce === handledTargetNonceRef.current) return;
+    handledTargetNonceRef.current = externalLessonTarget.nonce;
+
+    setSelectedLevel(externalLessonTarget.level);
+    saveMateriLevel(externalLessonTarget.level);
+    setMobileDetailOpen(false);
+    setQuizNotice('');
+
+    if (externalLessonTarget.tab === 'quiz') {
+      setPendingQuizChapter({
+        level: externalLessonTarget.level,
+        chapterNumber: externalLessonTarget.chapterNumber,
+        nonce: externalLessonTarget.nonce,
+      });
+    } else {
+      setSubTab(externalLessonTarget.tab);
+      saveMateriTab(externalLessonTarget.tab);
+      setPendingChapterOpen({
+        chapterNumber: externalLessonTarget.chapterNumber,
+        level: externalLessonTarget.level,
+        nonce: externalLessonTarget.nonce,
+      });
+    }
+  }, [externalLessonTarget]);
+
+  // Trigger deferred quiz open once selectedLevel's data finishes loading
+  useEffect(() => {
+    if (!pendingQuizChapter) return;
+    if (
+      pendingQuizChapter.level !== selectedLevel ||
+      levelDataReadyFor !== selectedLevel
+    ) {
+      return;
+    }
+    const targetChapter = pendingQuizChapter.chapterNumber;
+    setPendingQuizChapter(null);
+    launchMiniQuizForChapter(targetChapter);
+  }, [
+    launchMiniQuizForChapter,
+    levelDataReadyFor,
+    pendingQuizChapter,
+    selectedLevel,
+  ]);
+
+  const handleSelectTab = (tab: MateriTab) => {
+    vibrateTap();
+    setSubTab(tab);
+    saveMateriTab(tab);
+    setMobileDetailOpen(false);
+    setQuizNotice('');
+  };
+
+  const handleSelectLevel = (level: JlptLevel) => {
+    vibrateTap();
+    setSelectedLevel(level);
+    saveMateriLevel(level);
+    setMobileDetailOpen(false);
+    setQuizNotice('');
+  };
+
+  const handleTapPathStep = (step: ChapterPathStep) => {
+    vibrateTap();
+    setQuizNotice('');
+    if (step === 'quiz') {
+      launchMiniQuizForChapter(chapterRecommendation.chapterNumber);
+      return;
+    }
+    setSubTab(step);
+    saveMateriTab(step);
+    setMobileDetailOpen(false);
+    setPendingChapterOpen({
+      chapterNumber: chapterRecommendation.chapterNumber,
+      level: selectedLevel,
+      nonce: Date.now(),
+    });
+  };
+
+  const handleOpenKanjiFromKosakata = useCallback(
+    async (
+      kanjiChar: string,
+      context: {
+        wordId: string;
+        level: JlptLevel;
+        chapterNumber: number | null;
+      },
+    ): Promise<{ found: boolean }> => {
+      const allKanji = await loadAllKanjiLevels();
+      const matched = allKanji.find((entry) => entry.kanji === kanjiChar);
+      if (!matched) {
+        return { found: false };
+      }
+      kosakataReturnRef.current = context;
+      setSelectedLevel(matched.level);
+      saveMateriLevel(matched.level);
+      setSubTab('kanji');
+      saveMateriTab('kanji');
+      setPendingKanjiFocus({
+        id: matched.id,
+        level: matched.level,
+        nonce: Date.now(),
+        fromKosakata: true,
+      });
+      setMobileDetailOpen(true);
+      return { found: true };
+    },
+    [],
+  );
+
+  const handleReturnToKosakata = useCallback(() => {
+    const ctx = kosakataReturnRef.current;
+    setSubTab('kosakata');
+    saveMateriTab('kosakata');
+    if (ctx) {
+      setSelectedLevel(ctx.level);
+      saveMateriLevel(ctx.level);
+      setPendingKosakataFocus({
+        id: ctx.wordId,
+        level: ctx.level,
+        chapterNumber: ctx.chapterNumber,
+        nonce: Date.now(),
+      });
+      setMobileDetailOpen(true);
+    } else {
+      setMobileDetailOpen(false);
+    }
+  }, []);
+
+  const pathSteps: ReadonlyArray<{
+    id: ChapterPathStep;
+    label: string;
+    done: boolean;
+  }> = [
+    { id: 'kanji', label: 'Kanji', done: chapterRecommendation.kanjiDone },
+    {
+      id: 'kosakata',
+      label: 'Kosakata',
+      done: chapterRecommendation.kosakataDone,
+    },
+    { id: 'bunpou', label: 'Bunpou', done: chapterRecommendation.bunpouDone },
+    { id: 'quiz', label: 'Kuis', done: chapterRecommendation.quizPassed },
+  ];
+
+  return (
+    <div className="w-full min-w-0 space-y-4 pb-8 font-sans lg:space-y-5 lg:pb-10">
+      {/* Compact Header: Title + 1-line description + 44x44 Kamus search icon */}
+      <header className="flex w-full min-w-0 items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
+            {t('Materi', 'Study Materials')}
+          </h2>
+          <p className="mt-0.5 truncate text-sm text-on-surface-variant">
+            {t(
+              HEADER_SUBTITLE_MAP[subTab].id,
+              HEADER_SUBTITLE_MAP[subTab].en,
+            )}
+          </p>
         </div>
 
-        <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-warning">
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t('Segera Hadir', 'Coming Soon')}</span>
-        </p>
-
-        <h3 className="mt-2 font-display text-lg font-extrabold text-on-surface sm:text-xl">
-          {title}
-        </h3>
-
-        <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-on-surface-variant sm:text-sm">
-          {description}
-        </p>
-
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        {onOpenDictionary && (
           <button
             type="button"
             onClick={() => {
               vibrateTap();
-              if (info.ctaTarget === 'anki' && onNavigate) {
-                onNavigate('anki');
-              } else {
-                onOpenTryOut();
-              }
+              onOpenDictionary();
             }}
-            className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-bold text-on-primary hover:bg-primary-hover sm:w-auto"
+            aria-label={t('Kamus N5–N1', 'N5–N1 Dictionary')}
+            title={t('Kamus N5–N1', 'N5–N1 Dictionary')}
+            className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
           >
-            <span>{ctaLabel}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Search className="h-5 w-5 text-primary" aria-hidden="true" />
           </button>
+        )}
+      </header>
 
-          {categoryId === 'kosakata' && onOpenDictionary ? (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenDictionary();
-              }}
-              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-5 py-2.5 text-[13px] font-bold text-on-surface hover:bg-surface-container sm:w-auto"
-            >
-              <Search className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{t('Buka Kamus Kosakata', 'Open Vocab Dictionary')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setSubTab('bunpou');
-              }}
-              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-5 py-2.5 text-[13px] font-bold text-on-surface hover:bg-surface-container sm:w-auto"
-            >
-              <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{t('Buka Materi Bunpou', 'Open Grammar Lessons')}</span>
-            </button>
-          )}
-        </div>
-      </section>
-    );
-  };
-
-  return (
-    <div className="w-full min-w-0 space-y-6">
-      {/* Unified consistent header across all 4 Materi tabs */}
-      <header className="w-full min-w-0 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
-              {subTab === 'bunpou'
-                ? t('Materi Bunpou', 'Grammar Lessons')
-                : t('Materi Belajar JLPT', 'JLPT Study Materials')}
-            </h2>
-            <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant sm:text-sm">
-              {subTab === 'bunpou'
-                ? t(
-                    'Pelajari pola tata bahasa Jepang, komparasi pola mirip, dan uji pemahaman.',
-                    'Learn Japanese grammar patterns, compare similar forms, and test your understanding.',
-                  )
-                : t(
-                    `Panduan & ringkasan JLPT · Akses Level ${unlockedLevel}`,
-                    `JLPT guides & summaries · Level ${unlockedLevel} Access`,
-                  )}
-            </p>
-          </div>
-
-          {onOpenDictionary && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenDictionary();
-              }}
-              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface hover:border-outline hover:bg-surface-container"
-            >
-              <Search className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>{t('Kamus N5–N1', 'N5–N1 Dictionary')}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Consistent 4-tab underline navigation (keeps 3 Segera Hadir tabs intact) */}
+      {/* Sticky Tabs (Kanji, Kosakata, Bunpou) + JLPT Level Selector (N5-N1) */}
+      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] z-30 -mx-4 space-y-2.5 border-b border-outline-variant bg-surface/95 px-4 pt-1 pb-3 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
         <nav
           role="tablist"
           aria-label={t('Kategori Materi', 'Study Categories')}
-          className="grid w-full grid-cols-[repeat(4,minmax(0,1fr))] border-b border-outline-variant sm:flex sm:items-center sm:gap-7"
+          className="grid w-full grid-cols-3 border-b border-outline-variant"
         >
-          {LEARN_CATEGORIES.map((tab) => {
+          {MATERI_TAB_ITEMS.map((tab) => {
             const active = subTab === tab.id;
             return (
               <button
@@ -246,36 +579,177 @@ export function LearnScreen({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  vibrateTap();
-                  setSubTab(tab.id);
-                  setMobileDetailOpen(false);
-                }}
-                className={`-mb-px inline-flex min-h-[44px] min-w-0 flex-col items-center justify-center whitespace-nowrap border-b-2 px-1 py-2 text-[13px] transition-colors sm:flex-row sm:gap-1.5 sm:px-0.5 sm:text-sm ${
+                onClick={() => handleSelectTab(tab.id)}
+                className={`-mb-px inline-flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-2 py-2 text-sm transition-colors ${
                   active
-                    ? 'border-primary font-semibold text-primary'
+                    ? 'border-primary font-bold text-primary'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 <span className="truncate">{t(tab.labelId, tab.labelEn)}</span>
-                {tab.comingSoon && (
-                  <span className="text-[10px] font-medium text-on-surface-variant sm:text-[11px]">
-                    <span className="hidden sm:inline">· </span>
-                    {t('Segera', 'Soon')}
-                  </span>
-                )}
               </button>
             );
           })}
         </nav>
-      </header>
 
-      {/* 1. KOSAKATA — Segera Hadir */}
-      {subTab === 'kosakata' && renderComingSoonSection('kosakata')}
+        <div
+          role="tablist"
+          aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
+          className="grid w-full grid-cols-5 gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+        >
+          {JLPT_LEVELS_ASC.map((lvl) => {
+            const selected = selectedLevel === lvl;
+            const unlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
+            const showLock = subTab === 'bunpou' && !unlocked;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-label={
+                  showLock
+                    ? `JLPT ${lvl} (${t('Terkunci', 'Locked')})`
+                    : `JLPT ${lvl}`
+                }
+                onClick={() => handleSelectLevel(lvl)}
+                className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
+                  selected
+                    ? 'bg-primary text-on-primary'
+                    : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                }`}
+              >
+                {showLock && (
+                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{lvl}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-      {/* 2. BUNPOU — Tersedia */}
+      {/* Jalur Belajar Bab (Kanji -> Kosakata -> Bunpou -> Mini Kuis) + Mode Pemula/Mahir */}
+      <section
+        aria-label="Jalur belajar bab"
+        className={
+          mobileDetailOpen
+            ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 lg:block'
+            : 'rounded-2xl border border-outline-variant bg-surface-container-low p-3.5'
+        }
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-primary">
+              Lanjut di sini · {selectedLevel} Bab{' '}
+              <span className="tabular-nums">
+                {chapterRecommendation.chapterNumber}
+              </span>
+            </p>
+            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+              Urutan disarankan (semua bab tetap bisa dibuka)
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={modeMahir}
+            onClick={() => {
+              vibrateTap();
+              setBeginnerModeMahir(!modeMahir);
+            }}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
+          >
+            <SlidersHorizontal
+              className="h-3.5 w-3.5 text-primary"
+              aria-hidden="true"
+            />
+            <span>{modeMahir ? 'Mode Mahir' : 'Mode Pemula'}</span>
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
+          {pathSteps.map((step, index) => {
+            const isNext = chapterRecommendation.nextStep === step.id;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => handleTapPathStep(step.id)}
+                className={`m3-tactile flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-xl border px-1.5 py-1.5 text-center transition-colors ${
+                  isNext
+                    ? 'border-primary bg-primary text-on-primary'
+                    : step.done
+                      ? 'border-success/40 bg-success-container/60 text-on-success-container'
+                      : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold leading-tight">
+                  {step.done ? (
+                    <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <span className="tabular-nums">{index + 1}.</span>
+                  )}
+                  <span className="truncate">{step.label}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {quizNotice && (
+          <p
+            role="status"
+            className="mt-2.5 text-xs font-medium text-on-surface-variant"
+          >
+            {quizNotice}
+          </p>
+        )}
+      </section>
+
+      {/* 1. KANJI */}
+      {subTab === 'kanji' && (
+        <KanjiSection
+          selectedLevel={selectedLevel}
+          onSelectLevel={handleSelectLevel}
+          reviewedLessonIds={reviewedLessonIds}
+          onMarkLessonReviewed={onMarkLessonReviewed}
+          mobileDetailOpen={mobileDetailOpen}
+          onMobileDetailOpenChange={setMobileDetailOpen}
+          externalOpenKanji={pendingKanjiFocus}
+          onReturnToKosakata={handleReturnToKosakata}
+          beginnerProgress={activeProgress}
+          modeMahir={modeMahir}
+          recommendedChapterNumber={chapterRecommendation.chapterNumber}
+          ankiSrs={ankiSrs}
+          externalOpenChapter={pendingChapterOpen}
+        />
+      )}
+
+      {/* 2. KOSAKATA */}
+      {subTab === 'kosakata' && (
+        <KosakataSection
+          selectedLevel={selectedLevel}
+          onSelectLevel={handleSelectLevel}
+          reviewedLessonIds={reviewedLessonIds}
+          onMarkLessonReviewed={onMarkLessonReviewed}
+          mobileDetailOpen={mobileDetailOpen}
+          onMobileDetailOpenChange={setMobileDetailOpen}
+          onOpenKanjiByChar={handleOpenKanjiFromKosakata}
+          externalOpenWord={pendingKosakataFocus}
+          beginnerProgress={activeProgress}
+          modeMahir={modeMahir}
+          recommendedChapterNumber={chapterRecommendation.chapterNumber}
+          ankiSrs={ankiSrs}
+          externalOpenChapter={pendingChapterOpen}
+        />
+      )}
+
+      {/* 3. BUNPOU */}
       {subTab === 'bunpou' && (
         <BunpouSection
+          selectedLevel={selectedLevel}
           unlockedLevel={unlockedLevel}
           bunpouN5Items={bunpouN5Items}
           bunpouN4Items={bunpouN4Items}
@@ -288,14 +762,42 @@ export function LearnScreen({
           onNavigateProfile={onNavigateProfile}
           mobileDetailOpen={mobileDetailOpen}
           onMobileDetailOpenChange={setMobileDetailOpen}
+          beginnerProgress={activeProgress}
+          modeMahir={modeMahir}
+          recommendedChapterNumber={chapterRecommendation.chapterNumber}
+          ankiSrs={ankiSrs}
+          externalOpenChapter={pendingChapterOpen}
         />
       )}
 
-      {/* 3. DOKKAI — Segera Hadir */}
-      {subTab === 'dokkai' && renderComingSoonSection('dokkai')}
-
-      {/* 4. CHOUKAI — Segera Hadir */}
-      {subTab === 'choukai' && renderComingSoonSection('choukai')}
+      {/* Mini Kuis Bab Modal */}
+      {activeMiniQuiz && (
+        <ChapterMiniQuizModal
+          level={activeMiniQuiz.level}
+          chapterNumber={activeMiniQuiz.chapterNumber}
+          questions={activeMiniQuiz.questions}
+          chapterKanjiItems={activeMiniQuiz.kanjiItems}
+          showRomaji={!modeMahir}
+          onClose={() => setActiveMiniQuiz(null)}
+          onNextChapter={
+            activeMiniQuiz.chapterNumber < totalPathChapters
+              ? () => {
+                  const nextCh = activeMiniQuiz.chapterNumber + 1;
+                  setActiveMiniQuiz(null);
+                  const nextTab: MateriTab =
+                    kanjiChapters.length >= nextCh ? 'kanji' : 'bunpou';
+                  setSubTab(nextTab);
+                  saveMateriTab(nextTab);
+                  setPendingChapterOpen({
+                    chapterNumber: nextCh,
+                    level: selectedLevel,
+                    nonce: Date.now(),
+                  });
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

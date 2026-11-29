@@ -93,6 +93,7 @@ import {
   type StudyNotesStore,
 } from '../utils/studyNotes';
 import { extractKanjiCharacters } from '../utils/writingPractice';
+import type { DailyTargetTier } from '../utils/beginnerProgress';
 import { BunpouFormula } from './BunpouFormula';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BunpouExplanation } from './BunpouExplanation';
@@ -150,6 +151,8 @@ interface AnkiN5SectionProps {
   onResetDeckProgress: (deckId: AnkiDeckId) => void;
   onOpenProfile?: () => void;
   onOpenWritingForWord?: (word: string) => void;
+  beginnerTargetHarian?: DailyTargetTier;
+  modeMahir?: boolean;
 }
 
 function isBunpouDeckId(id: AnkiDeckId): boolean {
@@ -228,10 +231,13 @@ export function AnkiN5Section({
   onResetDeckProgress,
   onOpenProfile,
   onOpenWritingForWord,
+  beginnerTargetHarian,
+  modeMahir = false,
 }: AnkiN5SectionProps) {
   const [deckCategory, setDeckCategory] = useState<AnkiDeckCategory>(() =>
     isBunpouDeckId(initialDeckId) ? 'bunpou' : 'kosakata',
   );
+  const [kosakataLevelChosen, setKosakataLevelChosen] = useState<boolean>(false);
   const [selectedKosakataLevel, setSelectedKosakataLevel] = useState<JlptLevel>(
     () => {
       const lvl = deckIdToLevel(initialDeckId);
@@ -274,6 +280,7 @@ export function AnkiN5Section({
     amount: number;
   } | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [lightModeActive, setLightModeActive] = useState(false);
 
   useEffect(() => {
     return subscribeStudyNotes(setStudyNotes);
@@ -339,6 +346,7 @@ export function AnkiN5Section({
         setSelectedKosakataLevel(
           isJlptLevelUnlocked(lvl, unlockedLevel) ? lvl : 'N5',
         );
+        setKosakataLevelChosen(true);
       }
       setMode('study');
     }
@@ -422,7 +430,48 @@ export function AnkiN5Section({
     [ankiEngine, deckId],
   );
 
+  // Safe Anki (Mode Pemula): cap daily new cards to targetHarian and optionally apply Mode Ringan (20 reviews, 0 new) without mutating stored Anki schema
+  const beginnerNewCapActive = Boolean(
+    !modeMahir &&
+      beginnerTargetHarian &&
+      deckSettings.dailyNewLimit > beginnerTargetHarian,
+  );
+  const studyDeckSettings = useMemo<AnkiDeckSettings>(() => {
+    let next = deckSettings;
+    if (!modeMahir && beginnerTargetHarian) {
+      next = {
+        ...next,
+        dailyNewLimit: Math.min(next.dailyNewLimit, beginnerTargetHarian),
+      };
+    }
+    if (lightModeActive) {
+      next = {
+        ...next,
+        dailyNewLimit: 0,
+        maxReviewsPerDay: Math.min(next.maxReviewsPerDay, 20),
+      };
+    }
+    return next;
+  }, [beginnerTargetHarian, deckSettings, lightModeActive, modeMahir]);
+
   const todayKey = useMemo(() => getLocalDateKey(new Date(nowMs)), [nowMs]);
+
+  const rawDueReviewCount = useMemo(() => {
+    let count = 0;
+    for (const card of activeDeckCards) {
+      const rec = ankiSrs[card.id];
+      if (!rec) continue;
+      const st = resolveCardState(rec);
+      const isDue =
+        typeof rec.dueAt === 'number'
+          ? rec.dueAt <= nowMs
+          : rec.dueDate <= todayKey;
+      if ((st === 'review' || st === 'relearning') && isDue) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [activeDeckCards, ankiSrs, nowMs, todayKey]);
 
   const deckDaily = useMemo(
     () => getOrResetDeckDailyProgress(ankiEngine.deckDaily[deckId], todayKey),
@@ -456,6 +505,7 @@ export function AnkiN5Section({
     setIsFlipped(false);
     setBrowsePreviewSession(null);
     setSessionReviewedCount(0);
+    setLightModeActive(false);
   }, [deckId]);
 
   // Persist stable Fisher-Yates daily New-card order once per deck per local day
@@ -597,12 +647,66 @@ export function AnkiN5Section({
         deckId,
         activeDeckCards,
         ankiSrs,
-        deckSettings,
+        studyDeckSettings,
         deckDaily,
         nowMs,
       ),
-    [activeDeckCards, ankiSrs, deckDaily, deckId, deckSettings, nowMs],
+    [activeDeckCards, ankiSrs, deckDaily, deckId, nowMs, studyDeckSettings],
   );
+
+  // Per-level summaries for the Kosakata JLPT level-picker-first view
+  const kosakataLevelSummaries = useMemo(() => {
+    const levelLabelMap: Record<JlptLevel, string> = {
+      N5: 'Dasar Pemula',
+      N4: 'Dasar Lanjutan',
+      N3: 'Menengah',
+      N2: 'Menengah Atas',
+      N1: 'Mahir',
+    };
+    const cardsByLevel: Record<JlptLevel, AnkiCard[]> = {
+      N5: n5Cards,
+      N4: n4Cards,
+      N3: n3Cards,
+      N2: n2Cards,
+      N1: n1Cards,
+    };
+    return JLPT_LEVELS_ASC.map((lvl) => {
+      const lvlDeckId = resolveAnkiDeckId('kosakata', lvl);
+      const cards = selectCardsForDeck(lvlDeckId, cardsByLevel[lvl]);
+      const settings = getEffectiveDeckSettings(ankiEngine, lvlDeckId);
+      const daily = getOrResetDeckDailyProgress(
+        ankiEngine.deckDaily[lvlDeckId],
+        todayKey,
+      );
+      const stats = computeDeckStatistics(
+        lvlDeckId,
+        cards,
+        ankiSrs,
+        settings,
+        daily,
+        nowMs,
+      );
+      return {
+        level: lvl,
+        subtitle: levelLabelMap[lvl],
+        totalCards: stats.totalCards,
+        dueTotal: stats.dueTodayCount,
+        masteredCount: stats.masteredCount,
+        unlocked: isJlptLevelUnlocked(lvl, unlockedLevel),
+      };
+    });
+  }, [
+    ankiEngine,
+    ankiSrs,
+    n1Cards,
+    n2Cards,
+    n3Cards,
+    n4Cards,
+    n5Cards,
+    nowMs,
+    todayKey,
+    unlockedLevel,
+  ]);
 
   // Filtered queue preview for Tempo vs Semua
   const filteredQueueResult = useMemo(
@@ -611,11 +715,11 @@ export function AnkiN5Section({
         deckId,
         filteredStudyCards,
         ankiSrs,
-        deckSettings,
+        studyDeckSettings,
         deckDaily,
         nowMs,
       ),
-    [ankiSrs, deckDaily, deckId, deckSettings, filteredStudyCards, nowMs],
+    [ankiSrs, deckDaily, deckId, filteredStudyCards, nowMs, studyDeckSettings],
   );
 
   // Auto-tick timer: wakes up when next Learning/Relearning card matures OR at local 00:00 midnight
@@ -786,11 +890,11 @@ export function AnkiN5Section({
       filteredDeckCards: filteredStudyCards,
       allDeckCards: activeDeckCards,
       srsMap: ankiSrs,
-      settings: deckSettings,
+      settings: studyDeckSettings,
       daily: deckDaily,
       existingSession: persistedSession,
       nowMs: now,
-      forceNew: options?.forceNew,
+      forceNew: options?.forceNew || lightModeActive,
     });
 
     if (daily.dailyNewOrderIds.length > 0) {
@@ -977,6 +1081,7 @@ export function AnkiN5Section({
               onClick={() => {
                 vibrateTap();
                 setDeckCategory('kosakata');
+                setKosakataLevelChosen(false);
               }}
               className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[120px] ${
                 deckCategory === 'kosakata'
@@ -1006,88 +1111,174 @@ export function AnkiN5Section({
           </div>
         </div>
 
-        {/* Pilihan Level JLPT yang besar dan mudah disentuh di HP */}
-        <div className="min-w-0 space-y-2">
-          <p className="text-[13px] font-semibold text-[#4b4b53] dark:text-[#b4b4c0]">
-            Pilih Level {deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}:
-          </p>
-          <div
-            role="tablist"
-            aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
-            className="grid w-full grid-cols-[repeat(5,minmax(0,1fr))] gap-2"
-          >
-            {JLPT_LEVELS_ASC.map((lvl) => {
-              const isSelected = activeJlptLevel === lvl;
-              const levelAvailable = true;
-              const levelUnlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
-              const cardCount =
-                deckCategory === 'kosakata'
-                  ? lvl === 'N5'
-                    ? n5Cards.length
-                    : lvl === 'N4'
-                      ? n4Cards.length
-                      : lvl === 'N3'
-                        ? n3Cards.length
-                        : lvl === 'N2'
-                          ? n2Cards.length
-                          : n1Cards.length
-                  : lvl === 'N5'
-                    ? bunpouN5Cards.length
-                    : lvl === 'N4'
-                      ? bunpouN4Cards.length
-                      : lvl === 'N3'
-                        ? bunpouN3Cards.length
-                        : lvl === 'N2'
-                          ? bunpouCards.length
-                          : bunpouN1Cards.length;
-
-              return (
+        {/* Pilihan Level JLPT cepat (tampil untuk Bunpou atau setelah level Kosakata dipilih) */}
+        {(deckCategory === 'bunpou' || kosakataLevelChosen) && (
+          <div className="min-w-0 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[13px] font-semibold text-[#4b4b53] dark:text-[#b4b4c0]">
+                Pilih Level {deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}:
+              </p>
+              {deckCategory === 'kosakata' && (
                 <button
-                  key={lvl}
                   type="button"
-                  role="tab"
-                  aria-selected={isSelected}
                   onClick={() => {
                     vibrateTap();
-                    if (deckCategory === 'kosakata') {
-                      setSelectedKosakataLevel(lvl);
-                    } else {
-                      setSelectedBunpouLevel(lvl);
-                      setBunpouGroup('Semua');
-                      setBunpouLesson('all');
-                    }
+                    setKosakataLevelChosen(false);
                   }}
-                  className={`m3-tactile flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-2 transition-colors ${
-                    isSelected
-                      ? 'border-primary bg-primary text-on-primary shadow-xs'
-                      : levelAvailable && levelUnlocked
-                        ? 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
-                        : 'border-outline-variant bg-surface-container/50 text-[#4b4b53] hover:border-outline dark:text-[#b4b4c0]'
-                  }`}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-primary hover:underline"
                 >
-                  <span className="flex items-center gap-1 font-mono text-xs font-extrabold sm:text-sm">
-                    {levelAvailable && !levelUnlocked && (
-                      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{lvl}</span>
-                  </span>
-                  <span
-                    className={`truncate font-mono text-[11px] font-semibold tabular-nums ${
+                  <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Semua Level</span>
+                </button>
+              )}
+            </div>
+            <div
+              role="tablist"
+              aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
+              className="grid w-full grid-cols-[repeat(5,minmax(0,1fr))] gap-2"
+            >
+              {JLPT_LEVELS_ASC.map((lvl) => {
+                const isSelected = activeJlptLevel === lvl;
+                const levelAvailable = true;
+                const levelUnlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
+                const cardCount =
+                  deckCategory === 'kosakata'
+                    ? lvl === 'N5'
+                      ? n5Cards.length
+                      : lvl === 'N4'
+                        ? n4Cards.length
+                        : lvl === 'N3'
+                          ? n3Cards.length
+                          : lvl === 'N2'
+                            ? n2Cards.length
+                            : n1Cards.length
+                    : lvl === 'N5'
+                      ? bunpouN5Cards.length
+                      : lvl === 'N4'
+                        ? bunpouN4Cards.length
+                        : lvl === 'N3'
+                          ? bunpouN3Cards.length
+                          : lvl === 'N2'
+                            ? bunpouCards.length
+                            : bunpouN1Cards.length;
+
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      vibrateTap();
+                      if (deckCategory === 'kosakata') {
+                        setSelectedKosakataLevel(lvl);
+                        setKosakataLevelChosen(true);
+                      } else {
+                        setSelectedBunpouLevel(lvl);
+                        setBunpouGroup('Semua');
+                        setBunpouLesson('all');
+                      }
+                    }}
+                    className={`m3-tactile flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-2 transition-colors ${
                       isSelected
-                        ? 'text-on-primary/90'
-                        : 'text-[#4b4b53] dark:text-[#b4b4c0]'
+                        ? 'border-primary bg-primary text-on-primary shadow-xs'
+                        : levelAvailable && levelUnlocked
+                          ? 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
+                          : 'border-outline-variant bg-surface-container/50 text-[#4b4b53] hover:border-outline dark:text-[#b4b4c0]'
                     }`}
                   >
-                    {cardCount !== null ? `${cardCount}` : 'Segera'}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="flex items-center gap-1 font-mono text-xs font-extrabold sm:text-sm">
+                      {levelAvailable && !levelUnlocked && (
+                        <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{lvl}</span>
+                    </span>
+                    <span
+                      className={`truncate font-mono text-[11px] font-semibold tabular-nums ${
+                        isSelected
+                          ? 'text-on-primary/90'
+                          : 'text-[#4b4b53] dark:text-[#b4b4c0]'
+                      }`}
+                    >
+                      {cardCount !== null ? `${cardCount}` : 'Segera'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
-      {!isSelectedLevelUnlocked ? (
+      {deckCategory === 'kosakata' && !kosakataLevelChosen ? (
+        <section
+          aria-label="Pilih Level JLPT Anki Kosakata"
+          className="w-full min-w-0 space-y-3"
+        >
+          <div className="space-y-0.5">
+            <h3 className="text-base font-bold text-on-surface">
+              Pilih Level JLPT terlebih dahulu
+            </h3>
+            <p className="text-sm text-on-surface-variant">
+              Ketuk level kosakata yang ingin kamu latih hari ini.
+            </p>
+          </div>
+
+          <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+            {kosakataLevelSummaries.map((item) => (
+              <li key={item.level} className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setSelectedKosakataLevel(item.level);
+                    setKosakataLevelChosen(true);
+                  }}
+                  className="group flex min-h-[72px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span
+                      className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tabular-nums ${
+                        item.unlocked
+                          ? 'bg-primary text-on-primary'
+                          : 'border border-outline-variant bg-surface text-on-surface-variant'
+                      }`}
+                    >
+                      {item.level}
+                    </span>
+
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-[15px] font-bold text-on-surface">
+                          Kosakata JLPT {item.level}
+                        </p>
+                        {!item.unlocked && (
+                          <Lock
+                            className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
+                            aria-label="Terkunci"
+                          />
+                        )}
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-on-surface-variant tabular-nums">
+                        {item.subtitle} · {item.totalCards.toLocaleString('id-ID')}{' '}
+                        kartu
+                        {item.unlocked
+                          ? ` · ${item.dueTotal} siap dilatih`
+                          : ' · Terkunci'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <ChevronRight
+                    className="h-5 w-5 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : !isSelectedLevelUnlocked ? (
         <div className="mx-auto w-full max-w-2xl rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-center sm:p-6">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container text-primary">
             <Lock className="h-6 w-6" aria-hidden="true" />
@@ -1395,6 +1586,51 @@ export function AnkiN5Section({
                         +20 Review Hari Ini
                       </button>
                     )}
+                  </div>
+                )}
+
+                {/* Safe Anki: Mode Pemula daily new-card cap notice */}
+                {beginnerNewCapActive && !lightModeActive && (
+                  <p className="mt-3 text-xs text-on-surface-variant">
+                    Mode Pemula membatasi kartu baru{' '}
+                    <strong className="font-mono text-on-surface tabular-nums">
+                      {beginnerTargetHarian}/hari
+                    </strong>{' '}
+                    sesuai target harianmu agar tidak kewalahan.
+                  </p>
+                )}
+
+                {/* Safe Anki: Mode Ringan offer when due reviews > 100 */}
+                {(rawDueReviewCount > 100 || lightModeActive) && (
+                  <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-primary/35 bg-primary-container/35 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-primary">
+                        {lightModeActive
+                          ? 'Mode Ringan Aktif (maks 20 review · 0 kartu baru)'
+                          : `Review menumpuk (${rawDueReviewCount} kartu jatuh tempo)`}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                        {lightModeActive
+                          ? 'Fokus cicil 20 review dulu tanpa menambah beban kartu baru hari ini.'
+                          : 'Aktifkan Mode ringan agar sesi hari ini dibatasi 20 review dulu tanpa kartu baru.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setLightModeActive((prev) => !prev);
+                      }}
+                      className={`m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                        lightModeActive
+                          ? 'border border-outline bg-surface text-on-surface hover:bg-surface-container'
+                          : 'bg-primary text-on-primary hover:bg-primary-hover'
+                      }`}
+                    >
+                      {lightModeActive
+                        ? 'Matikan Mode Ringan'
+                        : 'Aktifkan Mode Ringan'}
+                    </button>
                   </div>
                 )}
 

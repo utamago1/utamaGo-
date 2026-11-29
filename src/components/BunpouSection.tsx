@@ -36,10 +36,7 @@ import {
   type BunpouN2Item,
 } from '../utils/bunpouN2Parser';
 import { vibrateSuccess, vibrateTap } from '../utils/haptics';
-import {
-  isJlptLevelUnlocked,
-  JLPT_LEVELS_ASC,
-} from '../utils/levelProgression';
+import { isJlptLevelUnlocked } from '../utils/levelProgression';
 import {
   generateBunpouComparisonQuiz,
   generateFavoriteBunpouQuiz,
@@ -59,10 +56,20 @@ import { BunpouFormula } from './BunpouFormula';
 import { ChallengeRunnerModal } from './ChallengeRunnerModal';
 import { HighlightedJapaneseText } from './HighlightedJapaneseText';
 import { resolveBunpouSpeechText } from '../utils/japaneseSpeech';
+import type { AnkiSrsMap } from '../utils/ankiSrs';
+import {
+  countChapterLearnedItems,
+  ITEM_STATUS_LABEL,
+  markBeginnerItemStatus,
+  resolveItemStatus,
+  type BeginnerProgressObject,
+} from '../utils/beginnerProgress';
 import { SpeechControlBar } from './SpeechControlBar';
 import { StudyNotePanel } from './StudyNotePanel';
+import { TermInfoButton } from './TermInfoButton';
 
 interface BunpouSectionProps {
+  selectedLevel: JlptLevel;
   unlockedLevel: JlptLevel;
   bunpouN5Items: BunpouN2Item[];
   bunpouN4Items: BunpouN2Item[];
@@ -75,6 +82,15 @@ interface BunpouSectionProps {
   onNavigateProfile: () => void;
   mobileDetailOpen: boolean;
   onMobileDetailOpenChange: (open: boolean) => void;
+  beginnerProgress?: BeginnerProgressObject;
+  modeMahir?: boolean;
+  recommendedChapterNumber?: number;
+  ankiSrs?: AnkiSrsMap;
+  externalOpenChapter?: {
+    chapterNumber: number;
+    level: JlptLevel;
+    nonce: number;
+  } | null;
 }
 
 type ComparisonLevelFilter = 'ALL' | JlptLevel;
@@ -107,6 +123,7 @@ function getLevelTagClasses(level: JlptLevel): string {
 }
 
 export function BunpouSection({
+  selectedLevel,
   unlockedLevel,
   bunpouN5Items,
   bunpouN4Items,
@@ -119,7 +136,13 @@ export function BunpouSection({
   onNavigateProfile,
   mobileDetailOpen,
   onMobileDetailOpenChange,
+  beginnerProgress,
+  modeMahir = false,
+  recommendedChapterNumber,
+  ankiSrs,
+  externalOpenChapter,
 }: BunpouSectionProps) {
+  const handledChapterNonceRef = useRef<number>(0);
   const [activeCompareQuiz, setActiveCompareQuiz] = useState<{
     stage: ChallengeStage;
     mode: 'topic' | 'mixed' | 'favorite';
@@ -127,8 +150,9 @@ export function BunpouSection({
   } | null>(null);
   const detailTopRef = useRef<HTMLDivElement | null>(null);
   const chapterTopRef = useRef<HTMLDivElement | null>(null);
+  const prevLevelRef = useRef<JlptLevel>(selectedLevel);
 
-  const [bunpouLevel, setBunpouLevel] = useState<JlptLevel>(unlockedLevel);
+  const bunpouLevel = selectedLevel;
   const [groupFilter, setGroupFilter] = useState<BunpouN2GroupFilter>('Semua');
   const [openedLessonNumber, setOpenedLessonNumber] = useState<number | null>(
     null,
@@ -153,6 +177,18 @@ export function BunpouSection({
   }, []);
 
   useEffect(() => {
+    if (prevLevelRef.current === selectedLevel) return;
+    prevLevelRef.current = selectedLevel;
+    setQuery('');
+    setSavedOnly(false);
+    setGroupFilter('Semua');
+    setOpenedLessonNumber(null);
+    setSelectedId('');
+    setFilterSheetOpen(false);
+    onMobileDetailOpenChange(false);
+  }, [selectedLevel, onMobileDetailOpenChange]);
+
+  useEffect(() => {
     if (!filterSheetOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -162,17 +198,6 @@ export function BunpouSection({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [filterSheetOpen]);
-
-  const handleSelectLevel = (lvl: JlptLevel) => {
-    setBunpouLevel(lvl);
-    setQuery('');
-    setSavedOnly(false);
-    setGroupFilter('Semua');
-    setOpenedLessonNumber(null);
-    setSelectedId('');
-    setFilterSheetOpen(false);
-    onMobileDetailOpenChange(false);
-  };
 
   const isReviewed = (id: string) => reviewedLessonIds.includes(id);
 
@@ -234,6 +259,28 @@ export function BunpouSection({
   const activeChapterIdx = activeChapter
     ? chapters.findIndex((ch) => ch.lessonNumber === activeChapter.lessonNumber)
     : -1;
+
+  useEffect(() => {
+    if (!externalOpenChapter) return;
+    if (externalOpenChapter.nonce === handledChapterNonceRef.current) return;
+    if (externalOpenChapter.level !== selectedLevel) return;
+    if (chapters.length === 0) return;
+    handledChapterNonceRef.current = externalOpenChapter.nonce;
+    const target =
+      chapters.find(
+        (ch) => ch.lessonNumber === externalOpenChapter.chapterNumber,
+      ) ??
+      chapters[externalOpenChapter.chapterNumber - 1] ??
+      chapters[0];
+    if (target) {
+      setQuery('');
+      setSavedOnly(false);
+      setGroupFilter('Semua');
+      setOpenedLessonNumber(target.lessonNumber);
+      setSelectedId(target.items[0]?.id ?? '');
+      onMobileDetailOpenChange(false);
+    }
+  }, [externalOpenChapter, selectedLevel, chapters, onMobileDetailOpenChange]);
 
   const isSearching = query.trim().length > 0;
   const isFlatListMode = isSearching || savedOnly;
@@ -513,6 +560,7 @@ export function BunpouSection({
   const openItem = (id: string) => {
     vibrateTap();
     setSelectedId(id);
+    markBeginnerItemStatus(id, 'dilihat', { kind: 'bunpou' });
     onMobileDetailOpenChange(true);
     window.requestAnimationFrame(() => {
       detailTopRef.current?.scrollIntoView({
@@ -550,12 +598,20 @@ export function BunpouSection({
   const renderDetailPanel = () => {
     if (!activeItem) return null;
     const reviewed = isReviewed(activeItem.id);
+    const itemStatus = beginnerProgress
+      ? resolveItemStatus(activeItem.id, beginnerProgress, {
+          reviewedLessonIds: reviewedLessonIds,
+          ankiIntervalDays: ankiSrs?.[activeItem.id]?.intervalDays,
+        })
+      : reviewed
+        ? 'dipelajari'
+        : 'dilihat';
 
     return (
       <article
         ref={detailTopRef}
         aria-label={`Detail pola ${activeItem.pattern}`}
-        className="w-full min-w-0 scroll-mt-20 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
+        className="w-full min-w-0 scroll-mt-40 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:scroll-mt-32"
       >
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-4">
           <button
@@ -564,44 +620,43 @@ export function BunpouSection({
               vibrateTap();
               onMobileDetailOpenChange(false);
             }}
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm font-medium text-[#4b4b53] transition-colors hover:text-on-surface dark:text-[#b4b4c0] lg:hidden"
+            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:text-on-surface lg:hidden"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Kembali</span>
           </button>
 
           <div className="min-w-0 text-xs text-on-surface-variant tabular-nums">
-            <span className="font-mono font-semibold text-primary">
+            <span className="font-semibold text-primary">
               No. {activeItem.code}
             </span>
-            <span aria-hidden="true" className="mx-1.5 opacity-60">
+            <span aria-hidden="true" className="mx-1.5 text-on-surface-variant">
+              ·
+            </span>
+            <span>{ITEM_STATUS_LABEL[itemStatus]}</span>
+            <span aria-hidden="true" className="mx-1.5 hidden text-on-surface-variant sm:inline">
               ·
             </span>
             <span className="hidden sm:inline">
               {activeItem.lessonFullTitle}
             </span>
-            <span className="sm:hidden">
-              {formatBunpouLessonLabel(activeItem)}
-            </span>
           </div>
 
-          <span className="shrink-0 font-mono text-xs tabular-nums text-on-surface-variant">
+          <span className="shrink-0 text-xs font-medium tabular-nums text-on-surface-variant">
             {activePos + 1} / {displayedItems.length}
           </span>
         </div>
 
         <div className="mt-6 space-y-6">
           <div>
-            <h3 className="font-display text-2xl font-bold leading-snug text-on-surface sm:text-[28px]">
+            <h3 className="text-2xl font-bold leading-snug text-on-surface sm:text-[28px]">
               {activeItem.pattern}
             </h3>
             {(activeItem.romaji || activeItem.register) && (
               <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-on-surface-variant">
                 {activeItem.romaji && <span>{activeItem.romaji}</span>}
                 {activeItem.romaji && activeItem.register && (
-                  <span aria-hidden="true" className="opacity-50">
-                    ·
-                  </span>
+                  <span aria-hidden="true">·</span>
                 )}
                 {activeItem.register && (
                   <span className="text-xs font-medium text-warning">
@@ -669,7 +724,7 @@ export function BunpouSection({
                 <p className="text-xs font-medium text-on-surface-variant">
                   Contoh Kalimat
                 </p>
-                <span className="text-xs text-on-surface-variant/80">
+                <span className="text-xs text-on-surface-variant">
                   Sorotan merah menandai pola
                 </span>
               </div>
@@ -679,7 +734,7 @@ export function BunpouSection({
                     key={idx}
                     className="flex items-start gap-2.5 py-3.5 first:pt-1 last:pb-0"
                   >
-                    <span className="mt-[3px] w-5 shrink-0 font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
+                    <span className="mt-[3px] w-5 shrink-0 text-xs font-semibold tabular-nums text-on-surface-variant">
                       {idx + 1}.
                     </span>
                     <div className="min-w-0 flex-1 space-y-1.5">
@@ -707,6 +762,9 @@ export function BunpouSection({
               type="button"
               onClick={() => {
                 vibrateSuccess();
+                markBeginnerItemStatus(activeItem.id, 'dipelajari', {
+                  kind: 'bunpou',
+                });
                 onMarkLessonReviewed(activeItem.id);
               }}
               disabled={reviewed}
@@ -786,7 +844,7 @@ export function BunpouSection({
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-display text-base font-bold text-on-surface sm:text-lg">
+              <h3 className="text-base font-bold text-on-surface sm:text-lg">
                 Komparasi Pola Mirip · Lintas Level (N5–N1)
               </h3>
               <p className="mt-1 text-[13px] leading-relaxed text-on-surface-variant sm:text-sm">
@@ -794,7 +852,7 @@ export function BunpouSection({
                 sub-nuansa yang benar-benar sepadan.
               </p>
             </div>
-            <span className="font-mono text-xs tabular-nums text-on-surface-variant">
+            <span className="text-xs font-medium tabular-nums text-on-surface-variant">
               Topik {activeCompareGroupIdx + 1} / {allCrossLevelGroups.length}
             </span>
           </div>
@@ -870,22 +928,20 @@ export function BunpouSection({
           <div
             role="group"
             aria-label="Filter level tersedia pada topik ini"
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-wrap items-center gap-2"
           >
             <button
               type="button"
               aria-pressed={effectiveCompareLevelFilter === 'ALL'}
               onClick={() => handleSelectCompareLevelFilter('ALL')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold tabular-nums transition-colors ${
                 effectiveCompareLevelFilter === 'ALL'
                   ? 'border-primary bg-primary text-on-primary'
                   : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'
               }`}
             >
               <span>Semua Level</span>
-              <span className="opacity-80">
-                ({activeComparisonGroup.entries.length})
-              </span>
+              <span>({activeComparisonGroup.entries.length})</span>
             </button>
 
             {availableTopicLevels.map(({ level, count, canFilterStandalone }) => {
@@ -902,16 +958,16 @@ export function BunpouSection({
                       : `Hanya tersedia 1 pola di ${level} — gunakan Semua Level untuk perbandingan lintas level`
                   }
                   onClick={() => handleSelectCompareLevelFilter(level)}
-                  className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold tabular-nums transition-colors ${
                     active
                       ? 'border-primary bg-primary text-on-primary'
                       : canFilterStandalone
                         ? 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'
-                        : 'cursor-not-allowed border-outline-variant/60 bg-surface text-on-surface-variant/60'
+                        : 'cursor-not-allowed border-outline-variant bg-surface text-on-surface-variant'
                   }`}
                 >
                   <span>{level}</span>
-                  <span className="opacity-80">({count})</span>
+                  <span>({count})</span>
                 </button>
               );
             })}
@@ -922,19 +978,17 @@ export function BunpouSection({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-surface-variant">
               <span>
                 {isCrossLevelPair ? 'Lintas level:' : 'Sesama level:'}{' '}
-                <span className="font-mono font-bold text-on-surface">
+                <span className="font-bold text-on-surface tabular-nums">
                   Bunpou {leftComparisonEntry.level}
                 </span>{' '}
                 vs{' '}
-                <span className="font-mono font-bold text-on-surface">
+                <span className="font-bold text-on-surface tabular-nums">
                   Bunpou {rightComparisonEntry.level}
                 </span>
               </span>
               {isSameSubClusterPair && (
                 <>
-                  <span aria-hidden="true" className="opacity-50">
-                    ·
-                  </span>
+                  <span aria-hidden="true">·</span>
                   <span>
                     Sub-nuansa:{' '}
                     <span className="font-semibold text-on-surface">
@@ -975,7 +1029,7 @@ export function BunpouSection({
                         {slot}
                       </label>
                       <span
-                        className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold ${getLevelTagClasses(entry.level)}`}
+                        className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${getLevelTagClasses(entry.level)}`}
                       >
                         Bunpou {entry.level}
                         {entry.lessonLabel ? ` · ${entry.lessonLabel}` : ''}
@@ -989,7 +1043,7 @@ export function BunpouSection({
                         onChange={(e) =>
                           handleChangeCompareRight(e.target.value)
                         }
-                        className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-display text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
                       >
                         {groupedRightOptions.direct_similar.length > 0 && (
                           <optgroup label="Paling Mirip / Sering Tertukar">
@@ -1035,7 +1089,7 @@ export function BunpouSection({
                         onChange={(e) =>
                           handleChangeCompareLeft(e.target.value)
                         }
-                        className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-display text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
+                        className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
                       >
                         {activeComparisonGroup.subClusters.map((cluster) => {
                           const clusterItems = comparisonEntries.filter(
@@ -1058,7 +1112,7 @@ export function BunpouSection({
 
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-display text-lg font-bold leading-snug text-primary sm:text-xl">
+                      <h4 className="text-lg font-bold leading-snug text-primary sm:text-xl">
                         {entry.pattern}
                       </h4>
                     </div>
@@ -1132,7 +1186,7 @@ export function BunpouSection({
           {/* Interactive Comparison Quiz Action Bar */}
           <div className="flex flex-col gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="font-display text-sm font-bold text-on-surface">
+              <p className="text-sm font-bold text-on-surface">
                 Uji Pembeda Pola Mirip
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
@@ -1193,54 +1247,18 @@ export function BunpouSection({
   };
 
   return (
-    <section aria-label="Materi Bunpou" className="w-full min-w-0 space-y-6">
-      {/* Pemilihan level JLPT — Simple Segmented Control */}
-      <div
-        role="tablist"
-        aria-label="Pilih Level JLPT"
-        className="grid w-full grid-cols-[repeat(5,minmax(0,1fr))] gap-2 rounded-2xl border border-outline-variant bg-surface-container-low p-1.5"
-      >
-        {JLPT_LEVELS_ASC.map((lvl) => {
-          const selected = bunpouLevel === lvl;
-          const unlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
-          return (
-            <button
-              key={lvl}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => {
-                vibrateTap();
-                handleSelectLevel(lvl);
-              }}
-              className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 py-2 font-mono text-sm font-semibold transition-colors ${
-                selected
-                  ? 'bg-primary text-on-primary'
-                  : unlocked
-                    ? 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
-                    : 'text-[#4b4b53]/70 hover:text-[#4b4b53] dark:text-[#b4b4c0]/70'
-              }`}
-            >
-              {!unlocked && (
-                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>{lvl}</span>
-            </button>
-          );
-        })}
-      </div>
-
+    <section aria-label="Materi Bunpou" className="w-full min-w-0 space-y-5 font-sans">
       {/* Content area for selected level */}
       {!isJlptLevelUnlocked(bunpouLevel, unlockedLevel) ? (
         <div className="flex w-full min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center sm:p-6">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 text-primary">
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <h3 className="font-display text-base font-bold text-on-surface">
+              <h3 className="text-base font-bold text-on-surface">
                 Materi Bunpou {bunpouLevel} belum terbuka
               </h3>
             </div>
-            <p className="text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
+            <p className="text-sm leading-relaxed text-on-surface-variant">
               Level belajar kamu saat ini adalah{' '}
               <strong className="font-semibold text-on-surface">
                 JLPT {unlockedLevel}
@@ -1264,8 +1282,11 @@ export function BunpouSection({
           </button>
         </div>
       ) : (
-        <div ref={chapterTopRef} className="w-full min-w-0 scroll-mt-20 space-y-5">
-          {/* Search & Kelompok filter in one clean row */}
+        <div
+          ref={chapterTopRef}
+          className="w-full min-w-0 scroll-mt-40 space-y-5 lg:scroll-mt-32"
+        >
+          {/* Search + Labeled Favorit & Filter controls (mobile-first 2-row -> desktop 1-row) */}
           <div
             className={
               mobileDetailOpen
@@ -1273,13 +1294,13 @@ export function BunpouSection({
                 : 'min-w-0 space-y-2.5'
             }
           >
-            <div className="flex w-full min-w-0 items-center gap-2">
+            <div className="flex w-full min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center">
               <div className="relative min-w-0 flex-1">
                 <label htmlFor="bunpou-search-input" className="sr-only">
                   Cari pola atau arti tata bahasa
                 </label>
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#4b4b53] dark:text-[#b4b4c0]"
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
                   aria-hidden="true"
                 />
                 <input
@@ -1291,8 +1312,8 @@ export function BunpouSection({
                     setQuery(e.target.value);
                     setSelectedId('');
                   }}
-                  placeholder={`Cari pola Bunpou ${bunpouLevel}...`}
-                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-outline-variant bg-surface-container-low py-2.5 pr-9 pl-10 text-sm text-on-surface placeholder:text-[#4b4b53]/80 transition-colors focus:border-primary focus:outline-none dark:placeholder:text-[#b4b4c0]/80"
+                  placeholder="Cari pola atau arti..."
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-outline-variant bg-surface-container-low py-2.5 pr-11 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:outline-none"
                 />
                 {query && (
                   <button
@@ -1303,89 +1324,97 @@ export function BunpouSection({
                       setSelectedId('');
                     }}
                     aria-label="Hapus pencarian"
-                    className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]"
+                    className="absolute top-1/2 right-0 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-on-surface-variant hover:text-on-surface"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
-              <button
-                type="button"
-                aria-pressed={savedOnly}
-                onClick={() => {
-                  vibrateTap();
-                  setSavedOnly((prev) => !prev);
-                  setOpenedLessonNumber(null);
-                  setSelectedId('');
-                  onMobileDetailOpenChange(false);
-                }}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
-                  savedOnly
-                    ? 'border-warning/60 bg-warning-container text-on-warning-container'
-                    : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
+              <div
+                className={`grid gap-2 sm:flex sm:shrink-0 sm:items-center ${
+                  modeMahir ? 'grid-cols-2' : 'grid-cols-1'
                 }`}
               >
-                <Bookmark
-                  className={`h-4 w-4 shrink-0 ${
-                    savedOnly ? 'fill-warning text-warning' : ''
+                <button
+                  type="button"
+                  aria-pressed={savedOnly}
+                  onClick={() => {
+                    vibrateTap();
+                    setSavedOnly((prev) => !prev);
+                    setOpenedLessonNumber(null);
+                    setSelectedId('');
+                    onMobileDetailOpenChange(false);
+                  }}
+                  className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                    savedOnly
+                      ? 'border-warning bg-warning-container text-on-warning-container'
+                      : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
                   }`}
-                  aria-hidden="true"
-                />
-                <span>Favorit</span>
-                {savedLevelCount > 0 && (
-                  <span className="font-mono text-xs font-bold tabular-nums">
-                    ({savedLevelCount})
-                  </span>
-                )}
-              </button>
+                >
+                  <Bookmark
+                    className={`h-4 w-4 shrink-0 ${
+                      savedOnly ? 'fill-warning text-warning' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>Favorit</span>
+                  {savedLevelCount > 0 && (
+                    <span className="text-xs font-bold tabular-nums">
+                      ({savedLevelCount})
+                    </span>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={filterSheetOpen}
-                onClick={() => {
-                  vibrateTap();
-                  setFilterSheetOpen(true);
-                }}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors ${
-                  groupFilter !== 'Semua'
-                    ? 'border-primary bg-surface-container-low text-primary'
-                    : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
-                }`}
-              >
-                <SlidersHorizontal
-                  className="h-4 w-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="hidden sm:inline">
-                  Bagian{groupFilter !== 'Semua' ? ' (1)' : ''}
-                </span>
-              </button>
+                {modeMahir && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={filterSheetOpen}
+                    onClick={() => {
+                      vibrateTap();
+                      setFilterSheetOpen(true);
+                    }}
+                    className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                      groupFilter !== 'Semua'
+                        ? 'border-primary bg-surface-container-low font-semibold text-primary'
+                        : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
+                    }`}
+                  >
+                    <SlidersHorizontal
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Filter{groupFilter !== 'Semua' ? ' (1)' : ''}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {(groupFilter !== 'Semua' || isFlatListMode) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-on-surface-variant">
                 <p className="min-w-0 truncate">
                   {isFlatListMode ? (
                     <>
-                      <span className="font-mono font-semibold tabular-nums">
+                      <span className="font-semibold text-on-surface tabular-nums">
                         {displayedItems.length}
                       </span>{' '}
                       {savedOnly && !isSearching
-                        ? `pola favorit / bercatatan di ${bunpouLevel}`
+                        ? `pola favorit di ${bunpouLevel}`
                         : 'pola ditemukan'}
                     </>
                   ) : (
                     <>
-                      <span className="font-mono font-semibold tabular-nums">
+                      <span className="font-semibold text-on-surface tabular-nums">
                         {chapters.length}
                       </span>{' '}
                       bab · {activeGroupLabel}
                     </>
                   )}
                 </p>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {savedOnly && displayedItems.length > 0 && (
                     <button
                       type="button"
@@ -1406,7 +1435,7 @@ export function BunpouSection({
                           });
                         }
                       }}
-                      className="m3-tactile inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                      className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                       <span>Latih Favorit ({displayedItems.length})</span>
@@ -1415,7 +1444,7 @@ export function BunpouSection({
                   <button
                     type="button"
                     onClick={resetSearchAndFilters}
-                    className="shrink-0 font-semibold text-primary hover:underline"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-2.5 text-sm font-semibold text-primary hover:underline"
                   >
                     Reset
                   </button>
@@ -1427,20 +1456,23 @@ export function BunpouSection({
           {/* Primary content: Chapter List first -> Tap Bab -> Bunpou inside Bab */}
           {activeBunpouItems.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-[13px] text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
+              <p className="text-sm text-on-surface-variant">
                 Memuat daftar bab Bunpou {bunpouLevel}...
               </p>
             </div>
           ) : !isFlatListMode && !activeChapter ? (
             /* STEP 1: DAFTAR BAB */
             <div className="space-y-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                  Pilih bab untuk membuka pola Bunpou {bunpouLevel} (
-                  <span className="font-mono font-semibold tabular-nums">
-                    {chapters.length}
-                  </span>{' '}
-                  bab)
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1 text-sm text-on-surface-variant">
+                  <span>
+                    Pilih bab Bunpou {bunpouLevel} (
+                    <span className="font-semibold text-on-surface tabular-nums">
+                      {chapters.length}
+                    </span>{' '}
+                    bab)
+                  </span>
+                  <TermInfoButton term="bunpou" />
                 </p>
               </div>
 
@@ -1448,71 +1480,93 @@ export function BunpouSection({
                 aria-label={`Daftar Bab Bunpou ${bunpouLevel}`}
                 className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
               >
-                {chapters.map((chapter) => {
-                  const allDone =
-                    chapter.items.length > 0 &&
-                    chapter.reviewedCount === chapter.items.length;
+                {chapters.map((chapter, chapterIdx) => {
+                  const totalCount = chapter.items.length;
+                  const reviewedCount = beginnerProgress
+                    ? countChapterLearnedItems(
+                        chapter.items.map((it) => it.id),
+                        beginnerProgress,
+                        new Set(reviewedLessonIds),
+                        undefined,
+                        ankiSrs,
+                      )
+                    : Math.min(chapter.reviewedCount, totalCount);
+                  const progressPct =
+                    totalCount > 0
+                      ? Math.round((reviewedCount / totalCount) * 100)
+                      : 0;
+                  const allDone = totalCount > 0 && reviewedCount >= totalCount;
+                  const isRecommended =
+                    recommendedChapterNumber === chapterIdx + 1;
+
                   return (
                     <li key={chapter.lessonNumber} className="min-w-0">
                       <button
                         type="button"
                         onClick={() => openChapter(chapter.lessonNumber)}
-                        className="group flex min-h-[76px] w-full min-w-0 items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface"
+                        className="group flex min-h-[88px] w-full min-w-0 items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface"
                       >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-on-surface-variant">
-                            <span className="font-mono font-semibold text-primary tabular-nums">
-                              {chapter.shortLabel}
-                            </span>
-                            <span aria-hidden="true" className="opacity-50">
-                              ·
-                            </span>
-                            <span className="font-mono tabular-nums">
-                              {chapter.items.length} pola
-                            </span>
-                            {chapter.reviewedCount > 0 && (
-                              <>
-                                <span aria-hidden="true" className="opacity-50">
-                                  ·
-                                </span>
-                                <span
-                                  className={`inline-flex items-center gap-1 font-medium tabular-nums ${
-                                    allDone ? 'text-success' : 'text-on-surface-variant'
-                                  }`}
-                                >
-                                  {allDone && (
-                                    <Check
-                                      className="h-3 w-3"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  <span>
-                                    {allDone
-                                      ? 'Selesai'
-                                      : `${chapter.reviewedCount}/${chapter.items.length} paham`}
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="inline-flex items-center gap-2 font-semibold text-primary tabular-nums">
+                                <span>{chapter.shortLabel}</span>
+                                {isRecommended && (
+                                  <span className="rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">
+                                    Lanjut di sini
                                   </span>
+                                )}
+                              </span>
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1 tabular-nums ${
+                                  allDone
+                                    ? 'font-semibold text-success'
+                                    : 'font-medium text-on-surface-variant'
+                                }`}
+                              >
+                                {allDone && (
+                                  <CheckCircle2
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span>
+                                  {reviewedCount}/{totalCount} dipelajari
                                 </span>
-                              </>
-                            )}
+                              </span>
+                            </div>
+
+                            <p className="text-[15px] font-bold leading-snug text-on-surface sm:text-base">
+                              {chapter.titleId}
+                              {chapter.titleJp &&
+                                chapter.titleJp !== chapter.titleId && (
+                                  <span className="ml-1.5 text-xs font-medium text-on-surface-variant sm:text-sm">
+                                    ({chapter.titleJp})
+                                  </span>
+                                )}
+                            </p>
+
+                            <p className="truncate text-[13px] text-on-surface-variant">
+                              {chapter.previewPatterns.join(' · ')}
+                              {totalCount > 3 ? ' …' : ''}
+                            </p>
                           </div>
 
-                          <p className="font-display text-[15px] font-bold leading-snug text-on-surface sm:text-base">
-                            {chapter.titleId}
-                            {chapter.titleJp && chapter.titleJp !== chapter.titleId && (
-                              <span className="ml-1.5 font-sans text-xs font-medium text-on-surface-variant sm:text-[13px]">
-                                ({chapter.titleJp})
-                              </span>
-                            )}
-                          </p>
-
-                          <p className="truncate text-[13px] text-on-surface-variant">
-                            {chapter.previewPatterns.join(' · ')}
-                            {chapter.items.length > 3 ? ' …' : ''}
-                          </p>
+                          <div
+                            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+                            aria-hidden="true"
+                          >
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                allDone ? 'bg-success' : 'bg-primary'
+                              }`}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
                         </div>
 
                         <ChevronRight
-                          className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
+                          className="h-5 w-5 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                       </button>
@@ -1528,7 +1582,7 @@ export function BunpouSection({
                   ? `Belum ada Bunpou ${bunpouLevel} di Favorit`
                   : 'Pola yang dicari belum ditemukan'}
               </p>
-              <p className="mt-1 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
+              <p className="mt-1 text-sm text-on-surface-variant">
                 {savedOnly && !isSearching
                   ? 'Ketuk ikon Bookmark di daftar pola Bunpou atau di halaman detail agar muncul di sini dan siap dilatih lewat Kuis Favorit.'
                   : `Coba kata kunci lain atau kembali ke daftar bab Bunpou ${bunpouLevel}.`}
@@ -1550,19 +1604,18 @@ export function BunpouSection({
                     <button
                       type="button"
                       onClick={closeChapter}
-                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                       <span>Daftar Bab</span>
                     </button>
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold text-on-surface sm:text-base">
+                      <p className="truncate text-sm font-bold text-on-surface sm:text-base">
                         {activeChapter.title}
                       </p>
-                      <p className="text-xs text-[#4b4b53] tabular-nums dark:text-[#b4b4c0]">
-                        {activeChapter.items.length} pola ·{' '}
+                      <p className="text-xs text-on-surface-variant tabular-nums">
                         {activeChapter.reviewedCount}/{activeChapter.items.length}{' '}
-                        paham
+                        dipelajari
                       </p>
                     </div>
                   </div>
@@ -1608,30 +1661,23 @@ export function BunpouSection({
                               className="min-w-0 flex-1 text-left"
                             >
                               <div className="space-y-1">
-                                <div className="flex items-center gap-1.5 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                                  <span className="font-mono font-semibold tabular-nums">
+                                <div className="flex items-center gap-1.5 text-[13px] text-on-surface-variant">
+                                  <span className="font-semibold tabular-nums">
                                     {item.code}
                                   </span>
-                                  <span aria-hidden="true" className="opacity-50">
-                                    ·
-                                  </span>
+                                  <span aria-hidden="true">·</span>
                                   <span className="truncate">
                                     {formatBunpouLessonLabel(item)}
                                   </span>
                                   {reviewed && (
                                     <>
-                                      <span
-                                        aria-hidden="true"
-                                        className="opacity-50"
-                                      >
-                                        ·
-                                      </span>
-                                      <span className="inline-flex shrink-0 items-center gap-1 font-medium text-success">
+                                      <span aria-hidden="true">·</span>
+                                      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-success">
                                         <Check
-                                          className="h-3 w-3"
+                                          className="h-3.5 w-3.5"
                                           aria-hidden="true"
                                         />
-                                        <span>Paham</span>
+                                        <span>Dipelajari</span>
                                       </span>
                                     </>
                                   )}
@@ -1644,7 +1690,7 @@ export function BunpouSection({
                                 </div>
 
                                 <p
-                                  className={`truncate font-display text-base font-bold leading-snug sm:text-[17px] ${
+                                  className={`truncate text-base font-bold leading-snug sm:text-[17px] ${
                                     selected
                                       ? 'text-on-surface lg:text-primary'
                                       : 'text-on-surface'
@@ -1700,7 +1746,7 @@ export function BunpouSection({
                                 type="button"
                                 onClick={() => openItem(item.id)}
                                 aria-label={`Buka detail ${item.pattern}`}
-                                className="inline-flex h-11 w-9 items-center justify-center rounded-xl text-[#4b4b53] hover:text-primary dark:text-[#b4b4c0]"
+                                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:text-primary"
                               >
                                 <ChevronRight
                                   className={`h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
@@ -1723,7 +1769,7 @@ export function BunpouSection({
                         type="button"
                         disabled={activeChapterIdx <= 0}
                         onClick={() => stepChapter(-1)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface transition-colors hover:border-outline disabled:opacity-45"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface transition-colors hover:border-outline disabled:cursor-not-allowed disabled:bg-surface disabled:text-on-surface-variant"
                       >
                         <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>Bab Sebelumnya</span>
@@ -1732,7 +1778,7 @@ export function BunpouSection({
                         type="button"
                         disabled={activeChapterIdx >= chapters.length - 1}
                         onClick={() => stepChapter(1)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface transition-colors hover:border-outline disabled:opacity-45"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface transition-colors hover:border-outline disabled:cursor-not-allowed disabled:bg-surface disabled:text-on-surface-variant"
                       >
                         <span>Bab Berikutnya</span>
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1743,7 +1789,7 @@ export function BunpouSection({
 
                 {/* Detail reading column */}
                 <div
-                  className={`min-w-0 lg:col-span-7 lg:sticky lg:top-6 ${
+                  className={`min-w-0 lg:col-span-7 lg:sticky lg:top-32 ${
                     mobileDetailOpen ? 'block' : 'hidden lg:block'
                   }`}
                 >
@@ -1768,7 +1814,7 @@ export function BunpouSection({
           onClick={() => setFilterSheetOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-3xl border border-outline-variant bg-surface-container-low p-5 pb-safe shadow-xl sm:rounded-2xl sm:p-6"
+            className="w-full max-w-lg rounded-t-3xl border border-outline-variant bg-surface-container-low p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div
@@ -1780,7 +1826,7 @@ export function BunpouSection({
               <div>
                 <h3
                   id="bunpou-filter-title"
-                  className="font-display text-base font-bold text-on-surface"
+                  className="text-base font-bold text-on-surface"
                 >
                   Filter Bagian Bunpou {bunpouLevel}
                 </h3>
@@ -1795,7 +1841,7 @@ export function BunpouSection({
                   setFilterSheetOpen(false);
                 }}
                 aria-label="Tutup panel filter"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface hover:text-on-surface"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface hover:text-on-surface"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

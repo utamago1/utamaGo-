@@ -52,6 +52,13 @@ import type {
   WeaknessActionTarget,
 } from '../utils/weaknessDetector';
 import type { JlptExamSessionPreference } from '../utils/jlptCountdown';
+import {
+  getDaysSinceLastStudy,
+  getTopWrongItems,
+  shouldOfferFiveMinuteReturn,
+  type BeginnerProgressObject,
+  type ChapterPathRecommendation,
+} from '../utils/beginnerProgress';
 import type { AppTab } from './AppShellNav';
 import { ChallengeArenaView } from './ChallengeArenaView';
 import { HomeGreetingCard } from './HomeGreetingCard';
@@ -103,6 +110,10 @@ interface HomeScreenProps {
   onChangeJlptExamSession?: (next: JlptExamSessionPreference) => void;
   onStartStage: (stage: ChallengeStage) => void;
   onNavigate: (tab: Exclude<AppTab, 'home'>) => void;
+  beginnerProgress?: BeginnerProgressObject;
+  chapterRecommendation?: ChapterPathRecommendation;
+  onContinueRecommendedPath?: () => void;
+  onStartFiveMinuteSession?: () => void;
 }
 
 export function HomeScreen({
@@ -147,6 +158,10 @@ export function HomeScreen({
   onChangeJlptExamSession,
   onStartStage,
   onNavigate,
+  beginnerProgress,
+  chapterRecommendation,
+  onContinueRecommendedPath,
+  onStartFiveMinuteSession,
 }: HomeScreenProps) {
   const { lang, t } = useLanguage();
   const [showDifficultView, setShowDifficultView] = useState(false);
@@ -165,6 +180,33 @@ export function HomeScreen({
   const streakDays = useMemo(
     () => getDailyStreak(activityLog, todayKey),
     [activityLog, todayKey],
+  );
+  const effectiveStreakDays = Math.max(
+    streakDays,
+    beginnerProgress?.streak.hariBeruntun ?? 0,
+  );
+  const daysInactive = useMemo(
+    () =>
+      beginnerProgress ? getDaysSinceLastStudy(beginnerProgress, todayKey) : null,
+    [beginnerProgress, todayKey],
+  );
+  const showFiveMinuteOffer = useMemo(
+    () =>
+      beginnerProgress
+        ? shouldOfferFiveMinuteReturn(beginnerProgress, todayKey)
+        : false,
+    [beginnerProgress, todayKey],
+  );
+  const topWrongItems = useMemo(
+    () => (beginnerProgress ? getTopWrongItems(beginnerProgress, 3) : []),
+    [beginnerProgress],
+  );
+  const targetHarian = beginnerProgress?.targetHarian ?? 10;
+  const todayKanjiCount = beginnerProgress?.harian.kanjiBaru ?? 0;
+  const todayKataCount = beginnerProgress?.harian.kataBaru ?? 0;
+  const todayReviewCount = Math.max(
+    beginnerProgress?.harian.reviewAnki ?? 0,
+    dailyGoal.doneCards,
   );
   const weekDots = useMemo(
     () => getCurrentWeekStreakDots(activityLog, todayKey),
@@ -386,109 +428,159 @@ export function HomeScreen({
         dailyDoneCards={dailyGoal.doneCards}
         isTargetReached={dailyGoal.isTargetReached}
         dueAnkiCount={dueAnkiCount}
-        streakDays={streakDays}
+        streakDays={effectiveStreakDays}
         isLoading={isHomeLoading}
         hasError={hasHomeError}
         justCompletedSession={justCompletedSession}
       />
 
-      {/* 3. CTA Utama (satu-satunya tombol besar / kartu perayaan / 0 kartu) */}
-      <section aria-label={t('Aksi Utama Hari Ini', "Today's Main Action")} className="w-full min-w-0">
-        {dailyGoal.isTargetReached ? (
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
-            <h3 className="font-display text-base font-extrabold text-on-surface">
-              {t('Target hari ini tercapai', 'Daily goal reached')}
-            </h3>
-            <p className="mt-1 text-[13px] leading-snug text-[#4b4b53] dark:text-[#b4b4c0]">
-              {t('Kamu sudah menyelesaikan', 'You completed')}{' '}
-              <span className="font-mono font-semibold tabular-nums text-on-surface">
-                {dailyGoal.doneCards}
-              </span>{' '}
-              {t('kartu hari ini. Mau tambah latihan?', 'cards today. Want bonus review?')}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onNavigate('anki');
-              }}
-              className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline bg-surface-container px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container-high"
-            >
-              {t('Lanjut bonus', 'Continue bonus')}
-            </button>
-          </div>
-        ) : dueAnkiCount === 0 ? (
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
-            <h3 className="font-display text-base font-extrabold text-on-surface">
-              {t('Tidak ada kartu hari ini', 'No due cards today')}
-            </h3>
-            <p className="mt-1 text-[13px] leading-snug text-[#4b4b53] dark:text-[#b4b4c0]">
-              {t(
-                'Jadwal ulang Anki sudah kosong. Lanjut baca materi agar hafalan makin kuat.',
-                'Your Anki review queue is clear. Keep studying grammar notes to reinforce memory.',
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onNavigate('learn');
-              }}
-              className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline bg-surface-container px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container-high"
-            >
-              {t('Buka Materi Belajar', 'Open Study Notes')}
-            </button>
-          </div>
-        ) : (
+      {/* 2b. Tawaran kembali belajar 5 menit jika >= 2 hari tidak aktif */}
+      {showFiveMinuteOffer && (
+        <section
+          aria-label="Kembali belajar ringan"
+          className="w-full min-w-0 rounded-2xl border border-primary/30 bg-primary-container/35 p-4"
+        >
+          <p className="text-xs font-bold text-primary">
+            Sudah {daysInactive} hari tidak belajar
+          </p>
+          <h3 className="mt-0.5 font-display text-base font-bold text-on-surface">
+            Pemanasan singkat dulu biar ringan?
+          </h3>
+          <p className="mt-1 text-[13px] leading-snug text-on-surface-variant">
+            Cukup 5 soal cepat untuk mengembalikan ritme belajarmu hari ini.
+          </p>
           <button
             type="button"
             onClick={() => {
               vibrateTap();
-              onNavigate('anki');
+              if (onStartFiveMinuteSession) {
+                onStartFiveMinuteSession();
+              } else {
+                onStartDailyDrill(5, 0);
+              }
             }}
-            className="m3-tactile flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3.5 text-[15px] font-bold text-on-primary shadow-xs hover:bg-primary-hover"
+            className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
           >
             <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
-            <span className="truncate">
-              {t('Mulai Anki', 'Start Anki')} ·{' '}
-              <span className="font-mono tabular-nums">{dueAnkiCount}</span>{' '}
-              {t('kartu', 'cards')}
-            </span>
+            <span>Mulai 5 menit saja</span>
           </button>
-        )}
+        </section>
+      )}
+
+      {/* 3. Satu Tombol Besar Utama: "Lanjutkan: ..." */}
+      <section aria-label={t('Aksi Utama Hari Ini', "Today's Main Action")} className="w-full min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            vibrateTap();
+            if (onContinueRecommendedPath) {
+              onContinueRecommendedPath();
+            } else {
+              onNavigate('learn');
+            }
+          }}
+          className="m3-tactile flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-2xl bg-primary px-5 py-3.5 text-[15px] font-bold text-on-primary shadow-xs hover:bg-primary-hover"
+        >
+          <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
+          <span className="truncate">
+            {chapterRecommendation
+              ? chapterRecommendation.ctaLabel
+              : `Lanjutkan: ${targetLevel} Bab 1 · Kanji`}
+          </span>
+        </button>
       </section>
 
-      {/* 4. Baris Target Harian (satuan kartu) + Streak 7 Hari (Sen-Min) */}
+      {/* 4. Checklist "Hari ini" (kanji baru, kata baru, review Anki) + Streak */}
       <section
-        aria-label={t('Target Harian dan Streak Minggu Ini', 'Daily Goal and Weekly Streak')}
+        aria-label="Checklist hari ini dan streak"
         className="w-full min-w-0 space-y-3.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
       >
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="text-sm font-bold text-on-surface">
-              {t('Target harian', 'Daily goal')}
-            </span>
-            <span className="shrink-0 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-              <span className="font-mono font-bold tabular-nums text-primary">
-                {dailyGoal.doneCards}/{dailyGoal.goalCards}
-              </span>{' '}
-              {t('kartu', 'cards')}
-            </span>
-          </div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-bold text-on-surface">
+            {t('Hari ini', 'Today')}
+          </h3>
+          <span className="shrink-0 text-xs font-medium text-on-surface-variant tabular-nums">
+            Target {targetHarian}/hari
+          </span>
+        </div>
 
-          <div
-            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
-            role="progressbar"
-            aria-valuenow={dailyGoal.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={t('Progres target kartu harian', 'Daily card goal progress')}
-          >
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-300"
-              style={{ width: `${dailyGoal.percent}%` }}
-            />
-          </div>
+        <div className="space-y-2" role="list" aria-label="Checklist belajar hari ini">
+          {[
+            {
+              id: 'kanji',
+              label: 'Kanji baru',
+              doneCount: todayKanjiCount,
+              goal: targetHarian,
+              onTap: () => {
+                if (onContinueRecommendedPath) onContinueRecommendedPath();
+                else onNavigate('learn');
+              },
+            },
+            {
+              id: 'kata',
+              label: 'Kata baru',
+              doneCount: todayKataCount,
+              goal: targetHarian,
+              onTap: () => {
+                if (onContinueRecommendedPath) onContinueRecommendedPath();
+                else onNavigate('learn');
+              },
+            },
+            {
+              id: 'anki',
+              label:
+                dueAnkiCount > 0
+                  ? `Review Anki (${dueAnkiCount} jatuh tempo)`
+                  : 'Review Anki',
+              doneCount: todayReviewCount,
+              goal: targetHarian,
+              onTap: () => onNavigate('anki'),
+            },
+          ].map((row) => {
+            const completed = row.doneCount >= row.goal;
+            return (
+              <button
+                key={row.id}
+                type="button"
+                role="listitem"
+                onClick={() => {
+                  vibrateTap();
+                  row.onTap();
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-left transition-colors hover:border-outline"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      completed
+                        ? 'border-success bg-success text-white'
+                        : 'border-outline bg-transparent'
+                    }`}
+                  >
+                    {completed && (
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    )}
+                  </span>
+                  <span
+                    className={`truncate text-sm font-medium ${
+                      completed
+                        ? 'text-on-surface-variant line-through'
+                        : 'text-on-surface'
+                    }`}
+                  >
+                    {row.label}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 font-mono text-xs font-bold tabular-nums ${
+                    completed ? 'text-success' : 'text-primary'
+                  }`}
+                >
+                  {row.doneCount}/{row.goal}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="border-t border-outline-variant pt-3.5">
@@ -498,11 +590,11 @@ export function HomeScreen({
                 className="h-4 w-4 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <span>{t('Streak minggu ini', 'Weekly streak')}</span>
+              <span>{t('Streak', 'Streak')}</span>
             </span>
             <span className="shrink-0 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
               <span className="font-mono font-bold tabular-nums text-on-surface">
-                {streakDays}
+                {effectiveStreakDays}
               </span>{' '}
               {t('hari', 'days')}
             </span>
@@ -556,6 +648,57 @@ export function HomeScreen({
           </div>
         </div>
       </section>
+
+      {/* 4c. Perlu diulang (3 item paling sering salah di Mini Kuis) */}
+      {topWrongItems.length > 0 && (
+        <section
+          aria-label="Perlu diulang"
+          className="w-full min-w-0 space-y-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-bold text-on-surface">
+              Perlu diulang
+            </h3>
+            <span className="text-xs text-on-surface-variant">
+              Paling sering salah
+            </span>
+          </div>
+          <ul className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
+            {topWrongItems.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-kanji text-sm font-bold text-on-surface">
+                    {item.label}
+                  </p>
+                  <p className="truncate text-xs text-on-surface-variant">
+                    {item.sublabel}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-primary">
+                  {item.jumlahSalah}x salah
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              if (onContinueRecommendedPath) {
+                onContinueRecommendedPath();
+              } else {
+                onNavigate('learn');
+              }
+            }}
+            className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
+          >
+            Ulangi di Materi
+          </button>
+        </section>
+      )}
 
       {/* 5b. Detektor Kelemahan JLPT & Rekomendasi Latihan Otomatis */}
       {weaknessReport && onExecuteWeaknessAction && (

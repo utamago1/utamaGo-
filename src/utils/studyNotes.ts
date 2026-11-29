@@ -3,7 +3,7 @@
  * across Bunpou patterns and Vocabulary Dictionary entries.
  */
 
-export type StudyNoteScope = 'bunpou' | 'vocab';
+export type StudyNoteScope = 'bunpou' | 'vocab' | 'kanji';
 
 export interface StudyNoteEntry {
   bookmarked: boolean;
@@ -40,7 +40,12 @@ export function sanitizeStudyNotesStore(raw: unknown): StudyNotesStore {
 
   const out: StudyNotesStore = {};
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!key.startsWith('bunpou:') && !key.startsWith('vocab:')) continue;
+    if (
+      !key.startsWith('bunpou:') &&
+      !key.startsWith('vocab:') &&
+      !key.startsWith('kanji:')
+    )
+      continue;
     if (!value || typeof value !== 'object') continue;
     const candidate = value as Partial<StudyNoteEntry>;
     const bookmarked = Boolean(candidate.bookmarked);

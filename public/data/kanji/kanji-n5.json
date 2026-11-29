@@ -1,0 +1,3804 @@
+[
+  {
+    "id": "U+4E00",
+    "kanji": "一",
+    "level": "N5",
+    "onyomi": [
+      "イチ",
+      "イツ"
+    ],
+    "kunyomi": [
+      "ひと-",
+      "ひと.つ"
+    ],
+    "arti": "",
+    "artiEn": "one",
+    "goresan": 1,
+    "radikal": "一",
+    "contoh": [
+      {
+        "kata": "一",
+        "baca": "いち",
+        "arti": "",
+        "artiEn": "one, best, first"
+      },
+      {
+        "kata": "一人",
+        "baca": "ひとり",
+        "arti": "",
+        "artiEn": "one person, alone, unmarried"
+      },
+      {
+        "kata": "一緒",
+        "baca": "いっしょ",
+        "arti": "",
+        "artiEn": "together, at the same time, same"
+      }
+    ]
+  },
+  {
+    "id": "U+4E8C",
+    "kanji": "二",
+    "level": "N5",
+    "onyomi": [
+      "ニ",
+      "ジ"
+    ],
+    "kunyomi": [
+      "ふた",
+      "ふた.つ",
+      "ふたたび"
+    ],
+    "arti": "",
+    "artiEn": "two",
+    "goresan": 2,
+    "radikal": "二",
+    "contoh": [
+      {
+        "kata": "二つ",
+        "baca": "ふたつ",
+        "arti": "",
+        "artiEn": "two"
+      },
+      {
+        "kata": "二",
+        "baca": "に",
+        "arti": "",
+        "artiEn": "two"
+      },
+      {
+        "kata": "二人",
+        "baca": "ふたり",
+        "arti": "",
+        "artiEn": "two persons, two people, pair"
+      }
+    ]
+  },
+  {
+    "id": "U+4E09",
+    "kanji": "三",
+    "level": "N5",
+    "onyomi": [
+      "サン",
+      "ゾウ"
+    ],
+    "kunyomi": [
+      "み",
+      "み.つ",
+      "みっ.つ"
+    ],
+    "arti": "",
+    "artiEn": "three",
+    "goresan": 3,
+    "radikal": "一",
+    "contoh": [
+      {
+        "kata": "三つ",
+        "baca": "みっつ",
+        "arti": "",
+        "artiEn": "three"
+      },
+      {
+        "kata": "三",
+        "baca": "さん",
+        "arti": "",
+        "artiEn": "three, tri-"
+      },
+      {
+        "kata": "三日",
+        "baca": "みっか",
+        "arti": "",
+        "artiEn": "the third day of the month, three days"
+      }
+    ]
+  },
+  {
+    "id": "U+56DB",
+    "kanji": "四",
+    "level": "N5",
+    "onyomi": [
+      "シ"
+    ],
+    "kunyomi": [
+      "よ",
+      "よ.つ",
+      "よっ.つ",
+      "よん"
+    ],
+    "arti": "",
+    "artiEn": "four",
+    "goresan": 5,
+    "radikal": "囗",
+    "contoh": [
+      {
+        "kata": "四",
+        "baca": "よん",
+        "arti": "",
+        "artiEn": "four"
+      },
+      {
+        "kata": "四つ",
+        "baca": "よっつ",
+        "arti": "",
+        "artiEn": "four, four years of age, ten o'clock (old time system)"
+      },
+      {
+        "kata": "四季",
+        "baca": "しき",
+        "arti": "",
+        "artiEn": "four seasons"
+      }
+    ]
+  },
+  {
+    "id": "U+4E94",
+    "kanji": "五",
+    "level": "N5",
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [
+      "いつ",
+      "いつ.つ"
+    ],
+    "arti": "",
+    "artiEn": "five",
+    "goresan": 4,
+    "radikal": "二",
+    "contoh": [
+      {
+        "kata": "五",
+        "baca": "ご",
+        "arti": "",
+        "artiEn": "five"
+      },
+      {
+        "kata": "五つ",
+        "baca": "いつつ",
+        "arti": "",
+        "artiEn": "five"
+      }
+    ]
+  },
+  {
+    "id": "U+516D",
+    "kanji": "六",
+    "level": "N5",
+    "onyomi": [
+      "ロク",
+      "リク"
+    ],
+    "kunyomi": [
+      "む",
+      "む.つ",
+      "むっ.つ",
+      "むい"
+    ],
+    "arti": "",
+    "artiEn": "six",
+    "goresan": 4,
+    "radikal": "八",
+    "contoh": [
+      {
+        "kata": "六",
+        "baca": "ろく",
+        "arti": "",
+        "artiEn": "six"
+      },
+      {
+        "kata": "六日",
+        "baca": "むいか",
+        "arti": "",
+        "artiEn": "sixth day of the month, six days"
+      },
+      {
+        "kata": "六つ",
+        "baca": "むっつ",
+        "arti": "",
+        "artiEn": "six"
+      }
+    ]
+  },
+  {
+    "id": "U+4E03",
+    "kanji": "七",
+    "level": "N5",
+    "onyomi": [
+      "シチ"
+    ],
+    "kunyomi": [
+      "なな",
+      "なな.つ",
+      "なの"
+    ],
+    "arti": "",
+    "artiEn": "seven",
+    "goresan": 2,
+    "radikal": "一",
+    "contoh": [
+      {
+        "kata": "七つ",
+        "baca": "ななつ",
+        "arti": "",
+        "artiEn": "seven"
+      },
+      {
+        "kata": "七",
+        "baca": "しち",
+        "arti": "",
+        "artiEn": "seven, hepta-"
+      },
+      {
+        "kata": "七日",
+        "baca": "なのか",
+        "arti": "",
+        "artiEn": "the seventh day of the month, seven days"
+      }
+    ]
+  },
+  {
+    "id": "U+516B",
+    "kanji": "八",
+    "level": "N5",
+    "onyomi": [
+      "ハチ"
+    ],
+    "kunyomi": [
+      "や",
+      "や.つ",
+      "やっ.つ",
+      "よう"
+    ],
+    "arti": "",
+    "artiEn": "eight",
+    "goresan": 2,
+    "radikal": "八",
+    "contoh": [
+      {
+        "kata": "八",
+        "baca": "はち",
+        "arti": "",
+        "artiEn": "eight"
+      },
+      {
+        "kata": "八日",
+        "baca": "ようか",
+        "arti": "",
+        "artiEn": "the eighth day of the month, eight days"
+      },
+      {
+        "kata": "八つ",
+        "baca": "やっつ",
+        "arti": "",
+        "artiEn": "eight"
+      }
+    ]
+  },
+  {
+    "id": "U+4E5D",
+    "kanji": "九",
+    "level": "N5",
+    "onyomi": [
+      "キュウ",
+      "ク"
+    ],
+    "kunyomi": [
+      "ここの",
+      "ここの.つ"
+    ],
+    "arti": "",
+    "artiEn": "nine",
+    "goresan": 2,
+    "radikal": "乙",
+    "contoh": [
+      {
+        "kata": "九",
+        "baca": "きゅう",
+        "arti": "",
+        "artiEn": "nine"
+      },
+      {
+        "kata": "九つ",
+        "baca": "ここのつ",
+        "arti": "",
+        "artiEn": "nine"
+      },
+      {
+        "kata": "九月",
+        "baca": "くがつ",
+        "arti": "",
+        "artiEn": "September"
+      }
+    ]
+  },
+  {
+    "id": "U+5341",
+    "kanji": "十",
+    "level": "N5",
+    "onyomi": [
+      "ジュウ",
+      "ジッ",
+      "ジュッ"
+    ],
+    "kunyomi": [
+      "とお",
+      "と"
+    ],
+    "arti": "",
+    "artiEn": "ten",
+    "goresan": 2,
+    "radikal": "十",
+    "contoh": [
+      {
+        "kata": "十",
+        "baca": "じゅう",
+        "arti": "",
+        "artiEn": "ten"
+      },
+      {
+        "kata": "十日",
+        "baca": "とおか",
+        "arti": "",
+        "artiEn": "the tenth day of the month, ten days"
+      },
+      {
+        "kata": "二十日",
+        "baca": "はつか",
+        "arti": "",
+        "artiEn": "twentieth day of the month, twenty days"
+      }
+    ]
+  },
+  {
+    "id": "U+767E",
+    "kanji": "百",
+    "level": "N5",
+    "onyomi": [
+      "ヒャク",
+      "ビャク"
+    ],
+    "kunyomi": [
+      "もも"
+    ],
+    "arti": "",
+    "artiEn": "hundred",
+    "goresan": 6,
+    "radikal": "白",
+    "contoh": [
+      {
+        "kata": "百",
+        "baca": "ひゃく",
+        "arti": "",
+        "artiEn": "100, hundred"
+      },
+      {
+        "kata": "八百屋",
+        "baca": "やおや",
+        "arti": "",
+        "artiEn": "greengrocer"
+      },
+      {
+        "kata": "何百",
+        "baca": "なんびゃく",
+        "arti": "",
+        "artiEn": "hundreds"
+      }
+    ]
+  },
+  {
+    "id": "U+5343",
+    "kanji": "千",
+    "level": "N5",
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "ち"
+    ],
+    "arti": "",
+    "artiEn": "thousand",
+    "goresan": 3,
+    "radikal": "十",
+    "contoh": [
+      {
+        "kata": "千",
+        "baca": "せん",
+        "arti": "",
+        "artiEn": "1, 000, thousand"
+      },
+      {
+        "kata": "何千",
+        "baca": "なんぜん",
+        "arti": "",
+        "artiEn": "many thousands"
+      },
+      {
+        "kata": "千生",
+        "baca": "せんなり",
+        "arti": "",
+        "artiEn": "great collection (of things), cluster, bunch"
+      }
+    ]
+  },
+  {
+    "id": "U+4E0A",
+    "kanji": "上",
+    "level": "N5",
+    "onyomi": [
+      "ジョウ",
+      "ショウ",
+      "シャン"
+    ],
+    "kunyomi": [
+      "うえ",
+      "-うえ",
+      "うわ-",
+      "かみ",
+      "あ.げる",
+      "-あ.げる",
+      "あ.がる",
+      "-あ.がる",
+      "あ.がり",
+      "-あ.がり",
+      "のぼ.る",
+      "のぼ.り",
+      "のぼ.せる",
+      "のぼ.す",
+      "よ.す"
+    ],
+    "arti": "",
+    "artiEn": "above, up",
+    "goresan": 3,
+    "radikal": "一",
+    "contoh": [
+      {
+        "kata": "上",
+        "baca": "うえ",
+        "arti": "",
+        "artiEn": "above, up, over"
+      },
+      {
+        "kata": "上着",
+        "baca": "うわぎ",
+        "arti": "",
+        "artiEn": "coat, tunic, jacket"
+      },
+      {
+        "kata": "上手",
+        "baca": "じょうず",
+        "arti": "",
+        "artiEn": "skill, skillful, dexterity"
+      }
+    ]
+  },
+  {
+    "id": "U+4E0B",
+    "kanji": "下",
+    "level": "N5",
+    "onyomi": [
+      "カ",
+      "ゲ"
+    ],
+    "kunyomi": [
+      "した",
+      "しも",
+      "もと",
+      "さ.げる",
+      "さ.がる",
+      "くだ.る",
+      "くだ.り",
+      "くだ.す",
+      "-くだ.す",
+      "くだ.さる",
+      "お.ろす",
+      "お.りる"
+    ],
+    "arti": "",
+    "artiEn": "below, down, descend, give, low, inferior",
+    "goresan": 3,
+    "radikal": "一",
+    "contoh": [
+      {
+        "kata": "下",
+        "baca": "もと",
+        "arti": "",
+        "artiEn": "under (esp. influence or guidance)"
+      },
+      {
+        "kata": "下手",
+        "baca": "へた",
+        "arti": "",
+        "artiEn": "unskillful, poor, awkward"
+      },
+      {
+        "kata": "以下",
+        "baca": "いか",
+        "arti": "",
+        "artiEn": "not exceeding, and downward, ... and below"
+      }
+    ]
+  },
+  {
+    "id": "U+5DE6",
+    "kanji": "左",
+    "level": "N5",
+    "onyomi": [
+      "サ",
+      "シャ"
+    ],
+    "kunyomi": [
+      "ひだり"
+    ],
+    "arti": "",
+    "artiEn": "left",
+    "goresan": 5,
+    "radikal": "工",
+    "contoh": [
+      {
+        "kata": "左",
+        "baca": "ひだり",
+        "arti": "",
+        "artiEn": "left, left hand side"
+      },
+      {
+        "kata": "左右",
+        "baca": "さゆう",
+        "arti": "",
+        "artiEn": "left and right, influence, control"
+      },
+      {
+        "kata": "左腕",
+        "baca": "さわん",
+        "arti": "",
+        "artiEn": "left arm, left-handed (baseball pitcher)"
+      }
+    ]
+  },
+  {
+    "id": "U+53F3",
+    "kanji": "右",
+    "level": "N5",
+    "onyomi": [
+      "ウ",
+      "ユウ"
+    ],
+    "kunyomi": [
+      "みぎ"
+    ],
+    "arti": "",
+    "artiEn": "right",
+    "goresan": 5,
+    "radikal": "口",
+    "contoh": [
+      {
+        "kata": "右",
+        "baca": "みぎ",
+        "arti": "",
+        "artiEn": "right, right hand side, afore-mentioned (esp. in vertical Japanese writing)"
+      },
+      {
+        "kata": "左右",
+        "baca": "さゆう",
+        "arti": "",
+        "artiEn": "left and right, influence, control"
+      },
+      {
+        "kata": "右翼",
+        "baca": "うよく",
+        "arti": "",
+        "artiEn": "right-wing (politics), extreme right-wing group, right wing (bird"
+      }
+    ]
+  },
+  {
+    "id": "U+4E2D",
+    "kanji": "中",
+    "level": "N5",
+    "onyomi": [
+      "チュウ"
+    ],
+    "kunyomi": [
+      "なか",
+      "うち",
+      "あた.る"
+    ],
+    "arti": "",
+    "artiEn": "in, inside, middle, mean, center",
+    "goresan": 4,
+    "radikal": "丨",
+    "contoh": [
+      {
+        "kata": "中学",
+        "baca": "ちゅうがく",
+        "arti": "",
+        "artiEn": "middle school, junior high school"
+      },
+      {
+        "kata": "背中",
+        "baca": "せなか",
+        "arti": "",
+        "artiEn": "back (of body)"
+      },
+      {
+        "kata": "年中",
+        "baca": "ねんじゅう",
+        "arti": "",
+        "artiEn": "whole year, all year round, throughout the year"
+      }
+    ]
+  },
+  {
+    "id": "U+5927",
+    "kanji": "大",
+    "level": "N5",
+    "onyomi": [
+      "ダイ",
+      "タイ"
+    ],
+    "kunyomi": [
+      "おお-",
+      "おお.きい",
+      "-おお.いに"
+    ],
+    "arti": "",
+    "artiEn": "large, big",
+    "goresan": 3,
+    "radikal": "大",
+    "contoh": [
+      {
+        "kata": "大学",
+        "baca": "だいがく",
+        "arti": "",
+        "artiEn": "post-secondary education institution, incl. university, college"
+      },
+      {
+        "kata": "大切",
+        "baca": "たいせつ",
+        "arti": "",
+        "artiEn": "important, necessary, indispensable"
+      },
+      {
+        "kata": "大人",
+        "baca": "おとな",
+        "arti": "",
+        "artiEn": "adult"
+      }
+    ]
+  },
+  {
+    "id": "U+5C0F",
+    "kanji": "小",
+    "level": "N5",
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [
+      "ちい.さい",
+      "こ-",
+      "お-",
+      "さ-"
+    ],
+    "arti": "",
+    "artiEn": "little, small",
+    "goresan": 3,
+    "radikal": "小",
+    "contoh": [
+      {
+        "kata": "小さい",
+        "baca": "ちいさい",
+        "arti": "",
+        "artiEn": "small, little, tiny"
+      },
+      {
+        "kata": "小説",
+        "baca": "しょうせつ",
+        "arti": "",
+        "artiEn": "novel, (short) story"
+      },
+      {
+        "kata": "小屋",
+        "baca": "こや",
+        "arti": "",
+        "artiEn": "hut, cabin, shed"
+      }
+    ]
+  },
+  {
+    "id": "U+6708",
+    "kanji": "月",
+    "level": "N5",
+    "onyomi": [
+      "ゲツ",
+      "ガツ"
+    ],
+    "kunyomi": [
+      "つき"
+    ],
+    "arti": "",
+    "artiEn": "month, moon",
+    "goresan": 4,
+    "radikal": "月",
+    "contoh": [
+      {
+        "kata": "毎月",
+        "baca": "まいつき",
+        "arti": "",
+        "artiEn": "every month, each month, monthly"
+      },
+      {
+        "kata": "今月",
+        "baca": "こんげつ",
+        "arti": "",
+        "artiEn": "this month"
+      },
+      {
+        "kata": "九月",
+        "baca": "くがつ",
+        "arti": "",
+        "artiEn": "September"
+      }
+    ]
+  },
+  {
+    "id": "U+65E5",
+    "kanji": "日",
+    "level": "N5",
+    "onyomi": [
+      "ニチ",
+      "ジツ"
+    ],
+    "kunyomi": [
+      "ひ",
+      "-び",
+      "-か"
+    ],
+    "arti": "",
+    "artiEn": "day, sun, Japan",
+    "goresan": 4,
+    "radikal": "日",
+    "contoh": [
+      {
+        "kata": "毎日",
+        "baca": "まいにち",
+        "arti": "",
+        "artiEn": "every day"
+      },
+      {
+        "kata": "三日",
+        "baca": "みっか",
+        "arti": "",
+        "artiEn": "the third day of the month, three days"
+      },
+      {
+        "kata": "日記",
+        "baca": "にっき",
+        "arti": "",
+        "artiEn": "diary, journal"
+      }
+    ]
+  },
+  {
+    "id": "U+5E74",
+    "kanji": "年",
+    "level": "N5",
+    "onyomi": [
+      "ネン"
+    ],
+    "kunyomi": [
+      "とし"
+    ],
+    "arti": "",
+    "artiEn": "year",
+    "goresan": 6,
+    "radikal": "干",
+    "contoh": [
+      {
+        "kata": "毎年",
+        "baca": "まいとし",
+        "arti": "",
+        "artiEn": "every year, yearly, annually"
+      },
+      {
+        "kata": "今年",
+        "baca": "ことし",
+        "arti": "",
+        "artiEn": "this year"
+      },
+      {
+        "kata": "来年",
+        "baca": "らいねん",
+        "arti": "",
+        "artiEn": "next year"
+      }
+    ]
+  },
+  {
+    "id": "U+6728",
+    "kanji": "木",
+    "level": "N5",
+    "onyomi": [
+      "ボク",
+      "モク"
+    ],
+    "kunyomi": [
+      "き",
+      "こ-"
+    ],
+    "arti": "",
+    "artiEn": "tree, wood",
+    "goresan": 4,
+    "radikal": "木",
+    "contoh": [
+      {
+        "kata": "木",
+        "baca": "き",
+        "arti": "",
+        "artiEn": "tree, shrub, bush"
+      },
+      {
+        "kata": "木曜",
+        "baca": "もくよう",
+        "arti": "",
+        "artiEn": "Thursday"
+      },
+      {
+        "kata": "土木",
+        "baca": "どぼく",
+        "arti": "",
+        "artiEn": "engineering works, civil engineering, public works"
+      }
+    ]
+  },
+  {
+    "id": "U+5C71",
+    "kanji": "山",
+    "level": "N5",
+    "onyomi": [
+      "サン",
+      "セン"
+    ],
+    "kunyomi": [
+      "やま"
+    ],
+    "arti": "",
+    "artiEn": "mountain",
+    "goresan": 3,
+    "radikal": "山",
+    "contoh": [
+      {
+        "kata": "山",
+        "baca": "やま",
+        "arti": "",
+        "artiEn": "mountain, hill, mine (e.g. coal mine)"
+      },
+      {
+        "kata": "火山",
+        "baca": "かざん",
+        "arti": "",
+        "artiEn": "volcano"
+      },
+      {
+        "kata": "山間",
+        "baca": "さんかん",
+        "arti": "",
+        "artiEn": "among the mountains"
+      }
+    ]
+  },
+  {
+    "id": "U+5DDD",
+    "kanji": "川",
+    "level": "N5",
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "かわ"
+    ],
+    "arti": "",
+    "artiEn": "stream, river",
+    "goresan": 3,
+    "radikal": "巛",
+    "contoh": [
+      {
+        "kata": "川",
+        "baca": "かわ",
+        "arti": "",
+        "artiEn": "river, stream, the .... river"
+      },
+      {
+        "kata": "小川",
+        "baca": "おがわ",
+        "arti": "",
+        "artiEn": "stream, brook, creek"
+      },
+      {
+        "kata": "河川",
+        "baca": "かせん",
+        "arti": "",
+        "artiEn": "rivers"
+      }
+    ]
+  },
+  {
+    "id": "U+571F",
+    "kanji": "土",
+    "level": "N5",
+    "onyomi": [
+      "ド",
+      "ト"
+    ],
+    "kunyomi": [
+      "つち"
+    ],
+    "arti": "",
+    "artiEn": "soil, earth, ground, Turkey",
+    "goresan": 3,
+    "radikal": "土",
+    "contoh": [
+      {
+        "kata": "土",
+        "baca": "つち",
+        "arti": "",
+        "artiEn": "earth, soil, dirt"
+      },
+      {
+        "kata": "土地",
+        "baca": "とち",
+        "arti": "",
+        "artiEn": "plot of land, lot, soil"
+      },
+      {
+        "kata": "国土",
+        "baca": "こくど",
+        "arti": "",
+        "artiEn": "country, territory, domain"
+      }
+    ]
+  },
+  {
+    "id": "U+7A7A",
+    "kanji": "空",
+    "level": "N5",
+    "onyomi": [
+      "クウ"
+    ],
+    "kunyomi": [
+      "そら",
+      "あ.く",
+      "あ.き",
+      "あ.ける",
+      "から",
+      "す.く",
+      "す.かす",
+      "むな.しい"
+    ],
+    "arti": "",
+    "artiEn": "empty, sky, void, vacant, vacuum",
+    "goresan": 8,
+    "radikal": "穴",
+    "contoh": [
+      {
+        "kata": "空",
+        "baca": "から",
+        "arti": "",
+        "artiEn": "emptiness, vacuum, blank"
+      },
+      {
+        "kata": "空港",
+        "baca": "くうこう",
+        "arti": "",
+        "artiEn": "airport"
+      },
+      {
+        "kata": "空気",
+        "baca": "くうき",
+        "arti": "",
+        "artiEn": "air, atmosphere, mood"
+      }
+    ]
+  },
+  {
+    "id": "U+5929",
+    "kanji": "天",
+    "level": "N5",
+    "onyomi": [
+      "テン"
+    ],
+    "kunyomi": [
+      "あまつ",
+      "あめ",
+      "あま-"
+    ],
+    "arti": "",
+    "artiEn": "heavens, sky, imperial",
+    "goresan": 4,
+    "radikal": "大",
+    "contoh": [
+      {
+        "kata": "天気",
+        "baca": "てんき",
+        "arti": "",
+        "artiEn": "weather, the elements, fair weather"
+      },
+      {
+        "kata": "天下り",
+        "baca": "あまくだり",
+        "arti": "",
+        "artiEn": "retiring high-ranking government officials taking a lucrative job in a private or semi-private corporation, command (from superior to inferior, government to private sector"
+      },
+      {
+        "kata": "天皇",
+        "baca": "てんのう",
+        "arti": "",
+        "artiEn": "Emperor of Japan"
+      }
+    ]
+  },
+  {
+    "id": "U+751F",
+    "kanji": "生",
+    "level": "N5",
+    "onyomi": [
+      "セイ",
+      "ショウ"
+    ],
+    "kunyomi": [
+      "い.きる",
+      "い.かす",
+      "い.ける",
+      "う.まれる",
+      "うま.れる",
+      "う.まれ",
+      "うまれ",
+      "う.む",
+      "お.う",
+      "は.える",
+      "は.やす",
+      "き",
+      "なま",
+      "なま-",
+      "な.る",
+      "な.す",
+      "む.す",
+      "-う"
+    ],
+    "arti": "",
+    "artiEn": "life, genuine, birth",
+    "goresan": 5,
+    "radikal": "生",
+    "contoh": [
+      {
+        "kata": "人生",
+        "baca": "じんせい",
+        "arti": "",
+        "artiEn": "(human) life (i.e. conception to death)"
+      },
+      {
+        "kata": "一生",
+        "baca": "いっしょう",
+        "arti": "",
+        "artiEn": "whole life, a lifetime, all through life"
+      },
+      {
+        "kata": "誕生",
+        "baca": "たんじょう",
+        "arti": "",
+        "artiEn": "birth, creation, formation"
+      }
+    ]
+  },
+  {
+    "id": "U+82B1",
+    "kanji": "花",
+    "level": "N5",
+    "onyomi": [
+      "カ",
+      "ケ"
+    ],
+    "kunyomi": [
+      "はな"
+    ],
+    "arti": "",
+    "artiEn": "flower",
+    "goresan": 7,
+    "radikal": "艸",
+    "contoh": [
+      {
+        "kata": "花",
+        "baca": "はな",
+        "arti": "",
+        "artiEn": "flower, blossom, bloom"
+      },
+      {
+        "kata": "生け花",
+        "baca": "いけばな",
+        "arti": "",
+        "artiEn": "ikebana, Japanese art of flower arrangement"
+      },
+      {
+        "kata": "桜花",
+        "baca": "おうか",
+        "arti": "",
+        "artiEn": "cherry blossom"
+      }
+    ]
+  },
+  {
+    "id": "U+4EBA",
+    "kanji": "人",
+    "level": "N5",
+    "onyomi": [
+      "ジン",
+      "ニン"
+    ],
+    "kunyomi": [
+      "ひと",
+      "-り",
+      "-と"
+    ],
+    "arti": "",
+    "artiEn": "person",
+    "goresan": 2,
+    "radikal": "人",
+    "contoh": [
+      {
+        "kata": "一人",
+        "baca": "ひとり",
+        "arti": "",
+        "artiEn": "one person, alone, unmarried"
+      },
+      {
+        "kata": "人生",
+        "baca": "じんせい",
+        "arti": "",
+        "artiEn": "(human) life (i.e. conception to death)"
+      },
+      {
+        "kata": "人間",
+        "baca": "にんげん",
+        "arti": "",
+        "artiEn": "human being, person, man"
+      }
+    ]
+  },
+  {
+    "id": "U+540D",
+    "kanji": "名",
+    "level": "N5",
+    "onyomi": [
+      "メイ",
+      "ミョウ"
+    ],
+    "kunyomi": [
+      "な",
+      "-な"
+    ],
+    "arti": "",
+    "artiEn": "name, noted, distinguished, reputation",
+    "goresan": 6,
+    "radikal": "口",
+    "contoh": [
+      {
+        "kata": "名前",
+        "baca": "なまえ",
+        "arti": "",
+        "artiEn": "name, full name, given name"
+      },
+      {
+        "kata": "有名",
+        "baca": "ゆうめい",
+        "arti": "",
+        "artiEn": "famous, fame"
+      },
+      {
+        "kata": "本名",
+        "baca": "ほんみょう",
+        "arti": "",
+        "artiEn": "real name"
+      }
+    ]
+  },
+  {
+    "id": "U+5973",
+    "kanji": "女",
+    "level": "N5",
+    "onyomi": [
+      "ジョ",
+      "ニョ",
+      "ニョウ"
+    ],
+    "kunyomi": [
+      "おんな",
+      "め"
+    ],
+    "arti": "",
+    "artiEn": "woman, female",
+    "goresan": 3,
+    "radikal": "女",
+    "contoh": [
+      {
+        "kata": "女の子",
+        "baca": "おんなのこ",
+        "arti": "",
+        "artiEn": "girl, daughter, young woman"
+      },
+      {
+        "kata": "彼女",
+        "baca": "かのじょ",
+        "arti": "",
+        "artiEn": "she, her, her"
+      },
+      {
+        "kata": "女房",
+        "baca": "にょうぼう",
+        "arti": "",
+        "artiEn": "wife (esp. one's own wife), court lady, female court attache"
+      }
+    ]
+  },
+  {
+    "id": "U+7537",
+    "kanji": "男",
+    "level": "N5",
+    "onyomi": [
+      "ダン",
+      "ナン"
+    ],
+    "kunyomi": [
+      "おとこ",
+      "お"
+    ],
+    "arti": "",
+    "artiEn": "male",
+    "goresan": 7,
+    "radikal": "田",
+    "contoh": [
+      {
+        "kata": "男の子",
+        "baca": "おとこのこ",
+        "arti": "",
+        "artiEn": "boy, male child, baby boy"
+      },
+      {
+        "kata": "男子",
+        "baca": "だんし",
+        "arti": "",
+        "artiEn": "youth, young man"
+      },
+      {
+        "kata": "長男",
+        "baca": "ちょうなん",
+        "arti": "",
+        "artiEn": "eldest son (may be the only son), first-born son"
+      }
+    ]
+  },
+  {
+    "id": "U+5B50",
+    "kanji": "子",
+    "level": "N5",
+    "onyomi": [
+      "シ",
+      "ス",
+      "ツ"
+    ],
+    "kunyomi": [
+      "こ",
+      "-こ",
+      "ね"
+    ],
+    "arti": "",
+    "artiEn": "child",
+    "goresan": 3,
+    "radikal": "子",
+    "contoh": [
+      {
+        "kata": "男の子",
+        "baca": "おとこのこ",
+        "arti": "",
+        "artiEn": "boy, male child, baby boy"
+      },
+      {
+        "kata": "子供",
+        "baca": "こども",
+        "arti": "",
+        "artiEn": "child, children"
+      },
+      {
+        "kata": "女の子",
+        "baca": "おんなのこ",
+        "arti": "",
+        "artiEn": "girl, daughter, young woman"
+      }
+    ]
+  },
+  {
+    "id": "U+76EE",
+    "kanji": "目",
+    "level": "N5",
+    "onyomi": [
+      "モク",
+      "ボク"
+    ],
+    "kunyomi": [
+      "め",
+      "-め",
+      "ま-"
+    ],
+    "arti": "",
+    "artiEn": "eye, class, look, insight, experience, care, favor",
+    "goresan": 5,
+    "radikal": "目",
+    "contoh": [
+      {
+        "kata": "目的",
+        "baca": "もくてき",
+        "arti": "",
+        "artiEn": "purpose, goal, aim"
+      },
+      {
+        "kata": "目立つ",
+        "baca": "めだつ",
+        "arti": "",
+        "artiEn": "to be conspicuous, to stand out"
+      },
+      {
+        "kata": "面目",
+        "baca": "めんぼく",
+        "arti": "",
+        "artiEn": "face, honour, honor"
+      }
+    ]
+  },
+  {
+    "id": "U+8033",
+    "kanji": "耳",
+    "level": "N5",
+    "onyomi": [
+      "ジ"
+    ],
+    "kunyomi": [
+      "みみ"
+    ],
+    "arti": "",
+    "artiEn": "ear",
+    "goresan": 6,
+    "radikal": "耳",
+    "contoh": [
+      {
+        "kata": "耳",
+        "baca": "みみ",
+        "arti": "",
+        "artiEn": "ear, hearing, edge"
+      },
+      {
+        "kata": "耳鼻科",
+        "baca": "じびか",
+        "arti": "",
+        "artiEn": "otolaryngology, concerning the ear, nose"
+      }
+    ]
+  },
+  {
+    "id": "U+53E3",
+    "kanji": "口",
+    "level": "N5",
+    "onyomi": [
+      "コウ",
+      "ク"
+    ],
+    "kunyomi": [
+      "くち"
+    ],
+    "arti": "",
+    "artiEn": "mouth",
+    "goresan": 3,
+    "radikal": "口",
+    "contoh": [
+      {
+        "kata": "口",
+        "baca": "くち",
+        "arti": "",
+        "artiEn": "mouth, opening, hole"
+      },
+      {
+        "kata": "出口",
+        "baca": "でぐち",
+        "arti": "",
+        "artiEn": "exit, gateway, way out"
+      },
+      {
+        "kata": "入口",
+        "baca": "いりぐち",
+        "arti": "",
+        "artiEn": "entrance, entry, gate"
+      }
+    ]
+  },
+  {
+    "id": "U+624B",
+    "kanji": "手",
+    "level": "N5",
+    "onyomi": [
+      "シュ",
+      "ズ"
+    ],
+    "kunyomi": [
+      "て",
+      "て-",
+      "-て",
+      "た-"
+    ],
+    "arti": "",
+    "artiEn": "hand",
+    "goresan": 4,
+    "radikal": "手",
+    "contoh": [
+      {
+        "kata": "手",
+        "baca": "て",
+        "arti": "",
+        "artiEn": "hand, arm, forepaw"
+      },
+      {
+        "kata": "手紙",
+        "baca": "てがみ",
+        "arti": "",
+        "artiEn": "letter"
+      },
+      {
+        "kata": "歌手",
+        "baca": "かしゅ",
+        "arti": "",
+        "artiEn": "singer"
+      }
+    ]
+  },
+  {
+    "id": "U+8DB3",
+    "kanji": "足",
+    "level": "N5",
+    "onyomi": [
+      "ソク"
+    ],
+    "kunyomi": [
+      "あし",
+      "た.りる",
+      "た.る",
+      "た.す"
+    ],
+    "arti": "",
+    "artiEn": "leg, foot, be sufficient",
+    "goresan": 7,
+    "radikal": "足",
+    "contoh": [
+      {
+        "kata": "足",
+        "baca": "あし",
+        "arti": "",
+        "artiEn": "foot, leg, gait"
+      },
+      {
+        "kata": "不足",
+        "baca": "ふそく",
+        "arti": "",
+        "artiEn": "insufficiency, shortage, deficiency"
+      },
+      {
+        "kata": "満足",
+        "baca": "まんぞく",
+        "arti": "",
+        "artiEn": "satisfaction, contentment, complacency"
+      }
+    ]
+  },
+  {
+    "id": "U+898B",
+    "kanji": "見",
+    "level": "N5",
+    "onyomi": [
+      "ケン"
+    ],
+    "kunyomi": [
+      "み.る",
+      "み.える",
+      "み.せる"
+    ],
+    "arti": "",
+    "artiEn": "see, hopes, chances, idea, opinion, look at, visible",
+    "goresan": 7,
+    "radikal": "見",
+    "contoh": [
+      {
+        "kata": "見る",
+        "baca": "みる",
+        "arti": "",
+        "artiEn": "to see, to look, to watch"
+      },
+      {
+        "kata": "意見",
+        "baca": "いけん",
+        "arti": "",
+        "artiEn": "opinion, view, comment"
+      },
+      {
+        "kata": "見込み",
+        "baca": "みこみ",
+        "arti": "",
+        "artiEn": "hope, promise, possibility"
+      }
+    ]
+  },
+  {
+    "id": "U+6C17",
+    "kanji": "気",
+    "level": "N5",
+    "onyomi": [
+      "キ",
+      "ケ"
+    ],
+    "kunyomi": [
+      "いき"
+    ],
+    "arti": "",
+    "artiEn": "spirit, mind",
+    "goresan": 6,
+    "radikal": "气",
+    "contoh": [
+      {
+        "kata": "天気",
+        "baca": "てんき",
+        "arti": "",
+        "artiEn": "weather, the elements, fair weather"
+      },
+      {
+        "kata": "電気",
+        "baca": "でんき",
+        "arti": "",
+        "artiEn": "electricity, (electric) light"
+      },
+      {
+        "kata": "気配",
+        "baca": "けはい",
+        "arti": "",
+        "artiEn": "indication, sign, hint"
+      }
+    ]
+  },
+  {
+    "id": "U+5186",
+    "kanji": "円",
+    "level": "N5",
+    "onyomi": [
+      "エン"
+    ],
+    "kunyomi": [
+      "まる.い",
+      "まる",
+      "まど",
+      "まど.か",
+      "まろ.やか"
+    ],
+    "arti": "",
+    "artiEn": "circle, yen, round",
+    "goresan": 4,
+    "radikal": "囗",
+    "contoh": [
+      {
+        "kata": "円",
+        "baca": "えん",
+        "arti": "",
+        "artiEn": "yen, Japanese monetary unit, circle"
+      },
+      {
+        "kata": "円高",
+        "baca": "えんだか",
+        "arti": "",
+        "artiEn": "appreciation of the yen, strong yen, strengthening of the yen"
+      },
+      {
+        "kata": "円柱",
+        "baca": "まるばしら",
+        "arti": "",
+        "artiEn": "column, shaft, cylinder"
+      }
+    ]
+  },
+  {
+    "id": "U+5165",
+    "kanji": "入",
+    "level": "N5",
+    "onyomi": [
+      "ニュウ",
+      "ジュ"
+    ],
+    "kunyomi": [
+      "い.る",
+      "-い.る",
+      "-い.り",
+      "い.れる",
+      "-い.れ",
+      "はい.る"
+    ],
+    "arti": "",
+    "artiEn": "enter, insert",
+    "goresan": 2,
+    "radikal": "入",
+    "contoh": [
+      {
+        "kata": "入る",
+        "baca": "はいる",
+        "arti": "",
+        "artiEn": "to enter, to go into, to break into"
+      },
+      {
+        "kata": "入口",
+        "baca": "いりぐち",
+        "arti": "",
+        "artiEn": "entrance, entry, gate"
+      },
+      {
+        "kata": "入学",
+        "baca": "にゅうがく",
+        "arti": "",
+        "artiEn": "entry to school or university, matriculation, enrolment (in university"
+      }
+    ]
+  },
+  {
+    "id": "U+51FA",
+    "kanji": "出",
+    "level": "N5",
+    "onyomi": [
+      "シュツ",
+      "スイ"
+    ],
+    "kunyomi": [
+      "で.る",
+      "-で",
+      "だ.す",
+      "-だ.す",
+      "い.でる",
+      "い.だす"
+    ],
+    "arti": "",
+    "artiEn": "exit, leave",
+    "goresan": 5,
+    "radikal": "凵",
+    "contoh": [
+      {
+        "kata": "出る",
+        "baca": "でる",
+        "arti": "",
+        "artiEn": "to leave, to exit, to go out"
+      },
+      {
+        "kata": "出す",
+        "baca": "だす",
+        "arti": "",
+        "artiEn": "to take out, to get out, to put out"
+      },
+      {
+        "kata": "出口",
+        "baca": "でぐち",
+        "arti": "",
+        "artiEn": "exit, gateway, way out"
+      }
+    ]
+  },
+  {
+    "id": "U+7ACB",
+    "kanji": "立",
+    "level": "N5",
+    "onyomi": [
+      "リツ",
+      "リュウ",
+      "リットル"
+    ],
+    "kunyomi": [
+      "た.つ",
+      "-た.つ",
+      "た.ち-",
+      "た.てる",
+      "-た.てる",
+      "た.て-",
+      "たて-",
+      "-た.て",
+      "-だ.て",
+      "-だ.てる"
+    ],
+    "arti": "",
+    "artiEn": "stand up",
+    "goresan": 5,
+    "radikal": "立",
+    "contoh": [
+      {
+        "kata": "立つ",
+        "baca": "たつ",
+        "arti": "",
+        "artiEn": "to stand, to rise, to stand up"
+      },
+      {
+        "kata": "立派",
+        "baca": "りっぱ",
+        "arti": "",
+        "artiEn": "splendid, fine, handsome"
+      },
+      {
+        "kata": "私立",
+        "baca": "しりつ",
+        "arti": "",
+        "artiEn": "private (establishment)"
+      }
+    ]
+  },
+  {
+    "id": "U+4F11",
+    "kanji": "休",
+    "level": "N5",
+    "onyomi": [
+      "キュウ"
+    ],
+    "kunyomi": [
+      "やす.む",
+      "やす.まる",
+      "やす.める"
+    ],
+    "arti": "",
+    "artiEn": "rest, day off, retire, sleep",
+    "goresan": 6,
+    "radikal": "人",
+    "contoh": [
+      {
+        "kata": "休み",
+        "baca": "やすみ",
+        "arti": "",
+        "artiEn": "rest, recess, respite"
+      },
+      {
+        "kata": "休日",
+        "baca": "きゅうじつ",
+        "arti": "",
+        "artiEn": "holiday, day off"
+      },
+      {
+        "kata": "休暇",
+        "baca": "きゅうか",
+        "arti": "",
+        "artiEn": "holiday, day off, furlough"
+      }
+    ]
+  },
+  {
+    "id": "U+5148",
+    "kanji": "先",
+    "level": "N5",
+    "onyomi": [
+      "セン"
+    ],
+    "kunyomi": [
+      "さき",
+      "ま.ず"
+    ],
+    "arti": "",
+    "artiEn": "before, ahead, previous, future, precedence",
+    "goresan": 6,
+    "radikal": "儿",
+    "contoh": [
+      {
+        "kata": "先生",
+        "baca": "せんせい",
+        "arti": "",
+        "artiEn": "teacher, master, doctor"
+      },
+      {
+        "kata": "先に",
+        "baca": "さきに",
+        "arti": "",
+        "artiEn": "before, earlier than, first"
+      },
+      {
+        "kata": "先輩",
+        "baca": "せんぱい",
+        "arti": "",
+        "artiEn": "senior (at work or school), superior, elder"
+      }
+    ]
+  },
+  {
+    "id": "U+672C",
+    "kanji": "本",
+    "level": "N5",
+    "onyomi": [
+      "ホン"
+    ],
+    "kunyomi": [
+      "もと"
+    ],
+    "arti": "",
+    "artiEn": "book, present, main, true, real, no. of long things",
+    "goresan": 5,
+    "radikal": "木",
+    "contoh": [
+      {
+        "kata": "本棚",
+        "baca": "ほんだな",
+        "arti": "",
+        "artiEn": "bookshelves, bookshelf, bookcase"
+      },
+      {
+        "kata": "本当",
+        "baca": "ほんとう",
+        "arti": "",
+        "artiEn": "truth, reality, actuality"
+      },
+      {
+        "kata": "一本",
+        "baca": "いっぽん",
+        "arti": "",
+        "artiEn": "one long cylindrical thing, one film, TV show"
+      }
+    ]
+  },
+  {
+    "id": "U+5B66",
+    "kanji": "学",
+    "level": "N5",
+    "onyomi": [
+      "ガク"
+    ],
+    "kunyomi": [
+      "まな.ぶ"
+    ],
+    "arti": "",
+    "artiEn": "study, learning, science",
+    "goresan": 8,
+    "radikal": "子",
+    "contoh": [
+      {
+        "kata": "大学",
+        "baca": "だいがく",
+        "arti": "",
+        "artiEn": "post-secondary education institution, incl. university, college"
+      },
+      {
+        "kata": "学校",
+        "baca": "がっこう",
+        "arti": "",
+        "artiEn": "school"
+      },
+      {
+        "kata": "学ぶ",
+        "baca": "まなぶ",
+        "arti": "",
+        "artiEn": "to study (in depth), to learn, to take lessons in"
+      }
+    ]
+  },
+  {
+    "id": "U+6821",
+    "kanji": "校",
+    "level": "N5",
+    "onyomi": [
+      "コウ",
+      "キョウ"
+    ],
+    "kunyomi": [],
+    "arti": "",
+    "artiEn": "exam, school, printing, proof, correction",
+    "goresan": 10,
+    "radikal": "木",
+    "contoh": [
+      {
+        "kata": "学校",
+        "baca": "がっこう",
+        "arti": "",
+        "artiEn": "school"
+      },
+      {
+        "kata": "校舎",
+        "baca": "こうしゃ",
+        "arti": "",
+        "artiEn": "school building"
+      },
+      {
+        "kata": "高校",
+        "baca": "こうこう",
+        "arti": "",
+        "artiEn": "senior high school, high school"
+      }
+    ]
+  },
+  {
+    "id": "U+6C34",
+    "kanji": "水",
+    "level": "N5",
+    "onyomi": [
+      "スイ"
+    ],
+    "kunyomi": [
+      "みず",
+      "みず-"
+    ],
+    "arti": "",
+    "artiEn": "water",
+    "goresan": 4,
+    "radikal": "水",
+    "contoh": [
+      {
+        "kata": "水",
+        "baca": "みず",
+        "arti": "",
+        "artiEn": "water (esp. cool, fresh water, e.g. drinking water)"
+      },
+      {
+        "kata": "水道",
+        "baca": "すいどう",
+        "arti": "",
+        "artiEn": "water service, water supply"
+      },
+      {
+        "kata": "洪水",
+        "baca": "こうずい",
+        "arti": "",
+        "artiEn": "flood"
+      }
+    ]
+  },
+  {
+    "id": "U+706B",
+    "kanji": "火",
+    "level": "N5",
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "ひ",
+      "-び",
+      "ほ-"
+    ],
+    "arti": "",
+    "artiEn": "fire",
+    "goresan": 4,
+    "radikal": "火",
+    "contoh": [
+      {
+        "kata": "火",
+        "baca": "ひ",
+        "arti": "",
+        "artiEn": "fire, flame, blaze"
+      },
+      {
+        "kata": "火山",
+        "baca": "かざん",
+        "arti": "",
+        "artiEn": "volcano"
+      },
+      {
+        "kata": "花火",
+        "baca": "はなび",
+        "arti": "",
+        "artiEn": "fireworks"
+      }
+    ]
+  },
+  {
+    "id": "U+8ECA",
+    "kanji": "車",
+    "level": "N5",
+    "onyomi": [
+      "シャ"
+    ],
+    "kunyomi": [
+      "くるま"
+    ],
+    "arti": "",
+    "artiEn": "car",
+    "goresan": 7,
+    "radikal": "車",
+    "contoh": [
+      {
+        "kata": "電車",
+        "baca": "でんしゃ",
+        "arti": "",
+        "artiEn": "train, electric train"
+      },
+      {
+        "kata": "車",
+        "baca": "くるま",
+        "arti": "",
+        "artiEn": "car, automobile, vehicle"
+      },
+      {
+        "kata": "歯車",
+        "baca": "はぐるま",
+        "arti": "",
+        "artiEn": "gear, cog-wheel"
+      }
+    ]
+  },
+  {
+    "id": "U+91D1",
+    "kanji": "金",
+    "level": "N5",
+    "onyomi": [
+      "キン",
+      "コン",
+      "ゴン"
+    ],
+    "kunyomi": [
+      "かね",
+      "かな-",
+      "-がね"
+    ],
+    "arti": "",
+    "artiEn": "gold",
+    "goresan": 8,
+    "radikal": "金",
+    "contoh": [
+      {
+        "kata": "お金",
+        "baca": "おかね",
+        "arti": "",
+        "artiEn": "money"
+      },
+      {
+        "kata": "料金",
+        "baca": "りょうきん",
+        "arti": "",
+        "artiEn": "fee, charge, fare"
+      },
+      {
+        "kata": "黄金",
+        "baca": "おうごん",
+        "arti": "",
+        "artiEn": "gold"
+      }
+    ]
+  },
+  {
+    "id": "U+96E8",
+    "kanji": "雨",
+    "level": "N5",
+    "onyomi": [
+      "ウ"
+    ],
+    "kunyomi": [
+      "あめ",
+      "あま-",
+      "-さめ"
+    ],
+    "arti": "",
+    "artiEn": "rain",
+    "goresan": 8,
+    "radikal": "雨",
+    "contoh": [
+      {
+        "kata": "雨",
+        "baca": "あめ",
+        "arti": "",
+        "artiEn": "rain"
+      },
+      {
+        "kata": "雨天",
+        "baca": "うてん",
+        "arti": "",
+        "artiEn": "rainy weather"
+      },
+      {
+        "kata": "小雨",
+        "baca": "こさめ",
+        "arti": "",
+        "artiEn": "light rain, drizzle"
+      }
+    ]
+  },
+  {
+    "id": "U+767D",
+    "kanji": "白",
+    "level": "N5",
+    "onyomi": [
+      "ハク",
+      "ビャク"
+    ],
+    "kunyomi": [
+      "しろ",
+      "しら-",
+      "しろ.い"
+    ],
+    "arti": "",
+    "artiEn": "white",
+    "goresan": 5,
+    "radikal": "白",
+    "contoh": [
+      {
+        "kata": "白い",
+        "baca": "しろい",
+        "arti": "",
+        "artiEn": "white"
+      },
+      {
+        "kata": "面白い",
+        "baca": "おもしろい",
+        "arti": "",
+        "artiEn": "interesting, fascinating, intriguing"
+      },
+      {
+        "kata": "白人",
+        "baca": "はくじん",
+        "arti": "",
+        "artiEn": "white person, Caucasian"
+      }
+    ]
+  },
+  {
+    "id": "U+591A",
+    "kanji": "多",
+    "level": "N5",
+    "onyomi": [
+      "タ"
+    ],
+    "kunyomi": [
+      "おお.い",
+      "まさ.に",
+      "まさ.る"
+    ],
+    "arti": "",
+    "artiEn": "many, frequent, much",
+    "goresan": 6,
+    "radikal": "夕",
+    "contoh": [
+      {
+        "kata": "多い",
+        "baca": "おおい",
+        "arti": "",
+        "artiEn": "many, numerous, a lot"
+      },
+      {
+        "kata": "多少",
+        "baca": "たしょう",
+        "arti": "",
+        "artiEn": "more or less, somewhat, a little"
+      },
+      {
+        "kata": "多忙",
+        "baca": "たぼう",
+        "arti": "",
+        "artiEn": "busy, pressure of work"
+      }
+    ]
+  },
+  {
+    "id": "U+5C11",
+    "kanji": "少",
+    "level": "N5",
+    "onyomi": [
+      "ショウ"
+    ],
+    "kunyomi": [
+      "すく.ない",
+      "すこ.し"
+    ],
+    "arti": "",
+    "artiEn": "few, little",
+    "goresan": 4,
+    "radikal": "小",
+    "contoh": [
+      {
+        "kata": "少ない",
+        "baca": "すくない",
+        "arti": "",
+        "artiEn": "few, a little, scarce"
+      },
+      {
+        "kata": "少し",
+        "baca": "すこし",
+        "arti": "",
+        "artiEn": "small quantity, little, few"
+      },
+      {
+        "kata": "少年",
+        "baca": "しょうねん",
+        "arti": "",
+        "artiEn": "boy, juvenile, young boy"
+      }
+    ]
+  },
+  {
+    "id": "U+4E07",
+    "kanji": "万",
+    "level": "N5",
+    "onyomi": [
+      "マン",
+      "バン"
+    ],
+    "kunyomi": [
+      "よろず"
+    ],
+    "arti": "",
+    "artiEn": "ten thousand",
+    "goresan": 3,
+    "radikal": "艸",
+    "contoh": [
+      {
+        "kata": "万一",
+        "baca": "まんいち",
+        "arti": "",
+        "artiEn": "emergency, unlikely event, by some chance"
+      },
+      {
+        "kata": "万人",
+        "baca": "ばんにん",
+        "arti": "",
+        "artiEn": "all people, everybody, ten thousand people"
+      },
+      {
+        "kata": "万歳",
+        "baca": "ばんざい",
+        "arti": "",
+        "artiEn": "crying \"banzai\" (or raising one's hands in the banzai gesture), something worthy of celebration, giving up"
+      }
+    ]
+  },
+  {
+    "id": "U+534A",
+    "kanji": "半",
+    "level": "N5",
+    "onyomi": [
+      "ハン"
+    ],
+    "kunyomi": [
+      "なか.ば"
+    ],
+    "arti": "",
+    "artiEn": "half, middle, odd number, semi-, part-",
+    "goresan": 5,
+    "radikal": "十",
+    "contoh": [
+      {
+        "kata": "半分",
+        "baca": "はんぶん",
+        "arti": "",
+        "artiEn": "half"
+      },
+      {
+        "kata": "半ば",
+        "baca": "なかば",
+        "arti": "",
+        "artiEn": "middle, half, semi"
+      },
+      {
+        "kata": "半島",
+        "baca": "はんとう",
+        "arti": "",
+        "artiEn": "peninsula"
+      }
+    ]
+  },
+  {
+    "id": "U+9577",
+    "kanji": "長",
+    "level": "N5",
+    "onyomi": [
+      "チョウ"
+    ],
+    "kunyomi": [
+      "なが.い",
+      "おさ"
+    ],
+    "arti": "",
+    "artiEn": "long, leader",
+    "goresan": 8,
+    "radikal": "長",
+    "contoh": [
+      {
+        "kata": "長い",
+        "baca": "ながい",
+        "arti": "",
+        "artiEn": "long (distance), long (time), lengthy"
+      },
+      {
+        "kata": "長男",
+        "baca": "ちょうなん",
+        "arti": "",
+        "artiEn": "eldest son (may be the only son), first-born son"
+      },
+      {
+        "kata": "長唄",
+        "baca": "ながうた",
+        "arti": "",
+        "artiEn": "long epic song with shamisen accompaniment (developed in Edo in the early 17th century)"
+      }
+    ]
+  },
+  {
+    "id": "U+9AD8",
+    "kanji": "高",
+    "level": "N5",
+    "onyomi": [
+      "コウ"
+    ],
+    "kunyomi": [
+      "たか.い",
+      "たか",
+      "-だか",
+      "たか.まる",
+      "たか.める"
+    ],
+    "arti": "",
+    "artiEn": "tall, high, expensive",
+    "goresan": 10,
+    "radikal": "高",
+    "contoh": [
+      {
+        "kata": "高い",
+        "baca": "たかい",
+        "arti": "",
+        "artiEn": "high, tall, expensive"
+      },
+      {
+        "kata": "高校",
+        "baca": "こうこう",
+        "arti": "",
+        "artiEn": "senior high school, high school"
+      },
+      {
+        "kata": "円高",
+        "baca": "えんだか",
+        "arti": "",
+        "artiEn": "appreciation of the yen, strong yen, strengthening of the yen"
+      }
+    ]
+  },
+  {
+    "id": "U+6BCD",
+    "kanji": "母",
+    "level": "N5",
+    "onyomi": [
+      "ボ"
+    ],
+    "kunyomi": [
+      "はは",
+      "も"
+    ],
+    "arti": "",
+    "artiEn": "mama, mother",
+    "goresan": 5,
+    "radikal": "毋",
+    "contoh": [
+      {
+        "kata": "お母さん",
+        "baca": "おかあさん",
+        "arti": "",
+        "artiEn": "mother"
+      },
+      {
+        "kata": "母親",
+        "baca": "ははおや",
+        "arti": "",
+        "artiEn": "mother"
+      },
+      {
+        "kata": "祖母",
+        "baca": "そぼ",
+        "arti": "",
+        "artiEn": "grandmother"
+      }
+    ]
+  },
+  {
+    "id": "U+7236",
+    "kanji": "父",
+    "level": "N5",
+    "onyomi": [
+      "フ"
+    ],
+    "kunyomi": [
+      "ちち"
+    ],
+    "arti": "",
+    "artiEn": "father",
+    "goresan": 4,
+    "radikal": "父",
+    "contoh": [
+      {
+        "kata": "お父さん",
+        "baca": "おとうさん",
+        "arti": "",
+        "artiEn": "father, dad, papa"
+      },
+      {
+        "kata": "父親",
+        "baca": "ちちおや",
+        "arti": "",
+        "artiEn": "father"
+      },
+      {
+        "kata": "祖父",
+        "baca": "そふ",
+        "arti": "",
+        "artiEn": "grandfather"
+      }
+    ]
+  },
+  {
+    "id": "U+53CB",
+    "kanji": "友",
+    "level": "N5",
+    "onyomi": [
+      "ユウ"
+    ],
+    "kunyomi": [
+      "とも"
+    ],
+    "arti": "",
+    "artiEn": "friend",
+    "goresan": 4,
+    "radikal": "又",
+    "contoh": [
+      {
+        "kata": "友達",
+        "baca": "ともだち",
+        "arti": "",
+        "artiEn": "friend, companion"
+      },
+      {
+        "kata": "友人",
+        "baca": "ゆうじん",
+        "arti": "",
+        "artiEn": "friend"
+      }
+    ]
+  },
+  {
+    "id": "U+6642",
+    "kanji": "時",
+    "level": "N5",
+    "onyomi": [
+      "ジ"
+    ],
+    "kunyomi": [
+      "とき",
+      "-どき"
+    ],
+    "arti": "",
+    "artiEn": "time, hour",
+    "goresan": 10,
+    "radikal": "日",
+    "contoh": [
+      {
+        "kata": "時間",
+        "baca": "じかん",
+        "arti": "",
+        "artiEn": "time, hours (period of)"
+      },
+      {
+        "kata": "時",
+        "baca": "とき",
+        "arti": "",
+        "artiEn": "time, hour, moment"
+      },
+      {
+        "kata": "時計",
+        "baca": "とけい",
+        "arti": "",
+        "artiEn": "watch, clock, timepiece"
+      }
+    ]
+  },
+  {
+    "id": "U+5206",
+    "kanji": "分",
+    "level": "N5",
+    "onyomi": [
+      "ブン",
+      "フン",
+      "ブ"
+    ],
+    "kunyomi": [
+      "わ.ける",
+      "わ.け",
+      "わ.かれる",
+      "わ.かる",
+      "わ.かつ"
+    ],
+    "arti": "",
+    "artiEn": "part, minute of time, segment, share, degree, one's lot, duty, understand, know, rate, 1%, chances, shaku/10",
+    "goresan": 4,
+    "radikal": "刀",
+    "contoh": [
+      {
+        "kata": "半分",
+        "baca": "はんぶん",
+        "arti": "",
+        "artiEn": "half"
+      },
+      {
+        "kata": "分かる",
+        "baca": "わかる",
+        "arti": "",
+        "artiEn": "to understand, to comprehend, to grasp"
+      },
+      {
+        "kata": "大分",
+        "baca": "だいぶ",
+        "arti": "",
+        "artiEn": "considerably, greatly, a lot"
+      }
+    ]
+  },
+  {
+    "id": "U+9031",
+    "kanji": "週",
+    "level": "N5",
+    "onyomi": [
+      "シュウ"
+    ],
+    "kunyomi": [],
+    "arti": "",
+    "artiEn": "week",
+    "goresan": 11,
+    "radikal": "辵",
+    "contoh": [
+      {
+        "kata": "毎週",
+        "baca": "まいしゅう",
+        "arti": "",
+        "artiEn": "every week"
+      }
+    ]
+  },
+  {
+    "id": "U+4ECA",
+    "kanji": "今",
+    "level": "N5",
+    "onyomi": [
+      "コン",
+      "キン"
+    ],
+    "kunyomi": [
+      "いま"
+    ],
+    "arti": "",
+    "artiEn": "now",
+    "goresan": 4,
+    "radikal": "人",
+    "contoh": [
+      {
+        "kata": "今月",
+        "baca": "こんげつ",
+        "arti": "",
+        "artiEn": "this month"
+      },
+      {
+        "kata": "今",
+        "baca": "いま",
+        "arti": "",
+        "artiEn": "now, the present time, just now"
+      },
+      {
+        "kata": "今日",
+        "baca": "きょう",
+        "arti": "",
+        "artiEn": "today, this day"
+      }
+    ]
+  },
+  {
+    "id": "U+65B0",
+    "kanji": "新",
+    "level": "N5",
+    "onyomi": [
+      "シン"
+    ],
+    "kunyomi": [
+      "あたら.しい",
+      "あら.た",
+      "あら-",
+      "にい-"
+    ],
+    "arti": "",
+    "artiEn": "new",
+    "goresan": 13,
+    "radikal": "斤",
+    "contoh": [
+      {
+        "kata": "新聞",
+        "baca": "しんぶん",
+        "arti": "",
+        "artiEn": "newspaper"
+      },
+      {
+        "kata": "新しい",
+        "baca": "あたらしい",
+        "arti": "",
+        "artiEn": "new, novel, fresh"
+      },
+      {
+        "kata": "新た",
+        "baca": "あらた",
+        "arti": "",
+        "artiEn": "new, fresh, novel"
+      }
+    ]
+  },
+  {
+    "id": "U+53E4",
+    "kanji": "古",
+    "level": "N5",
+    "onyomi": [
+      "コ"
+    ],
+    "kunyomi": [
+      "ふる.い",
+      "ふる-",
+      "-ふる.す"
+    ],
+    "arti": "",
+    "artiEn": "old",
+    "goresan": 5,
+    "radikal": "口",
+    "contoh": [
+      {
+        "kata": "古い",
+        "baca": "ふるい",
+        "arti": "",
+        "artiEn": "old (not person), aged, ancient"
+      },
+      {
+        "kata": "古代",
+        "baca": "こだい",
+        "arti": "",
+        "artiEn": "ancient times"
+      },
+      {
+        "kata": "名古屋",
+        "baca": "なごや",
+        "arti": "",
+        "artiEn": "Nagoya (city)"
+      }
+    ]
+  },
+  {
+    "id": "U+9593",
+    "kanji": "間",
+    "level": "N5",
+    "onyomi": [
+      "カン",
+      "ケン"
+    ],
+    "kunyomi": [
+      "あいだ",
+      "ま",
+      "あい"
+    ],
+    "arti": "",
+    "artiEn": "interval, space",
+    "goresan": 12,
+    "radikal": "門",
+    "contoh": [
+      {
+        "kata": "時間",
+        "baca": "じかん",
+        "arti": "",
+        "artiEn": "time, hours (period of)"
+      },
+      {
+        "kata": "人間",
+        "baca": "にんげん",
+        "arti": "",
+        "artiEn": "human being, person, man"
+      },
+      {
+        "kata": "年間",
+        "baca": "ねんかん",
+        "arti": "",
+        "artiEn": "years (period of)"
+      }
+    ]
+  },
+  {
+    "id": "U+5317",
+    "kanji": "北",
+    "level": "N5",
+    "onyomi": [
+      "ホク"
+    ],
+    "kunyomi": [
+      "きた"
+    ],
+    "arti": "",
+    "artiEn": "north",
+    "goresan": 5,
+    "radikal": "匕",
+    "contoh": [
+      {
+        "kata": "北",
+        "baca": "きた",
+        "arti": "",
+        "artiEn": "north, the North, northern territories"
+      },
+      {
+        "kata": "南北",
+        "baca": "なんぼく",
+        "arti": "",
+        "artiEn": "north and south, north to south, South Korea and North Korea"
+      },
+      {
+        "kata": "北東",
+        "baca": "ほくとう",
+        "arti": "",
+        "artiEn": "northeast"
+      }
+    ]
+  },
+  {
+    "id": "U+5357",
+    "kanji": "南",
+    "level": "N5",
+    "onyomi": [
+      "ナン",
+      "ナ"
+    ],
+    "kunyomi": [
+      "みなみ"
+    ],
+    "arti": "",
+    "artiEn": "south",
+    "goresan": 9,
+    "radikal": "十",
+    "contoh": [
+      {
+        "kata": "南",
+        "baca": "みなみ",
+        "arti": "",
+        "artiEn": "south"
+      },
+      {
+        "kata": "南北",
+        "baca": "なんぼく",
+        "arti": "",
+        "artiEn": "north and south, north to south, South Korea and North Korea"
+      },
+      {
+        "kata": "南無",
+        "baca": "なむ",
+        "arti": "",
+        "artiEn": "amen, hail"
+      }
+    ]
+  },
+  {
+    "id": "U+6771",
+    "kanji": "東",
+    "level": "N5",
+    "onyomi": [
+      "トウ"
+    ],
+    "kunyomi": [
+      "ひがし"
+    ],
+    "arti": "",
+    "artiEn": "east",
+    "goresan": 8,
+    "radikal": "木",
+    "contoh": [
+      {
+        "kata": "東",
+        "baca": "ひがし",
+        "arti": "",
+        "artiEn": "east"
+      },
+      {
+        "kata": "東西",
+        "baca": "とうざい",
+        "arti": "",
+        "artiEn": "east and west, Orient and Occident, East and West"
+      },
+      {
+        "kata": "北東",
+        "baca": "ほくとう",
+        "arti": "",
+        "artiEn": "northeast"
+      }
+    ]
+  },
+  {
+    "id": "U+897F",
+    "kanji": "西",
+    "level": "N5",
+    "onyomi": [
+      "セイ",
+      "サイ",
+      "ス"
+    ],
+    "kunyomi": [
+      "にし"
+    ],
+    "arti": "",
+    "artiEn": "west, Spain",
+    "goresan": 6,
+    "radikal": "襾",
+    "contoh": [
+      {
+        "kata": "西",
+        "baca": "にし",
+        "arti": "",
+        "artiEn": "west"
+      },
+      {
+        "kata": "東西",
+        "baca": "とうざい",
+        "arti": "",
+        "artiEn": "east and west, Orient and Occident, East and West"
+      },
+      {
+        "kata": "西洋",
+        "baca": "せいよう",
+        "arti": "",
+        "artiEn": "the west, Western countries"
+      }
+    ]
+  },
+  {
+    "id": "U+524D",
+    "kanji": "前",
+    "level": "N5",
+    "onyomi": [
+      "ゼン"
+    ],
+    "kunyomi": [
+      "まえ",
+      "-まえ"
+    ],
+    "arti": "",
+    "artiEn": "in front, before",
+    "goresan": 9,
+    "radikal": "刀",
+    "contoh": [
+      {
+        "kata": "午前",
+        "baca": "ごぜん",
+        "arti": "",
+        "artiEn": "morning, a.m."
+      },
+      {
+        "kata": "名前",
+        "baca": "なまえ",
+        "arti": "",
+        "artiEn": "name, full name, given name"
+      },
+      {
+        "kata": "前代未聞",
+        "baca": "ぜんだいみもん",
+        "arti": "",
+        "artiEn": "unheard-of, unprecedented, unparalleled in history (unparallelled)"
+      }
+    ]
+  },
+  {
+    "id": "U+5F8C",
+    "kanji": "後",
+    "level": "N5",
+    "onyomi": [
+      "ゴ",
+      "コウ"
+    ],
+    "kunyomi": [
+      "のち",
+      "うし.ろ",
+      "うしろ",
+      "あと",
+      "おく.れる"
+    ],
+    "arti": "",
+    "artiEn": "behind, back, later",
+    "goresan": 9,
+    "radikal": "彳",
+    "contoh": [
+      {
+        "kata": "午後",
+        "baca": "ごご",
+        "arti": "",
+        "artiEn": "afternoon, p.m."
+      },
+      {
+        "kata": "後",
+        "baca": "あと",
+        "arti": "",
+        "artiEn": "behind, rear, after"
+      },
+      {
+        "kata": "後半",
+        "baca": "こうはん",
+        "arti": "",
+        "artiEn": "second half, latter half"
+      }
+    ]
+  },
+  {
+    "id": "U+5916",
+    "kanji": "外",
+    "level": "N5",
+    "onyomi": [
+      "ガイ",
+      "ゲ"
+    ],
+    "kunyomi": [
+      "そと",
+      "ほか",
+      "はず.す",
+      "はず.れる",
+      "と-"
+    ],
+    "arti": "",
+    "artiEn": "outside",
+    "goresan": 5,
+    "radikal": "夕",
+    "contoh": [
+      {
+        "kata": "外国",
+        "baca": "がいこく",
+        "arti": "",
+        "artiEn": "foreign country"
+      },
+      {
+        "kata": "外",
+        "baca": "そと",
+        "arti": "",
+        "artiEn": "outside, exterior, open air"
+      },
+      {
+        "kata": "外科",
+        "baca": "げか",
+        "arti": "",
+        "artiEn": "surgery, department of surgery (hospital, etc.)"
+      }
+    ]
+  },
+  {
+    "id": "U+56FD",
+    "kanji": "国",
+    "level": "N5",
+    "onyomi": [
+      "コク"
+    ],
+    "kunyomi": [
+      "くに"
+    ],
+    "arti": "",
+    "artiEn": "country",
+    "goresan": 8,
+    "radikal": "囗",
+    "contoh": [
+      {
+        "kata": "外国",
+        "baca": "がいこく",
+        "arti": "",
+        "artiEn": "foreign country"
+      },
+      {
+        "kata": "国",
+        "baca": "くに",
+        "arti": "",
+        "artiEn": "country, state, region"
+      },
+      {
+        "kata": "国家",
+        "baca": "こっか",
+        "arti": "",
+        "artiEn": "state, country, nation"
+      }
+    ]
+  },
+  {
+    "id": "U+9053",
+    "kanji": "道",
+    "level": "N5",
+    "onyomi": [
+      "ドウ",
+      "トウ"
+    ],
+    "kunyomi": [
+      "みち"
+    ],
+    "arti": "",
+    "artiEn": "road-way, street, district, journey, course, moral, teachings",
+    "goresan": 12,
+    "radikal": "辵",
+    "contoh": [
+      {
+        "kata": "道",
+        "baca": "みち",
+        "arti": "",
+        "artiEn": "road, street, way"
+      },
+      {
+        "kata": "道路",
+        "baca": "どうろ",
+        "arti": "",
+        "artiEn": "road, highway"
+      },
+      {
+        "kata": "神道",
+        "baca": "しんとう",
+        "arti": "",
+        "artiEn": "Shinto, Shintoism"
+      }
+    ]
+  },
+  {
+    "id": "U+8A71",
+    "kanji": "話",
+    "level": "N5",
+    "onyomi": [
+      "ワ"
+    ],
+    "kunyomi": [
+      "はな.す",
+      "はなし"
+    ],
+    "arti": "",
+    "artiEn": "tale, talk",
+    "goresan": 13,
+    "radikal": "言",
+    "contoh": [
+      {
+        "kata": "話す",
+        "baca": "はなす",
+        "arti": "",
+        "artiEn": "to talk, to speak, to converse"
+      },
+      {
+        "kata": "電話",
+        "baca": "でんわ",
+        "arti": "",
+        "artiEn": "telephone call, phone call, telephone (device)"
+      },
+      {
+        "kata": "話",
+        "baca": "はなし",
+        "arti": "",
+        "artiEn": "talk, speech, chat"
+      }
+    ]
+  },
+  {
+    "id": "U+8A00",
+    "kanji": "言",
+    "level": "N5",
+    "onyomi": [
+      "ゲン",
+      "ゴン"
+    ],
+    "kunyomi": [
+      "い.う",
+      "こと"
+    ],
+    "arti": "",
+    "artiEn": "say",
+    "goresan": 7,
+    "radikal": "言",
+    "contoh": [
+      {
+        "kata": "言葉",
+        "baca": "ことば",
+        "arti": "",
+        "artiEn": "language, dialect, word"
+      },
+      {
+        "kata": "言う",
+        "baca": "いう",
+        "arti": "",
+        "artiEn": "to say, to utter, to declare"
+      },
+      {
+        "kata": "言語",
+        "baca": "げんご",
+        "arti": "",
+        "artiEn": "language"
+      }
+    ]
+  },
+  {
+    "id": "U+805E",
+    "kanji": "聞",
+    "level": "N5",
+    "onyomi": [
+      "ブン",
+      "モン"
+    ],
+    "kunyomi": [
+      "き.く",
+      "き.こえる"
+    ],
+    "arti": "",
+    "artiEn": "hear, ask, listen",
+    "goresan": 14,
+    "radikal": "耳",
+    "contoh": [
+      {
+        "kata": "新聞",
+        "baca": "しんぶん",
+        "arti": "",
+        "artiEn": "newspaper"
+      },
+      {
+        "kata": "聞く",
+        "baca": "きく",
+        "arti": "",
+        "artiEn": "to hear, to listen (e.g. to music), to ask"
+      },
+      {
+        "kata": "前代未聞",
+        "baca": "ぜんだいみもん",
+        "arti": "",
+        "artiEn": "unheard-of, unprecedented, unparalleled in history (unparallelled)"
+      }
+    ]
+  },
+  {
+    "id": "U+8A9E",
+    "kanji": "語",
+    "level": "N5",
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [
+      "かた.る",
+      "かた.らう"
+    ],
+    "arti": "",
+    "artiEn": "word, speech, language",
+    "goresan": 14,
+    "radikal": "言",
+    "contoh": [
+      {
+        "kata": "英語",
+        "baca": "えいご",
+        "arti": "",
+        "artiEn": "English (language)"
+      },
+      {
+        "kata": "物語",
+        "baca": "ものがたり",
+        "arti": "",
+        "artiEn": "tale, story, legend"
+      },
+      {
+        "kata": "語る",
+        "baca": "かたる",
+        "arti": "",
+        "artiEn": "to talk about, to speak of, to tell"
+      }
+    ]
+  },
+  {
+    "id": "U+8AAD",
+    "kanji": "読",
+    "level": "N5",
+    "onyomi": [
+      "ドク",
+      "トク",
+      "トウ"
+    ],
+    "kunyomi": [
+      "よ.む",
+      "-よ.み"
+    ],
+    "arti": "",
+    "artiEn": "read",
+    "goresan": 14,
+    "radikal": "言",
+    "contoh": [
+      {
+        "kata": "読む",
+        "baca": "よむ",
+        "arti": "",
+        "artiEn": "to read, to count, to guess"
+      },
+      {
+        "kata": "読書",
+        "baca": "どくしょ",
+        "arti": "",
+        "artiEn": "reading"
+      },
+      {
+        "kata": "読本",
+        "baca": "とくほん",
+        "arti": "",
+        "artiEn": "reading-book, reader, guidebook"
+      }
+    ]
+  },
+  {
+    "id": "U+66F8",
+    "kanji": "書",
+    "level": "N5",
+    "onyomi": [
+      "ショ"
+    ],
+    "kunyomi": [
+      "か.く",
+      "-が.き",
+      "-がき"
+    ],
+    "arti": "",
+    "artiEn": "write",
+    "goresan": 10,
+    "radikal": "曰",
+    "contoh": [
+      {
+        "kata": "書く",
+        "baca": "かく",
+        "arti": "",
+        "artiEn": "to write, to compose, to pen"
+      },
+      {
+        "kata": "葉書",
+        "baca": "はがき",
+        "arti": "",
+        "artiEn": "postcard, memo, note"
+      },
+      {
+        "kata": "図書館",
+        "baca": "としょかん",
+        "arti": "",
+        "artiEn": "library"
+      }
+    ]
+  },
+  {
+    "id": "U+98DF",
+    "kanji": "食",
+    "level": "N5",
+    "onyomi": [
+      "ショク",
+      "ジキ"
+    ],
+    "kunyomi": [
+      "く.う",
+      "く.らう",
+      "た.べる",
+      "は.む"
+    ],
+    "arti": "",
+    "artiEn": "eat, food",
+    "goresan": 9,
+    "radikal": "食",
+    "contoh": [
+      {
+        "kata": "食べる",
+        "baca": "たべる",
+        "arti": "",
+        "artiEn": "to eat, to live on (e.g. a salary), to live off"
+      },
+      {
+        "kata": "食堂",
+        "baca": "しょくどう",
+        "arti": "",
+        "artiEn": "dining room, dining hall, cafeteria"
+      },
+      {
+        "kata": "食事",
+        "baca": "しょくじ",
+        "arti": "",
+        "artiEn": "meal, to eat"
+      }
+    ]
+  },
+  {
+    "id": "U+9B5A",
+    "kanji": "魚",
+    "level": "N5",
+    "onyomi": [
+      "ギョ"
+    ],
+    "kunyomi": [
+      "うお",
+      "さかな",
+      "-ざかな"
+    ],
+    "arti": "",
+    "artiEn": "fish",
+    "goresan": 11,
+    "radikal": "魚",
+    "contoh": [
+      {
+        "kata": "魚",
+        "baca": "さかな",
+        "arti": "",
+        "artiEn": "fish"
+      },
+      {
+        "kata": "金魚",
+        "baca": "きんぎょ",
+        "arti": "",
+        "artiEn": "goldfish"
+      },
+      {
+        "kata": "魚市場",
+        "baca": "うおいちば",
+        "arti": "",
+        "artiEn": "fish market"
+      }
+    ]
+  },
+  {
+    "id": "U+6765",
+    "kanji": "来",
+    "level": "N5",
+    "onyomi": [
+      "ライ",
+      "タイ"
+    ],
+    "kunyomi": [
+      "く.る",
+      "きた.る",
+      "きた.す",
+      "き.たす",
+      "き.たる",
+      "き",
+      "こ"
+    ],
+    "arti": "",
+    "artiEn": "come, due, next, cause, become",
+    "goresan": 7,
+    "radikal": "人",
+    "contoh": [
+      {
+        "kata": "来年",
+        "baca": "らいねん",
+        "arti": "",
+        "artiEn": "next year"
+      },
+      {
+        "kata": "来る",
+        "baca": "くる",
+        "arti": "",
+        "artiEn": "to come (spatially or temporally), to approach, to arrive"
+      },
+      {
+        "kata": "出来事",
+        "baca": "できごと",
+        "arti": "",
+        "artiEn": "incident, affair, happening"
+      }
+    ]
+  },
+  {
+    "id": "U+884C",
+    "kanji": "行",
+    "level": "N5",
+    "onyomi": [
+      "コウ",
+      "ギョウ",
+      "アン"
+    ],
+    "kunyomi": [
+      "い.く",
+      "ゆ.く",
+      "-ゆ.き",
+      "-ゆき",
+      "-い.き",
+      "-いき",
+      "おこな.う",
+      "おこ.なう"
+    ],
+    "arti": "",
+    "artiEn": "going, journey",
+    "goresan": 6,
+    "radikal": "行",
+    "contoh": [
+      {
+        "kata": "旅行",
+        "baca": "りょこう",
+        "arti": "",
+        "artiEn": "travel, trip"
+      },
+      {
+        "kata": "行く",
+        "baca": "いく",
+        "arti": "",
+        "artiEn": "to go, to move (in a direction or towards a specific location), to head (towards)"
+      },
+      {
+        "kata": "銀行",
+        "baca": "ぎんこう",
+        "arti": "",
+        "artiEn": "bank"
+      }
+    ]
+  },
+  {
+    "id": "U+5E97",
+    "kanji": "店",
+    "level": "N5",
+    "onyomi": [
+      "テン"
+    ],
+    "kunyomi": [
+      "みせ",
+      "たな"
+    ],
+    "arti": "",
+    "artiEn": "store, shop",
+    "goresan": 8,
+    "radikal": "广",
+    "contoh": [
+      {
+        "kata": "店",
+        "baca": "みせ",
+        "arti": "",
+        "artiEn": "store, shop, establishment"
+      },
+      {
+        "kata": "喫茶店",
+        "baca": "きっさてん",
+        "arti": "",
+        "artiEn": "coffee shop, tearoom, coffee lounge"
+      },
+      {
+        "kata": "店員",
+        "baca": "てんいん",
+        "arti": "",
+        "artiEn": "shop assistant, employee, clerk"
+      }
+    ]
+  },
+  {
+    "id": "U+8CB7",
+    "kanji": "買",
+    "level": "N5",
+    "onyomi": [
+      "バイ"
+    ],
+    "kunyomi": [
+      "か.う"
+    ],
+    "arti": "",
+    "artiEn": "buy",
+    "goresan": 12,
+    "radikal": "貝",
+    "contoh": [
+      {
+        "kata": "買う",
+        "baca": "かう",
+        "arti": "",
+        "artiEn": "to buy, to purchase, to value"
+      },
+      {
+        "kata": "売買",
+        "baca": "ばいばい",
+        "arti": "",
+        "artiEn": "trade, buying and selling, trafficking (e.g. of humans"
+      }
+    ]
+  },
+  {
+    "id": "U+5348",
+    "kanji": "午",
+    "level": "N5",
+    "onyomi": [
+      "ゴ"
+    ],
+    "kunyomi": [
+      "うま"
+    ],
+    "arti": "",
+    "artiEn": "noon",
+    "goresan": 4,
+    "radikal": "十",
+    "contoh": [
+      {
+        "kata": "午前",
+        "baca": "ごぜん",
+        "arti": "",
+        "artiEn": "morning, a.m."
+      },
+      {
+        "kata": "午後",
+        "baca": "ごご",
+        "arti": "",
+        "artiEn": "afternoon, p.m."
+      },
+      {
+        "kata": "正午",
+        "baca": "しょうご",
+        "arti": "",
+        "artiEn": "noon, mid-day"
+      }
+    ]
+  },
+  {
+    "id": "U+4F1A",
+    "kanji": "会",
+    "level": "N5",
+    "onyomi": [
+      "カイ",
+      "エ"
+    ],
+    "kunyomi": [
+      "あ.う",
+      "あ.わせる",
+      "あつ.まる"
+    ],
+    "arti": "",
+    "artiEn": "meeting, meet, party, association, interview, join",
+    "goresan": 6,
+    "radikal": "曰",
+    "contoh": [
+      {
+        "kata": "会社",
+        "baca": "かいしゃ",
+        "arti": "",
+        "artiEn": "company, corporation, workplace"
+      },
+      {
+        "kata": "会う",
+        "baca": "あう",
+        "arti": "",
+        "artiEn": "to meet, to encounter, to see"
+      },
+      {
+        "kata": "子会社",
+        "baca": "こがいしゃ",
+        "arti": "",
+        "artiEn": "subsidiary (company)"
+      }
+    ]
+  },
+  {
+    "id": "U+793E",
+    "kanji": "社",
+    "level": "N5",
+    "onyomi": [
+      "シャ"
+    ],
+    "kunyomi": [
+      "やしろ"
+    ],
+    "arti": "",
+    "artiEn": "company, firm, office, association, shrine",
+    "goresan": 7,
+    "radikal": "示",
+    "contoh": [
+      {
+        "kata": "会社",
+        "baca": "かいしゃ",
+        "arti": "",
+        "artiEn": "company, corporation, workplace"
+      },
+      {
+        "kata": "神社",
+        "baca": "じんじゃ",
+        "arti": "",
+        "artiEn": "Shinto shrine"
+      },
+      {
+        "kata": "社",
+        "baca": "やしろ",
+        "arti": "",
+        "artiEn": "shrine (usually Shinto)"
+      }
+    ]
+  },
+  {
+    "id": "U+96FB",
+    "kanji": "電",
+    "level": "N5",
+    "onyomi": [
+      "デン"
+    ],
+    "kunyomi": [],
+    "arti": "",
+    "artiEn": "electricity",
+    "goresan": 13,
+    "radikal": "雨",
+    "contoh": [
+      {
+        "kata": "電話",
+        "baca": "でんわ",
+        "arti": "",
+        "artiEn": "telephone call, phone call, telephone (device)"
+      },
+      {
+        "kata": "電車",
+        "baca": "でんしゃ",
+        "arti": "",
+        "artiEn": "train, electric train"
+      },
+      {
+        "kata": "電気",
+        "baca": "でんき",
+        "arti": "",
+        "artiEn": "electricity, (electric) light"
+      }
+    ]
+  },
+  {
+    "id": "U+6BCE",
+    "kanji": "毎",
+    "level": "N5",
+    "onyomi": [
+      "マイ"
+    ],
+    "kunyomi": [
+      "ごと",
+      "-ごと.に"
+    ],
+    "arti": "",
+    "artiEn": "every",
+    "goresan": 6,
+    "radikal": "毋",
+    "contoh": [
+      {
+        "kata": "毎日",
+        "baca": "まいにち",
+        "arti": "",
+        "artiEn": "every day"
+      },
+      {
+        "kata": "毎年",
+        "baca": "まいとし",
+        "arti": "",
+        "artiEn": "every year, yearly, annually"
+      },
+      {
+        "kata": "毎月",
+        "baca": "まいつき",
+        "arti": "",
+        "artiEn": "every month, each month, monthly"
+      }
+    ]
+  },
+  {
+    "id": "U+4F55",
+    "kanji": "何",
+    "level": "N5",
+    "onyomi": [
+      "カ"
+    ],
+    "kunyomi": [
+      "なに",
+      "なん",
+      "なに-",
+      "なん-"
+    ],
+    "arti": "",
+    "artiEn": "what",
+    "goresan": 7,
+    "radikal": "人",
+    "contoh": [
+      {
+        "kata": "何",
+        "baca": "なに",
+        "arti": "",
+        "artiEn": "what, you-know-what, that"
+      },
+      {
+        "kata": "何とか",
+        "baca": "なんとか",
+        "arti": "",
+        "artiEn": "something, something or other, so-and-so"
+      },
+      {
+        "kata": "幾何",
+        "baca": "きか",
+        "arti": "",
+        "artiEn": "geometry"
+      }
+    ]
+  },
+  {
+    "id": "U+5B89",
+    "kanji": "安",
+    "level": "N5",
+    "onyomi": [
+      "アン"
+    ],
+    "kunyomi": [
+      "やす.い",
+      "やす.まる",
+      "やす",
+      "やす.らか"
+    ],
+    "arti": "",
+    "artiEn": "relax, cheap, low, quiet, rested, contented, peaceful",
+    "goresan": 6,
+    "radikal": "宀",
+    "contoh": [
+      {
+        "kata": "安い",
+        "baca": "やすい",
+        "arti": "",
+        "artiEn": "cheap, inexpensive, calm"
+      },
+      {
+        "kata": "安全",
+        "baca": "あんぜん",
+        "arti": "",
+        "artiEn": "safety, security"
+      },
+      {
+        "kata": "不安",
+        "baca": "ふあん",
+        "arti": "",
+        "artiEn": "anxiety, uneasiness, insecurity"
+      }
+    ]
+  },
+  {
+    "id": "U+98F2",
+    "kanji": "飲",
+    "level": "N5",
+    "onyomi": [
+      "イン",
+      "オン"
+    ],
+    "kunyomi": [
+      "の.む",
+      "-の.み"
+    ],
+    "arti": "",
+    "artiEn": "drink, smoke, take",
+    "goresan": 12,
+    "radikal": "食",
+    "contoh": [
+      {
+        "kata": "飲む",
+        "baca": "のむ",
+        "arti": "",
+        "artiEn": "to drink, to gulp, to swallow"
+      },
+      {
+        "kata": "飲食",
+        "baca": "いんしょく",
+        "arti": "",
+        "artiEn": "food and drink, eating and drinking"
+      }
+    ]
+  },
+  {
+    "id": "U+99C5",
+    "kanji": "駅",
+    "level": "N5",
+    "onyomi": [
+      "エキ"
+    ],
+    "kunyomi": [],
+    "arti": "",
+    "artiEn": "station",
+    "goresan": 14,
+    "radikal": "馬",
+    "contoh": [
+      {
+        "kata": "駅",
+        "baca": "えき",
+        "arti": "",
+        "artiEn": "station"
+      }
+    ]
+  }
+]

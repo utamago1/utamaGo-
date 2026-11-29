@@ -24,13 +24,14 @@ import {
   MobileTopAppBar,
   type AppTab,
 } from './components/AppShellNav';
+import { BeginnerOnboardingModal } from './components/BeginnerOnboardingModal';
 import { BetaFeedbackModal } from './components/BetaFeedbackModal';
 import { BetaWelcomeModal } from './components/BetaWelcomeModal';
 import { ChallengeRunnerModal } from './components/ChallengeRunnerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { DifficultDrillModal } from './components/DifficultDrillModal';
 import { HomeScreen } from './components/HomeScreen';
-import { LearnScreen } from './components/LearnScreen';
+import { LearnScreen, type ExternalLessonTarget } from './components/LearnScreen';
 import { LoginScreen } from './components/LoginScreen';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { ProfileScreen } from './components/ProfileScreen';
@@ -39,6 +40,49 @@ import { SettingsModal } from './components/SettingsModal';
 import { TryOutSectionSkeleton } from './components/SkeletonLoaders';
 import { VocabDictionaryModal } from './components/VocabDictionaryModal';
 import { WritingStudioModal } from './components/WritingStudioModal';
+import {
+  BEGINNER_PROGRESS_STORAGE_KEY,
+  completeBeginnerOnboarding,
+  countChapterLearnedItems,
+  DAILY_TARGET_OPTIONS,
+  loadBeginnerProgress,
+  markBeginnerItemStatus,
+  recordBeginnerAnkiReview,
+  resetBeginnerProgressMemoryCache,
+  resolveChapterPathRecommendation,
+  setBeginnerLevel,
+  setBeginnerModeMahir,
+  setBeginnerTargetHarian,
+  skipBeginnerOnboarding,
+  subscribeBeginnerProgress,
+  type BeginnerProgressObject,
+  type DailyTargetTier,
+} from './utils/beginnerProgress';
+import {
+  loadKanjiAnkiQueue,
+  subscribeKanjiAnkiQueue,
+  type KanjiAnkiQueueStore,
+} from './utils/kanjiAnkiQueue';
+import {
+  chunkKanjiIntoChapters,
+  getCachedKanjiLevel,
+  loadKanjiLevel,
+  makeKanjiLessonId,
+  type KanjiEntry,
+} from './utils/kanjiData';
+import {
+  loadKosakataAnkiQueue,
+  subscribeKosakataAnkiQueue,
+  type KosakataAnkiQueueStore,
+} from './utils/kosakataAnkiQueue';
+import {
+  chunkKosakataIntoChapters,
+  getCachedKosakataLevel,
+  loadKosakataLevel,
+  makeKosakataLessonId,
+  type KosakataEntry,
+} from './utils/kosakataData';
+import { saveMateriLevel, saveMateriTab } from './utils/materiPrefs';
 import {
   analyzeJlptWeaknesses,
   type WeaknessActionTarget,
@@ -215,6 +259,22 @@ const PREVIEW_PROFILE: AuthenticatedUserProfile = {
   onboardingCompleted: true,
 };
 
+const GUEST_PROFILE: AuthenticatedUserProfile = {
+  uid: 'utamago-guest',
+  username: 'tamu',
+  email: '',
+  name: 'Pelajar UtamaGo',
+  gender: 'cowok',
+  selfAssessedLevel: 'N5',
+  targetLevel: 'N5',
+  dailyMinutes: 15,
+  onboardingCompleted: true,
+};
+
+function isLocalOnlyUid(uid: string | null | undefined): boolean {
+  return !uid || uid === PREVIEW_PROFILE.uid || uid === GUEST_PROFILE.uid;
+}
+
 export default function App() {
   const { themeMode, isDark, setThemeMode, toggleDarkLight } = useThemeMode();
   const autostartMode = useMemo(() => isAutostartMode(), []);
@@ -273,6 +333,57 @@ export default function App() {
   const [adminSessionToken, setAdminSessionToken] = useState<string | null>(null);
   const [adminMessagesTabActive, setAdminMessagesTabActive] = useState(false);
   const [adminOpenMessagesCount, setAdminOpenMessagesCount] = useState(0);
+  const [beginnerProgress, setBeginnerProgress] =
+    useState<BeginnerProgressObject>(() => loadBeginnerProgress());
+  const [showLoginScreen, setShowLoginScreen] = useState(false);
+  const [externalLessonTarget, setExternalLessonTarget] =
+    useState<ExternalLessonTarget | null>(null);
+  const [homeKanjiEntries, setHomeKanjiEntries] = useState<KanjiEntry[]>(
+    () => getCachedKanjiLevel(loadBeginnerProgress().level) ?? [],
+  );
+  const [homeKosakataEntries, setHomeKosakataEntries] = useState<
+    KosakataEntry[]
+  >(() => getCachedKosakataLevel(loadBeginnerProgress().level) ?? []);
+  const [kanjiQueueStore, setKanjiQueueStore] = useState<KanjiAnkiQueueStore>(
+    () => loadKanjiAnkiQueue(),
+  );
+  const [kosakataQueueStore, setKosakataQueueStore] =
+    useState<KosakataAnkiQueueStore>(() => loadKosakataAnkiQueue());
+
+  useEffect(() => {
+    const unsubProgress = subscribeBeginnerProgress(setBeginnerProgress);
+    const unsubKanji = subscribeKanjiAnkiQueue(setKanjiQueueStore);
+    const unsubKosakata = subscribeKosakataAnkiQueue(setKosakataQueueStore);
+    return () => {
+      unsubProgress();
+      unsubKanji();
+      unsubKosakata();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const lvl = beginnerProgress.level;
+    const cachedK = getCachedKanjiLevel(lvl);
+    const cachedV = getCachedKosakataLevel(lvl);
+    if (cachedK && cachedV) {
+      setHomeKanjiEntries(cachedK);
+      setHomeKosakataEntries(cachedV);
+      return;
+    }
+    void Promise.all([
+      loadKanjiLevel(lvl).catch(() => [] as KanjiEntry[]),
+      loadKosakataLevel(lvl).catch(() => [] as KosakataEntry[]),
+    ]).then(([kEntries, vEntries]) => {
+      if (cancelled) return;
+      setHomeKanjiEntries(kEntries);
+      setHomeKosakataEntries(vEntries);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [beginnerProgress.level]);
+
   const [authReady, setAuthReady] = useState(() => autostartMode);
   const [needsAuth, setNeedsAuth] = useState(() => !autostartMode);
   const [authProfile, setAuthProfile] =
@@ -373,7 +484,7 @@ export default function App() {
       autostartMode ||
       needsAuth ||
       !authProfile ||
-      authProfile.uid === PREVIEW_PROFILE.uid ||
+      isLocalOnlyUid(authProfile.uid) ||
       !appState.onboarding.completed
     ) {
       return;
@@ -449,7 +560,7 @@ export default function App() {
 
       // Hydrate per-user Anki decks & SRS cards from Firestore when signed in to a real account
       if (
-        profile.uid !== 'utamago-preview' &&
+        !isLocalOnlyUid(profile.uid) &&
         loadedUserIdRef.current !== profile.uid
       ) {
         loadedUserIdRef.current = profile.uid;
@@ -506,6 +617,20 @@ export default function App() {
           setAuthProfile((prev) => prev ?? PREVIEW_PROFILE);
           setNeedsAuth(false);
           setAuthReady(true);
+          return;
+        }
+        const localBeginner = loadBeginnerProgress();
+        if (localBeginner.onboardingCompleted) {
+          const guestProfile: AuthenticatedUserProfile = {
+            ...GUEST_PROFILE,
+            selfAssessedLevel: localBeginner.level,
+            targetLevel: localBeginner.level,
+            dailyMinutes:
+              DAILY_TARGET_OPTIONS.find(
+                (opt) => opt.value === localBeginner.targetHarian,
+              )?.estMinutes ?? 15,
+          };
+          applyAuthenticatedProfile(guestProfile);
           return;
         }
         activeUserIdRef.current = null;
@@ -1593,10 +1718,78 @@ export default function App() {
 
   const handleLoginSuccess = useCallback(
     (profile: AuthenticatedUserProfile) => {
+      setShowLoginScreen(false);
       applyAuthenticatedProfile(profile);
     },
     [applyAuthenticatedProfile],
   );
+
+  const handleFinishBeginnerOnboarding = useCallback(
+    (result: {
+      level: JlptLevel;
+      mulaiDariNol: boolean;
+      targetHarian: DailyTargetTier;
+      openFirstLesson: boolean;
+    }) => {
+      const updated = completeBeginnerOnboarding({
+        level: result.level,
+        mulaiDariNol: result.mulaiDariNol,
+        targetHarian: result.targetHarian,
+      });
+      const effectiveLevel = updated.level;
+      const estMinutes =
+        DAILY_TARGET_OPTIONS.find((opt) => opt.value === result.targetHarian)
+          ?.estMinutes ?? 15;
+      saveMateriLevel(effectiveLevel);
+      saveMateriTab('kanji');
+
+      const guestProfile: AuthenticatedUserProfile = {
+        ...GUEST_PROFILE,
+        selfAssessedLevel: effectiveLevel,
+        targetLevel: effectiveLevel,
+        dailyMinutes: estMinutes,
+        onboardingCompleted: true,
+      };
+      setShowLoginScreen(false);
+      applyAuthenticatedProfile(guestProfile);
+
+      if (result.openFirstLesson) {
+        setAppState((prev) => ({
+          ...prev,
+          lastTab: 'learn',
+          onboarding: {
+            ...prev.onboarding,
+            completed: true,
+            selfAssessedLevel: effectiveLevel,
+            targetLevel: effectiveLevel,
+            dailyMinutes: estMinutes,
+          },
+        }));
+        setExternalLessonTarget({
+          tab: 'kanji',
+          level: effectiveLevel,
+          chapterNumber: 1,
+          nonce: Date.now(),
+        });
+      }
+    },
+    [applyAuthenticatedProfile],
+  );
+
+  const handleSkipBeginnerOnboarding = useCallback(() => {
+    const updated = skipBeginnerOnboarding();
+    const guestProfile: AuthenticatedUserProfile = {
+      ...GUEST_PROFILE,
+      selfAssessedLevel: updated.level,
+      targetLevel: updated.level,
+      dailyMinutes:
+        DAILY_TARGET_OPTIONS.find((opt) => opt.value === updated.targetHarian)
+          ?.estMinutes ?? 15,
+      onboardingCompleted: true,
+    };
+    setShowLoginScreen(false);
+    applyAuthenticatedProfile(guestProfile);
+  }, [applyAuthenticatedProfile]);
 
   const handleLogout = useCallback(() => {
     void logoutAccount();
@@ -1605,6 +1798,7 @@ export default function App() {
     loadedUserIdRef.current = null;
     setAuthProfile(null);
     setNeedsAuth(true);
+    setShowLoginScreen(true);
     setSettingsOpen(false);
     setFeedbackModalOpen(false);
     setBetaWelcomeOpen(false);
@@ -1836,7 +2030,7 @@ export default function App() {
               }
             : prev,
         );
-        if (authProfile.uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(authProfile.uid)) {
           void syncUserProfileToFirestore(authProfile.uid, {
             name: settings.name,
             gender: settings.gender,
@@ -1847,6 +2041,16 @@ export default function App() {
           }).catch(() => {});
         }
       }
+      completeBeginnerOnboarding({
+        level: settings.selfAssessedLevel,
+        mulaiDariNol: settings.selfAssessedLevel === 'N5',
+        targetHarian:
+          settings.dailyMinutes <= 10
+            ? 5
+            : settings.dailyMinutes >= 25
+              ? 20
+              : 10,
+      });
     },
     [authProfile],
   );
@@ -1855,7 +2059,7 @@ export default function App() {
   useEffect(() => {
     if (
       !authProfile ||
-      authProfile.uid === 'utamago-preview' ||
+      isLocalOnlyUid(authProfile.uid) ||
       !appState.onboarding.completed
     ) {
       return;
@@ -1978,7 +2182,7 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!authProfile || authProfile.uid === 'utamago-preview') {
+    if (!authProfile || isLocalOnlyUid(authProfile.uid)) {
       lastSyncedProgressKeyRef.current = '';
       return;
     }
@@ -2050,7 +2254,7 @@ export default function App() {
               : [...prev.ankiProgress.againIds, card.id]
             : prev.ankiProgress.againIds.filter((id) => id !== card.id);
 
-        if (uid && uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(uid) && uid) {
           void saveAnkiReviewToFirestore({
             userId: uid,
             deckId,
@@ -2060,6 +2264,13 @@ export default function App() {
             activeSession: result.nextSession,
           });
         }
+
+        queueMicrotask(() => {
+          recordBeginnerAnkiReview({
+            cardId: card.id,
+            intervalDays: result.nextCardState.intervalDays,
+          });
+        });
 
         return {
           ...prev,
@@ -2107,7 +2318,7 @@ export default function App() {
           const merged = sanitizeDeckSettings(id, { ...current, ...patch });
           nextDeckSettings[id] = merged;
 
-          if (uid && uid !== 'utamago-preview') {
+          if (!isLocalOnlyUid(uid) && uid) {
             void saveAnkiDeckStateToFirestore({
               userId: uid,
               deckId: id,
@@ -2134,7 +2345,7 @@ export default function App() {
     const uid = activeUserIdRef.current;
     const defaults = getDefaultDeckSettings(deckId);
     setAppState((prev) => {
-      if (uid && uid !== 'utamago-preview') {
+      if (!isLocalOnlyUid(uid) && uid) {
         void saveAnkiDeckStateToFirestore({
           userId: uid,
           deckId,
@@ -2172,7 +2383,7 @@ export default function App() {
         ) {
           return prev;
         }
-        if (uid && uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(uid) && uid) {
           void saveAnkiDeckStateToFirestore({
             userId: uid,
             deckId,
@@ -2200,7 +2411,7 @@ export default function App() {
     (deckId: AnkiDeckId, session: AnkiStudySession | null) => {
       const uid = activeUserIdRef.current;
       setAppState((prev) => {
-        if (uid && uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(uid) && uid) {
           void saveAnkiDeckStateToFirestore({
             userId: uid,
             deckId,
@@ -2238,7 +2449,7 @@ export default function App() {
             currentDaily.extraReviewQuotaToday + Math.max(1, extraCount),
           ),
         };
-        if (uid && uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(uid) && uid) {
           void saveAnkiDeckStateToFirestore({
             userId: uid,
             deckId,
@@ -2321,7 +2532,7 @@ export default function App() {
         const nextSrs = { ...prev.ankiSrs };
         if (nextCardState) {
           nextSrs[card.id] = nextCardState;
-          if (uid && uid !== 'utamago-preview') {
+          if (!isLocalOnlyUid(uid) && uid) {
             void saveAnkiReviewToFirestore({
               userId: uid,
               deckId,
@@ -2333,7 +2544,7 @@ export default function App() {
           }
         } else {
           delete nextSrs[card.id];
-          if (uid && uid !== 'utamago-preview') {
+          if (!isLocalOnlyUid(uid) && uid) {
             void deleteAnkiCardFromFirestore(uid, deckId, card.id);
           }
         }
@@ -2377,7 +2588,7 @@ export default function App() {
         );
 
         const settings = getEffectiveDeckSettings(prev.ankiEngine, deckId);
-        if (uid && uid !== 'utamago-preview') {
+        if (!isLocalOnlyUid(uid) && uid) {
           void resetDeckProgressInFirestore({
             userId: uid,
             deckId,
@@ -2408,6 +2619,13 @@ export default function App() {
   );
 
   const handleMarkLessonReviewed = useCallback((lessonId: string) => {
+    const kind: 'kanji' | 'kosakata' | 'bunpou' = lessonId.startsWith('kanji:')
+      ? 'kanji'
+      : lessonId.startsWith('kosakata:')
+        ? 'kosakata'
+        : 'bunpou';
+    markBeginnerItemStatus(lessonId, 'dipelajari', { kind });
+
     setAppState((prev) => {
       const alreadyReviewed =
         prev.activityLog.reviewedLessonIds.includes(lessonId);
@@ -3018,6 +3236,13 @@ export default function App() {
 
   const handleResetAllProgress = useCallback(() => {
     clearAllAppStorage(activeUserIdRef.current);
+    try {
+      window.localStorage.removeItem(BEGINNER_PROGRESS_STORAGE_KEY);
+    } catch {
+      // Ignore storage error
+    }
+    resetBeginnerProgressMemoryCache();
+    setBeginnerProgress(skipBeginnerOnboarding());
     const initialFirst = createDefaultPacketState();
     setAppState((prev) => ({
       ...createDefaultAppState(),
@@ -3035,6 +3260,116 @@ export default function App() {
       activityLog: EMPTY_ACTIVITY_LOG,
     }));
   }, []);
+
+  const homeChapterRecommendation = useMemo(() => {
+    const level = beginnerProgress.level;
+    const kChapters = chunkKanjiIntoChapters(homeKanjiEntries, level);
+    const vChapters = chunkKosakataIntoChapters(homeKosakataEntries, level);
+    const levelBunpou =
+      level === 'N5'
+        ? bunpouN5Items
+        : level === 'N4'
+          ? bunpouN4Items
+          : level === 'N3'
+            ? bunpouN3Items
+            : level === 'N2'
+              ? bunpouN2Items
+              : bunpouN1Items;
+    const bMap = new Map<number, BunpouN2Item[]>();
+    for (const item of levelBunpou) {
+      const list = bMap.get(item.lessonNumber);
+      if (list) list.push(item);
+      else bMap.set(item.lessonNumber, [item]);
+    }
+    const bChapters = Array.from(bMap.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([lessonNumber, items]) => ({ lessonNumber, items }));
+
+    const reviewedSet = new Set(appState.activityLog.reviewedLessonIds);
+    const kQueueSet = new Set(Object.keys(kanjiQueueStore));
+    const vQueueSet = new Set(Object.keys(kosakataQueueStore));
+    const totalChapters = Math.max(
+      kChapters.length,
+      vChapters.length,
+      bChapters.length,
+      1,
+    );
+
+    return resolveChapterPathRecommendation({
+      level,
+      chapterCount: totalChapters,
+      progress: beginnerProgress,
+      kanjiChapterDone: (ch) => {
+        const target = kChapters[ch - 1];
+        if (!target || target.items.length === 0) return true;
+        return (
+          countChapterLearnedItems(
+            target.items.map((k) => makeKanjiLessonId(k.id)),
+            beginnerProgress,
+            reviewedSet,
+            kQueueSet,
+            appState.ankiSrs,
+          ) >= target.items.length
+        );
+      },
+      kosakataChapterDone: (ch) => {
+        const target = vChapters[ch - 1];
+        if (!target || target.items.length === 0) return true;
+        return (
+          countChapterLearnedItems(
+            target.items.map((w) => makeKosakataLessonId(w.id)),
+            beginnerProgress,
+            reviewedSet,
+            vQueueSet,
+            appState.ankiSrs,
+          ) >= target.items.length
+        );
+      },
+      bunpouChapterDone: (ch) => {
+        const target =
+          bChapters.find((b) => b.lessonNumber === ch) ?? bChapters[ch - 1];
+        if (!target || target.items.length === 0) return true;
+        return (
+          countChapterLearnedItems(
+            target.items.map((b) => b.id),
+            beginnerProgress,
+            reviewedSet,
+            undefined,
+            appState.ankiSrs,
+          ) >= target.items.length
+        );
+      },
+    });
+  }, [
+    appState.activityLog.reviewedLessonIds,
+    appState.ankiSrs,
+    beginnerProgress,
+    bunpouN1Items,
+    bunpouN2Items,
+    bunpouN3Items,
+    bunpouN4Items,
+    bunpouN5Items,
+    homeKanjiEntries,
+    homeKosakataEntries,
+    kanjiQueueStore,
+    kosakataQueueStore,
+  ]);
+
+  const handleContinueRecommendedPath = useCallback(() => {
+    const rec = homeChapterRecommendation;
+    const level = beginnerProgress.level;
+    saveMateriLevel(level);
+    if (rec.nextStep !== 'quiz') {
+      saveMateriTab(rec.nextStep);
+    }
+    setExternalLessonTarget({
+      tab: rec.nextStep,
+      level,
+      chapterNumber: rec.chapterNumber,
+      nonce: Date.now(),
+    });
+    handleSelectTab('learn');
+  }, [beginnerProgress.level, handleSelectTab, homeChapterRecommendation]);
 
   const activeStageIndex = activeChallengeStage
     ? CHALLENGE_STAGES.findIndex((s) => s.id === activeChallengeStage.id)
@@ -3056,7 +3391,31 @@ export default function App() {
   }
 
   if (needsAuth || !authProfile) {
-    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+    if (showLoginScreen) {
+      return (
+        <div className="min-h-dvh bg-surface">
+          <div className="mx-auto flex max-w-md justify-end px-4 pt-3">
+            <button
+              type="button"
+              onClick={() => setShowLoginScreen(false)}
+              className="inline-flex min-h-[44px] items-center rounded-xl px-3 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+            >
+              Lanjut tanpa login
+            </button>
+          </div>
+          <LoginScreen onLoginSuccess={handleLoginSuccess} />
+        </div>
+      );
+    }
+    return (
+      <BeginnerOnboardingModal
+        initialLevel={beginnerProgress.level}
+        initialTargetHarian={beginnerProgress.targetHarian}
+        onFinish={handleFinishBeginnerOnboarding}
+        onSkip={handleSkipBeginnerOnboarding}
+        onOpenLogin={() => setShowLoginScreen(true)}
+      />
+    );
   }
 
   if (!appState.onboarding.completed && !(adminMessagesTabActive && adminSessionToken)) {
@@ -3197,6 +3556,10 @@ export default function App() {
                   }
                   onStartStage={handleStartChallenge}
                   onNavigate={(tab) => handleSelectTab(tab)}
+                  beginnerProgress={beginnerProgress}
+                  chapterRecommendation={homeChapterRecommendation}
+                  onContinueRecommendedPath={handleContinueRecommendedPath}
+                  onStartFiveMinuteSession={() => handleStartDailyDrill(5, 0)}
                 />
               )}
 
@@ -3243,6 +3606,8 @@ export default function App() {
                       seedText: word,
                     })
                   }
+                  beginnerTargetHarian={beginnerProgress.targetHarian}
+                  modeMahir={beginnerProgress.modeMahir}
                 />
               )}
 
@@ -3291,6 +3656,8 @@ export default function App() {
                     onReportCompleted={handleReportCompleted}
                     onNavigateAnki={() => handleSelectTab('anki')}
                     onNavigateLearn={() => handleSelectTab('learn')}
+                    beginnerProgress={beginnerProgress}
+                    onStartFiveMinuteSession={() => handleStartDailyDrill(5, 0)}
                   />
                 </Suspense>
               )}
@@ -3304,6 +3671,9 @@ export default function App() {
                   bunpouN2Items={bunpouN2Items}
                   bunpouN1Items={bunpouN1Items}
                   reviewedLessonIds={appState.activityLog.reviewedLessonIds}
+                  ankiSrs={appState.ankiSrs}
+                  beginnerProgress={beginnerProgress}
+                  externalLessonTarget={externalLessonTarget}
                   onMarkLessonReviewed={handleMarkLessonReviewed}
                   onAwardPracticeXp={handleAwardPracticeXp}
                   onOpenDictionary={() => setDictionaryOpen(true)}
@@ -3378,12 +3748,15 @@ export default function App() {
         onChangeTextScale={(scale: TextScale) =>
           setAppState((prev) => ({ ...prev, textScale: scale }))
         }
-        onUpdateOnboarding={(next) =>
+        onUpdateOnboarding={(next) => {
+          if (next.targetLevel) {
+            setBeginnerLevel(next.targetLevel);
+          }
           setAppState((prev) => ({
             ...prev,
             onboarding: { ...prev.onboarding, ...next },
-          }))
-        }
+          }));
+        }}
         onUpdateReminder={(next) =>
           setAppState((prev) => ({ ...prev, reminder: next }))
         }
@@ -3392,6 +3765,18 @@ export default function App() {
         accountEmail={authProfile.email}
         onOpenFeedback={() => setFeedbackModalOpen(true)}
         onLogout={handleLogout}
+        beginnerProgress={beginnerProgress}
+        onChangeModeMahir={(nextMode) => setBeginnerModeMahir(nextMode)}
+        onChangeTargetHarian={(nextTarget) => {
+          setBeginnerTargetHarian(nextTarget);
+          const mins =
+            DAILY_TARGET_OPTIONS.find((opt) => opt.value === nextTarget)
+              ?.estMinutes ?? 15;
+          setAppState((prev) => ({
+            ...prev,
+            onboarding: { ...prev.onboarding, dailyMinutes: mins },
+          }));
+        }}
       />
 
       <BetaFeedbackModal

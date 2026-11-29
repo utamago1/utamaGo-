@@ -53,6 +53,11 @@ import {
   type NotificationPermissionState,
 } from '../utils/notifications';
 import type { OnboardingSettings, TextScale } from '../utils/storage';
+import {
+  DAILY_TARGET_OPTIONS,
+  type BeginnerProgressObject,
+  type DailyTargetTier,
+} from '../utils/beginnerProgress';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface SettingsModalProps {
@@ -71,6 +76,9 @@ interface SettingsModalProps {
   accountEmail?: string;
   onOpenFeedback?: () => void;
   onLogout?: () => void;
+  beginnerProgress?: BeginnerProgressObject;
+  onChangeModeMahir?: (modeMahir: boolean) => void;
+  onChangeTargetHarian?: (target: DailyTargetTier) => void;
 }
 
 const THEME_MODE_OPTIONS: ReadonlyArray<{
@@ -108,6 +116,9 @@ export function SettingsModal({
   accountEmail,
   onOpenFeedback,
   onLogout,
+  beginnerProgress,
+  onChangeModeMahir,
+  onChangeTargetHarian,
 }: SettingsModalProps) {
   const { lang, setLang, t } = useLanguage();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -501,6 +512,87 @@ export function SettingsModal({
                   })}
                 </div>
               </div>
+
+              {beginnerProgress && onChangeModeMahir && (
+                <div className="border-t border-outline-variant pt-4">
+                  <p className="mb-1 text-xs font-semibold text-on-surface-variant">
+                    {t('Mode Belajar', 'Study Mode')}
+                  </p>
+                  <p className="mb-2 text-[11px] leading-snug text-on-surface-variant">
+                    {beginnerProgress.modeMahir
+                      ? 'Mode Mahir menampilkan filter lanjutan penuh di semua tab Materi.'
+                      : 'Mode Pemula menampilkan romaji/furigana default dan batas kartu Anki aman.'}
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Pilih mode belajar"
+                    className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface-container p-1"
+                  >
+                    {[
+                      { value: false, label: 'Mode Pemula' },
+                      { value: true, label: 'Mode Mahir' },
+                    ].map((opt) => {
+                      const active = beginnerProgress.modeMahir === opt.value;
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            vibrateTap();
+                            onChangeModeMahir(opt.value);
+                          }}
+                          className={`m3-tactile inline-flex min-h-[44px] items-center justify-center rounded-xl px-2.5 py-2 text-xs font-bold ${
+                            active
+                              ? 'bg-primary text-on-primary shadow-xs'
+                              : 'text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {beginnerProgress && onChangeTargetHarian && (
+                <div className="border-t border-outline-variant pt-4">
+                  <p className="mb-2 text-xs font-semibold text-on-surface-variant">
+                    Target Harian ({beginnerProgress.targetHarian} item/hari)
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Pilih target harian"
+                    className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-container p-1"
+                  >
+                    {DAILY_TARGET_OPTIONS.map((opt) => {
+                      const active =
+                        beginnerProgress.targetHarian === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            vibrateTap();
+                            onChangeTargetHarian(opt.value);
+                          }}
+                          className={`m3-tactile inline-flex min-h-[44px] items-center justify-center rounded-xl px-2 py-2 text-xs font-bold tabular-nums ${
+                            active
+                              ? 'bg-primary text-on-primary shadow-xs'
+                              : 'text-on-surface-variant hover:text-on-surface'
+                          }`}
+                        >
+                          {opt.label} ({opt.value})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="border-t border-outline-variant pt-4">
                 <div className="flex items-center justify-between gap-3">
