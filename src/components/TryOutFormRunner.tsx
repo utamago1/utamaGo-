@@ -459,8 +459,8 @@ export function TryOutFormRunner({
 
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">
-              BAGIAN {part.order} · WAJIB DIISI SEMUA
+            <p className="text-xs font-bold text-primary">
+              Bagian {part.order} · Wajib diisi semua
             </p>
             <h3 className="mt-0.5 font-display text-lg font-extrabold text-on-surface sm:text-xl">
               {part.title}
@@ -541,7 +541,7 @@ export function TryOutFormRunner({
                 <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-success">
+                <p className="text-xs font-bold text-success">
                   Form Terkumpul · +{part.xpReward} XP
                 </p>
                 <h4 className="mt-0.5 font-display text-lg font-extrabold text-on-surface">

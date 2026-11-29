@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookOpen,
   CalendarClock,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -18,7 +19,6 @@ import {
   Search,
   Shuffle,
   SlidersHorizontal,
-  Sparkles,
   X,
   Zap,
 } from 'lucide-react';
@@ -1506,7 +1506,7 @@ export function AnkiN5Section({
                   ) : readyCountForScope === 0 && studyScope === 'due' ? (
                     <div className="space-y-3 rounded-2xl bg-success-container p-4 text-on-success-container">
                       <div className="flex items-center gap-2 text-sm font-bold">
-                        <Sparkles
+                        <CheckCircle2
                           className="h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
@@ -1904,8 +1904,8 @@ export function AnkiN5Section({
                           </div>
 
                           {isExpanded && historyList.length > 0 && (
-                            <div className="mt-3 rounded-xl border border-outline-variant bg-surface p-3">
-                              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                            <div className="mt-3 border-t border-outline-variant pt-2.5">
+                              <p className="font-mono text-[11px] font-semibold text-on-surface-variant">
                                 Riwayat Review Terakhir ({historyList.length})
                               </p>
                               <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-on-surface-variant">
@@ -2713,7 +2713,7 @@ export function AnkiN5Section({
                           <div className="flex flex-wrap items-baseline justify-between gap-2">
                             {activeCard.meaning && (
                               <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                                <p className="text-xs font-semibold text-on-surface-variant">
                                   Arti
                                 </p>
                                 <p className="mt-0.5 text-base font-bold text-primary">
@@ -2730,7 +2730,7 @@ export function AnkiN5Section({
 
                           {activeCard.formula && (
                             <div className="border-t border-outline-variant pt-2.5">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                              <p className="text-xs font-semibold text-on-surface-variant">
                                 Rumus Bunpou
                               </p>
                               <BunpouFormula
@@ -2743,7 +2743,7 @@ export function AnkiN5Section({
 
                           {activeCard.note && (
                             <div className="border-t border-outline-variant pt-2.5">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                              <p className="text-xs font-semibold text-on-surface-variant">
                                 Catatan Pemakaian
                               </p>
                               <BunpouExplanation
@@ -2780,7 +2780,7 @@ export function AnkiN5Section({
                       {activeCard.examples.length > 0 && (
                         <div className="space-y-2.5 border-t border-outline-variant pt-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+                            <p className="text-xs font-semibold text-on-surface-variant">
                               Contoh Kalimat
                             </p>
                             <span className="text-[10px] font-semibold text-primary">

@@ -1,4 +1,5 @@
 import { readStoredLanguage, type AppLanguage } from '../i18n/LanguageContext';
+import { sanitizeTryOutExplanation } from '../utils/antiSlopFilter';
 import type { TryOutPacketPartId } from '../utils/tryOutPacket';
 
 export interface TryOutQuestionExplanation {
@@ -99,7 +100,7 @@ export function getCachedTryOutExplanation(
   if (!entry?.explanation?.whyChosenWrong || !entry?.explanation?.whyCorrectRight) {
     return null;
   }
-  return entry.explanation;
+  return sanitizeTryOutExplanation(entry.explanation);
 }
 
 function saveCachedTryOutExplanation(
@@ -133,14 +134,14 @@ function parseExplanationPayload(raw: unknown): TryOutQuestionExplanation | null
     typeof obj.studyTip === 'string' ? obj.studyTip.trim() : '';
 
   if (!whyChosenWrong || !whyCorrectRight) return null;
-  return {
+  return sanitizeTryOutExplanation({
     focusTag,
     questionMeaning,
     whyChosenWrong,
     whyCorrectRight,
     distractorNotes,
     studyTip,
-  };
+  });
 }
 
 export async function fetchTryOutWrongExplanation(

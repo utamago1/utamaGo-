@@ -646,7 +646,7 @@ export function TryOutWrongReviewSection({
                       <div className="space-y-2.5 rounded-xl border border-outline-variant bg-surface p-3.5 text-xs leading-relaxed">
                         {explanation.questionMeaning && (
                           <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wide text-[#4b4b53] dark:text-[#b4b4c0]">
+                            <p className="text-xs font-semibold text-on-surface-variant">
                               Arti &amp; Inti Soal
                             </p>
                             <p className="mt-0.5 text-on-surface">
@@ -655,20 +655,22 @@ export function TryOutWrongReviewSection({
                           </div>
                         )}
 
-                        <div className="border-l-2 border-primary pl-3">
-                          <p className="text-[11px] font-bold text-primary">
-                            Mengapa Jawabanmu (Opsi {wrong.chosen}) Salah
+                        <div className="border-t border-outline-variant/70 pt-2.5">
+                          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                            <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Mengapa Jawabanmu (Opsi {wrong.chosen}) Salah</span>
                           </p>
-                          <p className="mt-0.5 whitespace-pre-line text-on-surface">
+                          <p className="mt-1 whitespace-pre-line text-on-surface">
                             {explanation.whyChosenWrong}
                           </p>
                         </div>
 
-                        <div className="border-l-2 border-success pl-3">
-                          <p className="text-[11px] font-bold text-success">
-                            Mengapa Kunci (Opsi {wrong.correct}) Benar
+                        <div className="border-t border-outline-variant/70 pt-2.5">
+                          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-success">
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>Mengapa Kunci (Opsi {wrong.correct}) Benar</span>
                           </p>
-                          <p className="mt-0.5 whitespace-pre-line text-on-surface">
+                          <p className="mt-1 whitespace-pre-line text-on-surface">
                             {explanation.whyCorrectRight}
                           </p>
                         </div>

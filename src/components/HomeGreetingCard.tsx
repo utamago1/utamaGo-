@@ -396,10 +396,10 @@ export function HomeGreetingCard({
               : t('Halo, Pelajar!', 'Hello, Learner!')}
           </h2>
 
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-            <span className="inline-flex max-w-full items-center truncate rounded-lg bg-primary-container px-2 py-0.5 text-[11px] font-bold leading-tight text-on-primary-container">
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+            <span className="max-w-full truncate font-bold leading-tight text-primary">
               Level{' '}
-              <span className="mx-0.5 font-mono tabular-nums">
+              <span className="font-mono tabular-nums">
                 {levelProgress.level}
               </span>{' '}
               · {shortRankName}

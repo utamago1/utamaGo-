@@ -156,14 +156,11 @@ export function MobileTopAppBar({
               className="h-full w-full object-contain mix-blend-multiply"
             />
           </button>
-          <h1 className="truncate font-display text-base font-extrabold tracking-tight text-on-surface">
+          <h1 className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
             {activeTab === 'home'
               ? 'UtamaGo!'
               : t(activeMeta.titleId, activeMeta.titleEn)}
           </h1>
-          <span className="shrink-0 rounded-md border border-primary/35 bg-primary-container/60 px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold tracking-wider uppercase text-on-primary-container">
-            Beta
-          </span>
           {!isOnline && (
             <span
               className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-warning"
@@ -363,16 +360,11 @@ export function DesktopNavigationRail({
               onClick={() => onSelectTab('home')}
               className="m3-tactile min-w-0 flex-1 rounded-xl px-1 py-1 text-left hover:bg-surface-container"
             >
-              <div className="flex items-center gap-1.5">
-                <p className="truncate font-display text-base font-extrabold tracking-tight text-on-surface">
-                  Utama<span className="text-primary">Go!</span>
-                </p>
-                <span className="shrink-0 rounded-md border border-primary/35 bg-primary-container/60 px-1.5 py-0.5 font-mono text-[9px] leading-none font-bold tracking-wider uppercase text-on-primary-container">
-                  Beta
-                </span>
-              </div>
+              <p className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
+                Utama<span className="text-primary">Go!</span>
+              </p>
               <p className="truncate text-[11px] font-medium text-on-surface-variant">
-                Beta Tester · JLPT
+                Beta · JLPT N5–N1
               </p>
             </button>
           </div>

@@ -109,7 +109,7 @@ export function OnboardingFlow({
             Utama<span className="text-primary">Go!</span>
           </span>
         </div>
-        <span className="rounded-full bg-surface-container px-3 py-1 text-[11px] font-bold text-on-surface-variant">
+        <span className="text-xs font-semibold text-on-surface-variant">
           Data Diri
         </span>
       </header>
@@ -119,11 +119,11 @@ export function OnboardingFlow({
           onSubmit={handleSubmit}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22 }}
-          className="space-y-6 rounded-3xl border border-outline-variant bg-surface-container-low p-5 shadow-lg sm:p-7"
+          transition={{ duration: 0.18 }}
+          className="space-y-6 rounded-3xl border border-outline-variant bg-surface-container-low p-5 sm:p-7"
         >
-          <div className="flex items-center gap-4 rounded-2xl border border-outline-variant bg-surface p-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-[#f6f5f0] p-1.5 shadow-xs dark:border-white/15 dark:bg-[#e8e5dd]">
+          <div className="flex items-center gap-4 border-b border-outline-variant pb-5">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-[#f6f5f0] p-1.5 dark:border-white/15 dark:bg-[#e8e5dd]">
               <img
                 key={`${previewStage}-${gender}`}
                 src={mainMascotSrc}
@@ -132,7 +132,7 @@ export function OnboardingFlow({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+              <p className="text-xs font-semibold text-primary">
                 Lengkapi Data Diri
               </p>
               <h1 className="mt-0.5 font-display text-lg font-extrabold text-on-surface sm:text-xl">

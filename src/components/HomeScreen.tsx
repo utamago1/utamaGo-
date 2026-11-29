@@ -218,7 +218,7 @@ export function HomeScreen({
 
   if (showDifficultView) {
     return (
-      <div className="mx-auto w-full max-w-[480px] space-y-4 px-4">
+      <div className="mx-auto w-full max-w-[480px] space-y-4 px-4 lg:max-w-4xl lg:px-8">
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -374,7 +374,8 @@ export function HomeScreen({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[480px] space-y-4 px-4">
+    <div className="mx-auto w-full max-w-[480px] space-y-4 px-4 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0 lg:px-8">
+      <div className="min-w-0 space-y-4 lg:col-span-7">
       {/* 2. Kartu Sapaan Ringkas + Maskot Interaktif + Bubble Dialog + Progres XP */}
       <HomeGreetingCard
         levelProgress={levelProgress}
@@ -396,7 +397,7 @@ export function HomeScreen({
         {dailyGoal.isTargetReached ? (
           <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
             <h3 className="font-display text-base font-extrabold text-on-surface">
-              {t('Target hari ini tercapai 🎉', 'Daily goal reached 🎉')}
+              {t('Target hari ini tercapai', 'Daily goal reached')}
             </h3>
             <p className="mt-1 text-[13px] leading-snug text-[#4b4b53] dark:text-[#b4b4c0]">
               {t('Kamu sudah menyelesaikan', 'You completed')}{' '}
@@ -556,6 +557,16 @@ export function HomeScreen({
         </div>
       </section>
 
+      {/* 5b. Detektor Kelemahan JLPT & Rekomendasi Latihan Otomatis */}
+      {weaknessReport && onExecuteWeaknessAction && (
+        <WeaknessDetectorCard
+          report={weaknessReport}
+          onExecuteAction={onExecuteWeaknessAction}
+        />
+      )}
+      </div>
+
+      <div className="min-w-0 space-y-4 lg:col-span-5">
       {/* 4b. Kartu Hitung Mundur Jadwal Ujian JLPT */}
       <JlptCountdownCard
         targetLevel={targetLevel}
@@ -648,14 +659,6 @@ export function HomeScreen({
           )}
         </div>
       </section>
-
-      {/* 5b. Detektor Kelemahan JLPT & Rekomendasi Latihan Otomatis */}
-      {weaknessReport && onExecuteWeaknessAction && (
-        <WeaknessDetectorCard
-          report={weaknessReport}
-          onExecuteAction={onExecuteWeaknessAction}
-        />
-      )}
 
       {/* 6. Grid 2x2: Tantangan Level, Materi Belajar, Try Out JLPT, Kata Sulit */}
       <section aria-label={t('Menu Belajar', 'Study Menu')} className="w-full min-w-0">
@@ -777,6 +780,7 @@ export function HomeScreen({
           </button>
         </div>
       </section>
+      </div>
     </div>
   );
 }

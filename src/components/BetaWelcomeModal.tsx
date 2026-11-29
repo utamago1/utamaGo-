@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { MessageSquarePlus, Sparkles, X } from 'lucide-react';
+import { BookOpen, MessageSquarePlus, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { vibrateTap } from '../utils/haptics';
@@ -52,11 +52,11 @@ export function BetaWelcomeModal({
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-primary">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-[11px] font-bold tracking-wide text-primary uppercase">
-                UtamaGo! · Beta Tester
+              <p className="text-xs font-semibold text-primary">
+                UtamaGo! · Beta
               </p>
               <h2
                 id="beta-welcome-title"
@@ -90,12 +90,12 @@ export function BetaWelcomeModal({
             )}
           </p>
 
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 text-xs leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
+          <p className="border-t border-outline-variant pt-3.5 text-xs leading-relaxed text-on-surface-variant">
             {t(
               'Jika menemukan bug, salah ketik materi, atau ingin memberikan saran fitur, silakan buka tab Profil lalu pilih menu Lapor Bug & Saran.',
               'If you spot a bug, a material typo, or want to suggest a feature, open the Profile tab and choose Report Bug & Feedback.',
             )}
-          </div>
+          </p>
 
           <div className="flex flex-col gap-2 pt-1 sm:flex-row-reverse">
             <button

@@ -7,6 +7,7 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
+import { sanitizeTryOutExplanation } from './src/utils/antiSlopFilter';
 
 dotenv.config();
 
@@ -507,9 +508,10 @@ Aturan wajib:
    - Susunan Kalimat Bintang ★ (問題8): WAJIB tuliskan urutan lengkap kalimat yang benar dari 4 potongan pilihan dan tandai posisi ★ secara jelas agar peserta paham kenapa posisi ★ jatuh pada jawaban kunci.
    - Tata Bahasa Wacana & Dokkai (問題9–14): rujuk langsung ide/kalimat bukti pada wacana (passageContext) yang membenarkan kunci dan menyanggah pilihan peserta.
    - Choukai (聴解): rujuk langsung kalimat/alur keputusan pembicara pada transkrip (transcript) dan jelaskan jebakan (distractor) yang membuat pilihan peserta salah (mis. berubah pikiran, bukan yang diminta pertanyaan, atau syarat tidak terpenuhi).
-3. Tulis ringkas dan padat: tiap field maksimal 2–4 kalimat yang langsung ke inti, tanpa basa-basi pembuka, tanpa markdown bullet list berantakan, dan tetap sertakan kata Jepang penting + arti Indonesia.
-4. Jangan pernah mengarang fakta di luar soal/wacana/transkrip. Jika soal Choukai hanya punya nomor opsi tanpa teks tercetak, rujuk langsung bunyi pilihan 1/2/3/4 di dalam transkrip.
-5. Balas HANYA dalam JSON valid sesuai skema yang ditetapkan.`;
+3. Tulis ringkas dan padat: tiap field maksimal 2–4 kalimat yang langsung ke inti, tanpa basa-basi pembuka ("Tentu saja!", "Pertanyaan bagus!", "Mari kita bahas"), tanpa frasa klise umum, tanpa emoji dekoratif, tanpa markdown (**tebal**, ### judul, atau bullet berantakan), dan tetap sertakan kata Jepang penting + arti Indonesia.
+4. Hindari penjelasan mengambang seperti "tidak sesuai konteks" tanpa bukti; selalu rujuk kata, pola gramatika, atau kutipan kalimat Jepang spesifik dari soal/wacana/transkrip.
+5. Jangan pernah mengarang fakta di luar soal/wacana/transkrip. Jika soal Choukai hanya punya nomor opsi tanpa teks tercetak, rujuk langsung bunyi pilihan 1/2/3/4 di dalam transkrip.
+6. Balas HANYA dalam JSON valid sesuai skema yang ditetapkan.`;
 
 const TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION_EN = `You are a thorough, friendly, and concise JLPT teacher (Sensei) for the Japanese learning app UtamaGo!.
 Your task is to explain a JLPT Mock Exam question that the learner answered INCORRECTLY in clear, accurate, natural English.
@@ -523,9 +525,10 @@ Mandatory rules:
    - Star Sentence Ordering ★ (問題8): MUST write out the complete correct sentence formed by the 4 pieces and clearly mark the ★ position so the learner sees why ★ lands on the official key.
    - Discourse Grammar & Reading / Dokkai (問題9–14): cite the exact supporting sentence/idea from passageContext proving the official key and refuting the learner's choice.
    - Listening / Choukai (聴解): cite the speaker's exact line/decision flow in transcript and explain the distractor trap that made the learner's choice wrong.
-3. Keep each field concise (2–4 sentences), direct, no filler greetings, no messy markdown bullets, and keep key Japanese terms with English glosses.
-4. Never invent facts outside the question/passage/transcript.
-5. Reply ONLY with valid JSON matching the schema.`;
+3. Keep each field concise (2–4 sentences), direct, with zero filler greetings ("Great question!", "Certainly!", "Let's dive in"), zero AI buzzword clichés, zero decorative emojis, and zero markdown syntax (**bold**, ### headers, raw backticks), while keeping key Japanese terms with English glosses.
+4. Never give vague circular claims ("does not fit the context") without citing the exact Japanese word, grammar rule, or transcript line.
+5. Never invent facts outside the question/passage/transcript.
+6. Reply ONLY with valid JSON matching the schema.`;
 
 async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
   const body = req.body as Record<string, unknown> | undefined;
@@ -573,7 +576,7 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
     .createHash('sha256')
     .update(
       JSON.stringify({
-        v: 2,
+        v: 3,
         lang,
         levelLabel,
         partId,
@@ -703,16 +706,19 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
     }
 
     const parsed = JSON.parse(rawText) as Partial<TryOutExplanationResult>;
-    const explanation: TryOutExplanationResult = {
-      focusTag:
-        cleanBoundedText(parsed.focusTag, 80) ||
-        (lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT'),
-      questionMeaning: cleanBoundedText(parsed.questionMeaning, 600),
-      whyChosenWrong: cleanBoundedText(parsed.whyChosenWrong, 1000),
-      whyCorrectRight: cleanBoundedText(parsed.whyCorrectRight, 1200),
-      distractorNotes: cleanBoundedText(parsed.distractorNotes, 600),
-      studyTip: cleanBoundedText(parsed.studyTip, 400),
-    };
+    const explanation: TryOutExplanationResult = sanitizeTryOutExplanation(
+      {
+        focusTag:
+          cleanBoundedText(parsed.focusTag, 80) ||
+          (lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT'),
+        questionMeaning: cleanBoundedText(parsed.questionMeaning, 600),
+        whyChosenWrong: cleanBoundedText(parsed.whyChosenWrong, 1000),
+        whyCorrectRight: cleanBoundedText(parsed.whyCorrectRight, 1200),
+        distractorNotes: cleanBoundedText(parsed.distractorNotes, 600),
+        studyTip: cleanBoundedText(parsed.studyTip, 400),
+      },
+      lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT',
+    );
 
     if (!explanation.whyChosenWrong || !explanation.whyCorrectRight) {
       res.status(502).json({

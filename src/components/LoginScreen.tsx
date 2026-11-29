@@ -9,7 +9,6 @@ import {
   KeyRound,
   LogIn,
   Mail,
-  Sparkles,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -146,17 +145,12 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto bg-surface px-5 py-8 text-on-surface pt-safe pb-safe pl-safe pr-safe">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-primary-container/30 to-transparent"
-      />
-
       <motion.div
         key={mode}
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.2 }}
-        className="relative z-10 flex w-full max-w-md flex-col items-center rounded-3xl border border-outline-variant bg-surface-container-low p-6 shadow-xl sm:p-8"
+        transition={{ duration: 0.18 }}
+        className="relative z-10 flex w-full max-w-md flex-col items-center rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-8"
       >
         <div
           role="radiogroup"
@@ -202,10 +196,10 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           )}
         </div>
 
-        <span className="mt-4 rounded-md border border-primary/35 bg-primary-container/60 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase text-on-primary-container">
-          {t('Versi Beta Tester', 'Beta Tester Build')}
-        </span>
-        <h1 className="mt-2.5 text-center font-display text-2xl font-extrabold tracking-tight text-on-surface">
+        <p className="mt-4 text-xs font-semibold text-primary">
+          {t('UtamaGo! · Beta', 'UtamaGo! · Beta')}
+        </p>
+        <h1 className="mt-1.5 text-center font-display text-2xl font-extrabold tracking-tight text-on-surface">
           {headingTitle}
         </h1>
         <p className="mt-1.5 text-center text-xs leading-relaxed text-on-surface-variant sm:text-sm">
@@ -559,12 +553,9 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
         )}
 
         {mode !== 'forgot' && (
-          <div className="mt-5 w-full rounded-2xl border border-outline-variant bg-surface px-4 py-3.5 text-left">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-primary">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {t('Materi & Fitur Tersedia', 'Included Study Features')}
-              </span>
+          <div className="mt-6 w-full border-t border-outline-variant pt-4 text-left">
+            <p className="text-xs font-bold text-on-surface">
+              {t('Materi & Fitur Tersedia', 'Included Study Features')}
             </p>
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-on-surface-variant">
               <li>

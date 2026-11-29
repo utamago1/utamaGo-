@@ -134,7 +134,7 @@ export function ChoukaiTranscriptPanel({
           </div>
 
           <div className="space-y-3">
-            <p className="font-display text-xs font-extrabold uppercase tracking-wider text-primary">
+            <p className="font-display text-sm font-bold text-primary">
               {activeSection.title}
             </p>
 
@@ -147,9 +147,12 @@ export function ChoukaiTranscriptPanel({
                   className="rounded-xl border border-outline-variant bg-surface-container p-3.5 sm:p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex rounded-lg bg-primary-container px-2 py-0.5 font-mono text-xs font-extrabold text-on-primary-container">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-primary">
                         {entry.itemNumberLabel}
+                      </span>
+                      <span aria-hidden="true" className="text-on-surface-variant/60">
+                        ·
                       </span>
                       <span className="font-mono text-[11px] font-semibold text-on-surface-variant">
                         Soal #{entry.questionNumbers.join(', #')}
