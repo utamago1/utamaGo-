@@ -49,31 +49,28 @@ export function WeaknessDetectorCard({
   const { t } = useLanguage();
   if (report.insights.length === 0) return null;
 
+  const topInsights = report.insights.slice(0, 2);
+
   return (
     <section
       aria-label={t(
-        'Detektor Kelemahan JLPT dan Rekomendasi Latihan',
-        'JLPT Weakness Detector and Study Recommendations',
+        'Fokus Latihan dan Rekomendasi',
+        'Focus Practice and Recommendations',
       )}
       className="w-full min-w-0 space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
-            <Target className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('Detektor Kelemahan JLPT', 'JLPT Weakness Detector')}</span>
-          </p>
-          <h3 className="mt-0.5 font-display text-[15px] font-extrabold text-on-surface">
-            {report.readinessLabel}
-          </h3>
-          <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
-            {report.readinessDetail}
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-1.5 text-sm font-bold text-on-surface">
+          <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <span>{t('Fokus Latihan', 'Focus Practice')}</span>
+        </p>
+        <span className="truncate text-xs font-semibold text-primary">
+          {report.readinessLabel}
+        </span>
       </div>
 
       <div className="divide-y divide-outline-variant border-t border-outline-variant">
-        {report.insights.map((insight) => {
+        {topInsights.map((insight) => {
           const meta = getSeverityMeta(insight.severity, t);
           return (
             <div
@@ -106,7 +103,7 @@ export function WeaknessDetectorCard({
                 <p className="font-display text-sm font-bold text-on-surface">
                   {insight.title}
                 </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
+                <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-on-surface-variant">
                   {insight.reason}
                 </p>
               </div>

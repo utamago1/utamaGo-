@@ -57,11 +57,19 @@ test('addKanjiBatchToAnkiQueue adds missing entries and skips existing duplicate
   assert.equal(second.totalQueued, 2);
 });
 
-test('sanitizeKanjiAnkiQueueStore drops malformed records and keeps valid ones', () => {
+test('sanitizeKanjiAnkiQueueStore drops malformed records and keeps valid ones including N0', () => {
   const sanitized = sanitizeKanjiAnkiQueueStore({
     'U+4E00': { ...KANJI_ONE, addedAt: 123 },
+    'U+97D3': {
+      ...KANJI_ONE,
+      id: 'U+97D3',
+      kanji: '韓',
+      level: 'N0',
+      addedAt: 456,
+    },
     bad: { id: 123 },
   });
-  assert.deepEqual(Object.keys(sanitized), ['U+4E00']);
+  assert.deepEqual(Object.keys(sanitized), ['U+4E00', 'U+97D3']);
   assert.equal(sanitized['U+4E00'].kanji, '一');
+  assert.equal(sanitized['U+97D3'].level, 'N0');
 });

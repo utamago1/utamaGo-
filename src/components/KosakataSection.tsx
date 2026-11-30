@@ -24,10 +24,19 @@ import {
 import { vibrateSuccess, vibrateTap } from '../utils/haptics';
 import {
   isJapaneseSpeechSupported,
+  resolveWordSpeechText,
   speakJapanese,
   stopJapaneseSpeech,
 } from '../utils/japaneseSpeech';
-import { kanaToRomaji } from '../utils/kanjiData';
+import {
+  buildKanjiCharMap,
+  findKanjiEntriesInWord,
+  getCachedAllKanjiLevels,
+  getKanjiShortMeaning,
+  kanaToRomaji,
+  loadAllKanjiLevels,
+  type KanjiEntry,
+} from '../utils/kanjiData';
 import {
   addKosakataBatchToAnkiQueue,
   isKosakataInAnkiQueue,
@@ -65,6 +74,8 @@ export interface ExternalKosakataTarget {
   level: JlptLevel;
   chapterNumber?: number | null;
   nonce: number;
+  fromKanji?: boolean;
+  fromKanjiChar?: string;
 }
 
 export interface ExternalKosakataChapterTarget {
@@ -82,8 +93,14 @@ interface KosakataSectionProps {
   onMobileDetailOpenChange: (open: boolean) => void;
   onOpenKanjiByChar?: (
     kanjiChar: string,
-    context: { wordId: string; level: JlptLevel; chapterNumber: number | null },
+    context: {
+      wordId: string;
+      wordText?: string;
+      level: JlptLevel;
+      chapterNumber: number | null;
+    },
   ) => Promise<{ found: boolean }>;
+  onReturnToKanji?: () => void;
   externalOpenWord?: ExternalKosakataTarget | null;
   externalOpenChapter?: ExternalKosakataChapterTarget | null;
   beginnerProgress?: BeginnerProgressObject;
@@ -102,6 +119,7 @@ export function KosakataSection({
   mobileDetailOpen,
   onMobileDetailOpenChange,
   onOpenKanjiByChar,
+  onReturnToKanji,
   externalOpenWord,
   externalOpenChapter,
   beginnerProgress,
@@ -115,6 +133,11 @@ export function KosakataSection({
   const handledExternalNonceRef = useRef<number>(0);
   const handledChapterNonceRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [fromKanjiActive, setFromKanjiActive] = useState(false);
+  const [fromKanjiChar, setFromKanjiChar] = useState<string>('');
+  const [allKanjiItems, setAllKanjiItems] = useState<KanjiEntry[] | null>(() =>
+    getCachedAllKanjiLevels(),
+  );
 
   const [levelItems, setLevelItems] = useState<KosakataEntry[]>(
     () => getCachedKosakataLevel(selectedLevel) ?? [],
@@ -232,6 +255,29 @@ export function KosakataSection({
     };
   }, [isSearchMode, filterSheetOpen, allVocabItems, levelItems]);
 
+  // Lazy load Kanji index when viewing Kosakata detail so "Kanji dalam kata ini" shows Indonesian meanings
+  useEffect(() => {
+    if (
+      (openedChapterNumber === null && !isSearchMode) ||
+      allKanjiItems !== null
+    ) {
+      return;
+    }
+    let cancelled = false;
+    loadAllKanjiLevels()
+      .then((items) => {
+        if (cancelled) return;
+        setAllKanjiItems(items);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAllKanjiItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [openedChapterNumber, isSearchMode, allKanjiItems]);
+
   // Reset chapter & detail when sticky level changes manually
   useEffect(() => {
     if (prevLevelRef.current === selectedLevel) return;
@@ -240,6 +286,8 @@ export function KosakataSection({
     setSelectedId('');
     setBatchFeedback('');
     setKanjiTapNotice('');
+    setFromKanjiActive(false);
+    setFromKanjiChar('');
     onMobileDetailOpenChange(false);
   }, [selectedLevel, onMobileDetailOpenChange]);
 
@@ -351,7 +399,18 @@ export function KosakataSection({
     setOpenedChapterNumber(targetChapter.chapterNumber);
     setSelectedId(externalOpenWord.id);
     setKanjiTapNotice('');
+    setFromKanjiActive(Boolean(externalOpenWord.fromKanji));
+    setFromKanjiChar(externalOpenWord.fromKanjiChar ?? '');
+    markBeginnerItemStatus(makeKosakataLessonId(externalOpenWord.id), 'dilihat', {
+      kind: 'kosakata',
+    });
     onMobileDetailOpenChange(true);
+    window.requestAnimationFrame(() => {
+      detailTopRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
   }, [externalOpenWord, selectedLevel, chapters, onMobileDetailOpenChange]);
 
   const activeChapter = useMemo(() => {
@@ -419,6 +478,11 @@ export function KosakataSection({
     const idx = displayedItems.findIndex((w) => w.id === activeWord.id);
     return idx >= 0 ? idx : 0;
   }, [displayedItems, activeWord]);
+
+  const kanjiByCharMap = useMemo(
+    () => buildKanjiCharMap(allKanjiItems ?? []),
+    [allKanjiItems],
+  );
 
   const openChapter = (chapterNumber: number) => {
     vibrateTap();
@@ -543,6 +607,7 @@ export function KosakataSection({
     try {
       const result = await onOpenKanjiByChar(kanjiChar, {
         wordId: word.id,
+        wordText: word.kata,
         level: word.level,
         chapterNumber: activeChapter?.chapterNumber ?? null,
       });
@@ -710,12 +775,36 @@ export function KosakataSection({
         onTouchEnd={handleDetailTouchEnd}
         className="w-full min-w-0 scroll-mt-40 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:scroll-mt-32"
       >
+        {fromKanjiActive && onReturnToKanji && (
+          <div className="mb-3">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setFromKanjiActive(false);
+                setFromKanjiChar('');
+                onReturnToKanji();
+              }}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-primary/30 bg-surface px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:border-primary"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {fromKanjiChar
+                  ? `Kembali ke Kanji 「${fromKanjiChar}」`
+                  : 'Kembali ke Kanji'}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
           <button
             type="button"
             onClick={() => {
               vibrateTap();
+              setFromKanjiActive(false);
+              setFromKanjiChar('');
               onMobileDetailOpenChange(false);
             }}
             className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-sm font-medium text-on-surface-variant transition-colors hover:text-on-surface lg:hidden"
@@ -775,7 +864,9 @@ export function KosakataSection({
                 type="button"
                 onClick={() => {
                   vibrateTap();
-                  speakJapanese(activeWord.kata);
+                  speakJapanese(
+                    resolveWordSpeechText(activeWord.kata, activeWord.baca),
+                  );
                 }}
                 aria-label={`Dengarkan pelafalan ${activeWord.kata}`}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
@@ -795,7 +886,7 @@ export function KosakataSection({
           </p>
         </div>
 
-        {/* Tappable Kanji inside word -> Jump to Kanji Detail */}
+        {/* Tappable Kanji inside word -> Rich info from Materi Kanji & Jump to Kanji Detail */}
         {kanjiChars.length > 0 && onOpenKanjiByChar && (
           <div className="mt-5 space-y-2.5 border-t border-outline-variant pt-5">
             <div className="flex items-baseline justify-between gap-2">
@@ -806,31 +897,67 @@ export function KosakataSection({
                 Ketuk untuk detail Kanji
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {kanjiChars.map((ch) => {
-                const busy = openingKanjiChar === ch;
-                return (
-                  <button
-                    key={ch}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleTapKanji(ch, activeWord)}
-                    aria-label={`Buka detail Kanji ${ch}`}
-                    className="m3-tactile inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-on-surface transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
-                  >
-                    <span
-                      lang="ja"
-                      className="font-kanji text-xl font-normal leading-none"
+            <div
+              className={`grid gap-2 ${
+                kanjiChars.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
+              {findKanjiEntriesInWord(activeWord.kata, kanjiByCharMap).map(
+                ({ char: ch, entry }) => {
+                  const busy = openingKanjiChar === ch;
+                  const shortArti = entry ? getKanjiShortMeaning(entry) : '';
+                  const firstReading =
+                    entry?.onyomi[0] || entry?.kunyomi[0] || '';
+                  return (
+                    <button
+                      key={ch}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleTapKanji(ch, activeWord)}
+                      aria-label={
+                        shortArti
+                          ? `Buka detail Kanji ${ch} (${shortArti})`
+                          : `Buka detail Kanji ${ch}`
+                      }
+                      className="m3-tactile group flex min-h-[58px] w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface px-3 py-2.5 text-left text-on-surface transition-colors hover:border-primary disabled:opacity-60"
                     >
-                      {ch}
-                    </span>
-                    <ChevronRight
-                      className="h-3.5 w-3.5 text-on-surface-variant"
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span
+                          lang="ja"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-low font-kanji text-2xl font-normal leading-none text-on-surface group-hover:text-primary"
+                        >
+                          {ch}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="truncate text-sm font-semibold text-on-surface">
+                              {shortArti || 'Buka detail Kanji'}
+                            </span>
+                            {entry && (
+                              <span className="shrink-0 text-[11px] font-semibold text-primary tabular-nums">
+                                {entry.level}
+                              </span>
+                            )}
+                          </div>
+                          {firstReading && (
+                            <p
+                              lang="ja"
+                              className="mt-0.5 truncate font-kanji text-xs text-on-surface-variant"
+                            >
+                              {firstReading}
+                              {!modeMahir ? ` · ${kanaToRomaji(firstReading)}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                },
+              )}
             </div>
             {kanjiTapNotice && (
               <p
@@ -1000,7 +1127,7 @@ export function KosakataSection({
               : 'min-w-0 space-y-2.5'
           }
         >
-          <div className="flex w-full min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex w-full min-w-0 items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <label htmlFor="kosakata-search-input" className="sr-only">
                 Cari kata, cara baca, atau arti kosakata lintas level
@@ -1040,14 +1167,11 @@ export function KosakataSection({
               )}
             </div>
 
-            <div
-              className={`grid gap-2 sm:flex sm:shrink-0 sm:items-center ${
-                modeMahir ? 'grid-cols-2' : 'grid-cols-1'
-              }`}
-            >
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={favoritesOnly}
+                aria-label={`Favorit (${totalFavoriteCount})`}
                 onClick={() => {
                   vibrateTap();
                   setFavoritesOnly((prev) => !prev);
@@ -1055,7 +1179,7 @@ export function KosakataSection({
                   setVisibleSearchCount(SEARCH_PAGE_SIZE);
                   onMobileDetailOpenChange(false);
                 }}
-                className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
                   favoritesOnly
                     ? 'border-warning bg-warning-container text-on-warning-container'
                     : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
@@ -1067,10 +1191,10 @@ export function KosakataSection({
                   }`}
                   aria-hidden="true"
                 />
-                <span>Favorit</span>
+                <span className="hidden sm:inline">Favorit</span>
                 {totalFavoriteCount > 0 && (
                   <span className="text-xs font-bold tabular-nums">
-                    ({totalFavoriteCount})
+                    {totalFavoriteCount}
                   </span>
                 )}
               </button>
@@ -1080,11 +1204,12 @@ export function KosakataSection({
                   type="button"
                   aria-haspopup="dialog"
                   aria-expanded={filterSheetOpen}
+                  aria-label="Filter kosakata"
                   onClick={() => {
                     vibrateTap();
                     setFilterSheetOpen(true);
                   }}
-                  className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
                     activeFilterCount > 0
                       ? 'border-primary bg-surface-container-low font-semibold text-primary'
                       : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
@@ -1094,9 +1219,14 @@ export function KosakataSection({
                     className="h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <span>
+                  <span className="hidden sm:inline">
                     Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                   </span>
+                  {activeFilterCount > 0 && (
+                    <span className="text-xs font-bold tabular-nums sm:hidden">
+                      {activeFilterCount}
+                    </span>
+                  )}
                 </button>
               )}
             </div>

@@ -440,6 +440,9 @@ export default function App() {
     open: boolean;
     mode: WritingPracticeMode;
     seedText?: string;
+    kanjiEntries?: KanjiEntry[];
+    initialIndex?: number;
+    contextLabel?: string;
   }>({ open: false, mode: 'kanji' });
   const [activeDailyDrill, setActiveDailyDrill] = useState<{
     stage: ChallengeStage;
@@ -3677,6 +3680,15 @@ export default function App() {
                   onMarkLessonReviewed={handleMarkLessonReviewed}
                   onAwardPracticeXp={handleAwardPracticeXp}
                   onOpenDictionary={() => setDictionaryOpen(true)}
+                  onOpenKanjiWriting={(entries, startIndex, label) =>
+                    setWritingStudioState({
+                      open: true,
+                      mode: 'kanji',
+                      kanjiEntries: entries,
+                      initialIndex: startIndex ?? 0,
+                      contextLabel: label,
+                    })
+                  }
                   onNavigateProfile={() => handleSelectTab('profile')}
                   onOpenTryOut={handleOpenTryOut}
                   onNavigate={handleSelectTab}
@@ -3938,6 +3950,9 @@ export default function App() {
         unlockedLevel={appState.onboarding.selfAssessedLevel}
         initialMode={writingStudioState.mode}
         initialSeedText={writingStudioState.seedText}
+        initialKanjiEntries={writingStudioState.kanjiEntries}
+        initialIndex={writingStudioState.initialIndex}
+        initialContextLabel={writingStudioState.contextLabel}
         onCompletePractice={(practicedCount) => {
           if (practicedCount >= 1) {
             handleAwardPracticeXp(Math.min(30, practicedCount * 5), 'learn');
@@ -3948,6 +3963,9 @@ export default function App() {
             ...prev,
             open: false,
             seedText: undefined,
+            kanjiEntries: undefined,
+            initialIndex: undefined,
+            contextLabel: undefined,
           }))
         }
       />

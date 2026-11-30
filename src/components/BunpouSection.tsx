@@ -1294,7 +1294,7 @@ export function BunpouSection({
                 : 'min-w-0 space-y-2.5'
             }
           >
-            <div className="flex w-full min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="flex w-full min-w-0 items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <label htmlFor="bunpou-search-input" className="sr-only">
                   Cari pola atau arti tata bahasa
@@ -1331,14 +1331,11 @@ export function BunpouSection({
                 )}
               </div>
 
-              <div
-                className={`grid gap-2 sm:flex sm:shrink-0 sm:items-center ${
-                  modeMahir ? 'grid-cols-2' : 'grid-cols-1'
-                }`}
-              >
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   aria-pressed={savedOnly}
+                  aria-label={`Favorit (${savedLevelCount})`}
                   onClick={() => {
                     vibrateTap();
                     setSavedOnly((prev) => !prev);
@@ -1346,7 +1343,7 @@ export function BunpouSection({
                     setSelectedId('');
                     onMobileDetailOpenChange(false);
                   }}
-                  className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
                     savedOnly
                       ? 'border-warning bg-warning-container text-on-warning-container'
                       : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
@@ -1358,10 +1355,10 @@ export function BunpouSection({
                     }`}
                     aria-hidden="true"
                   />
-                  <span>Favorit</span>
+                  <span className="hidden sm:inline">Favorit</span>
                   {savedLevelCount > 0 && (
                     <span className="text-xs font-bold tabular-nums">
-                      ({savedLevelCount})
+                      {savedLevelCount}
                     </span>
                   )}
                 </button>
@@ -1371,11 +1368,12 @@ export function BunpouSection({
                     type="button"
                     aria-haspopup="dialog"
                     aria-expanded={filterSheetOpen}
+                    aria-label="Filter bunpou"
                     onClick={() => {
                       vibrateTap();
                       setFilterSheetOpen(true);
                     }}
-                    className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors sm:w-auto ${
+                    className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
                       groupFilter !== 'Semua'
                         ? 'border-primary bg-surface-container-low font-semibold text-primary'
                         : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
@@ -1385,9 +1383,14 @@ export function BunpouSection({
                       className="h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
-                    <span>
+                    <span className="hidden sm:inline">
                       Filter{groupFilter !== 'Semua' ? ' (1)' : ''}
                     </span>
+                    {groupFilter !== 'Semua' && (
+                      <span className="text-xs font-bold tabular-nums sm:hidden">
+                        1
+                      </span>
+                    )}
                   </button>
                 )}
               </div>

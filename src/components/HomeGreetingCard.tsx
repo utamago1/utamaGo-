@@ -368,7 +368,7 @@ export function HomeGreetingCard({
   return (
     <section
       aria-label={t('Sapaan dan Level Belajar', 'Greeting and Study Level')}
-      className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+      className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 sm:p-4"
     >
       {/* Top row: prominent interactive animated GIF mascot on left + greeting, badge & speech bubble on right */}
       <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
@@ -376,8 +376,8 @@ export function HomeGreetingCard({
           stage={levelProgress.rank.stage}
           gender={gender}
           expression={activeExpression}
-          size={136}
-          sizeClassName="h-[96px] w-[96px] shrink-0 sm:h-[136px] sm:w-[136px]"
+          size={120}
+          sizeClassName="h-[84px] w-[84px] shrink-0 sm:h-[120px] sm:w-[120px]"
           fallbackSrc={src ?? levelProgress.rank.illustrationPath}
           fallbackLabel={shortRankName}
           ariaLabel={t(
@@ -396,7 +396,7 @@ export function HomeGreetingCard({
               : t('Halo, Pelajar!', 'Hello, Learner!')}
           </h2>
 
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+          <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
             <span className="max-w-full truncate font-bold leading-tight text-primary">
               Level{' '}
               <span className="font-mono tabular-nums">
@@ -424,17 +424,17 @@ export function HomeGreetingCard({
           </div>
 
           {/* Speech bubble with tail pointing left toward the mascot */}
-          <div className="relative mt-2.5 ml-1.5 min-w-0">
+          <div className="relative mt-2 ml-1.5 min-w-0">
             <div
               aria-live="polite"
               aria-atomic="true"
-              className="relative rounded-xl border border-outline-variant bg-surface-container px-3 py-2"
+              className="relative rounded-xl border border-outline-variant bg-surface-container px-3 py-1.5 sm:py-2"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-3.5 -left-[5.5px] z-10 h-2.5 w-2.5 rotate-45 border-b border-l border-outline-variant bg-surface-container"
+                className="pointer-events-none absolute top-3 -left-[5.5px] z-10 h-2.5 w-2.5 rotate-45 border-b border-l border-outline-variant bg-surface-container"
               />
-              <p className="font-sans text-[13.5px] font-medium leading-relaxed text-on-surface break-words sm:text-[14px]">
+              <p className="font-sans text-[13px] font-medium leading-snug text-on-surface break-words sm:text-[14px]">
                 {bubbleLine}
               </p>
             </div>
@@ -443,15 +443,15 @@ export function HomeGreetingCard({
       </div>
 
       {/* Bottom full-width XP progress bar */}
-      <div className="mt-3 space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[13px]">
+      <div className="mt-2.5 space-y-1">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-on-surface-variant">
             {t('Menuju Level', 'To Level')}{' '}
             <span className="font-mono tabular-nums">
               {levelProgress.level + 1}
             </span>
           </span>
-          <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-on-surface">
+          <span className="shrink-0 font-mono font-semibold tabular-nums text-on-surface">
             {levelProgress.currentLevelXp}/{levelProgress.xpForNextLevel} XP
           </span>
         </div>

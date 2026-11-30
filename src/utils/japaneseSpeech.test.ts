@@ -12,6 +12,7 @@ import {
   resolveBunpouSpeechText,
   resolveJapaneseVoiceSelection,
   resolveServerTtsVoice,
+  resolveWordSpeechText,
   resolveWritingItemSpeechText,
   romajiToHiragana,
   sanitizeSpeechPreferences,
@@ -247,4 +248,29 @@ test('resolveWritingItemSpeechText prefers kana reading of example word', () => 
     }),
     'あめ',
   );
+  // Okurigana dot & fallback to character reading when exampleWord === character
+  assert.equal(
+    resolveWritingItemSpeechText({
+      character: '一',
+      reading: 'ひと.つ',
+      exampleWord: '一',
+      exampleReading: null,
+    }),
+    'ひとつ',
+  );
+});
+
+test('resolveWordSpeechText always prefers pure kana over bare kanji (e.g. 千 -> せん, never ち)', () => {
+  assert.equal(resolveWordSpeechText('千', 'せん'), 'せん');
+  assert.equal(resolveWordSpeechText('夢', 'ゆめ'), 'ゆめ');
+  assert.equal(resolveWordSpeechText('一人', 'ひとり'), 'ひとり');
+  assert.equal(resolveWordSpeechText('学校', 'がっこう'), 'がっこう');
+  // Strips dictionary notation (okurigana dots, prefixes/tildes, optional kana parens)
+  assert.equal(resolveWordSpeechText('一つ', 'ひと.つ'), 'ひとつ');
+  assert.equal(resolveWordSpeechText('〜円', '〜えん'), 'えん');
+  assert.equal(resolveWordSpeechText('お金', '（お）かね'), 'おかね');
+  // Falls back safely when baca contains kanji or is a non-kana loanword
+  assert.equal(resolveWordSpeechText('愛媛県', '愛媛県'), '愛媛県');
+  assert.equal(resolveWordSpeechText('ＰＥＴ', 'ＰＥＴ'), 'ＰＥＴ');
+  assert.equal(resolveWordSpeechText('ありがとう', ''), 'ありがとう');
 });

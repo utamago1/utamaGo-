@@ -1,17 +1,30 @@
 import type { JlptLevel } from '../data/utamagoContent';
 import { JLPT_LEVELS_ASC } from './levelProgression';
 
+export type KanjiLevel = JlptLevel | 'N0';
+
+export const KANJI_LEVELS: readonly KanjiLevel[] = [
+  ...JLPT_LEVELS_ASC,
+  'N0',
+] as const;
+
+export function formatKanjiLevelLabel(level: KanjiLevel): string {
+  return level === 'N0' ? 'Non-JLPT (N0)' : `JLPT ${level}`;
+}
+
 export interface KanjiExample {
   kata: string;
   baca: string;
   arti: string;
   artiEn?: string;
+  kosakataId?: string;
+  kosakataLevel?: JlptLevel;
 }
 
 export interface KanjiEntry {
   id: string; // Unicode e.g. "U+4E00"
   kanji: string;
-  level: JlptLevel;
+  level: KanjiLevel;
   onyomi: string[];
   kunyomi: string[];
   arti: string; // Indonesian meaning ("" if unavailable in source .txt)
@@ -25,7 +38,7 @@ export interface KanjiChapter {
   chapterNumber: number;
   title: string;
   shortLabel: string;
-  level: JlptLevel;
+  level: KanjiLevel;
   items: KanjiEntry[];
   reviewedCount: number;
   previewKanji: string[];
@@ -72,7 +85,7 @@ export function isKanjiMeaningFallbackEn(entry: Pick<KanjiEntry, 'arti' | 'artiE
  */
 export function chunkKanjiIntoChapters(
   items: readonly KanjiEntry[],
-  level: JlptLevel,
+  level: KanjiLevel,
   reviewedLessonIds: readonly string[] = [],
 ): KanjiChapter[] {
   if (items.length === 0) return [];
@@ -104,7 +117,10 @@ export function chunkKanjiIntoChapters(
     chapters.push({
       chapterNumber: i + 1,
       shortLabel: `Bab ${i + 1}`,
-      title: `Bab ${i + 1} · Kanji ${level}`,
+      title:
+        level === 'N0'
+          ? `Bab ${i + 1} · Kanji Non-JLPT (N0)`
+          : `Bab ${i + 1} · Kanji ${level}`,
       level,
       items: slice,
       reviewedCount,
@@ -214,7 +230,7 @@ export function matchesStrokeFilter(
 
 export interface KanjiFilterOptions {
   query?: string;
-  levelFilter?: 'ALL' | JlptLevel;
+  levelFilter?: 'ALL' | KanjiLevel;
   strokeFilter?: KanjiStrokeFilter;
   favoritesOnly?: boolean;
   favoriteIds?: ReadonlySet<string>;
@@ -271,10 +287,10 @@ export function filterKanjiEntries(
 }
 
 // Lazy per-level JSON loader with in-memory caching
-const levelCache = new Map<JlptLevel, KanjiEntry[]>();
-const inflightRequests = new Map<JlptLevel, Promise<KanjiEntry[]>>();
+const levelCache = new Map<KanjiLevel, KanjiEntry[]>();
+const inflightRequests = new Map<KanjiLevel, Promise<KanjiEntry[]>>();
 
-export async function loadKanjiLevel(level: JlptLevel): Promise<KanjiEntry[]> {
+export async function loadKanjiLevel(level: KanjiLevel): Promise<KanjiEntry[]> {
   const cached = levelCache.get(level);
   if (cached) return cached;
 
@@ -302,11 +318,51 @@ export async function loadKanjiLevel(level: JlptLevel): Promise<KanjiEntry[]> {
 
 export async function loadAllKanjiLevels(): Promise<KanjiEntry[]> {
   const results = await Promise.all(
-    JLPT_LEVELS_ASC.map((lvl) => loadKanjiLevel(lvl).catch(() => [] as KanjiEntry[])),
+    KANJI_LEVELS.map((lvl) => loadKanjiLevel(lvl).catch(() => [] as KanjiEntry[])),
   );
   return results.flat();
 }
 
-export function getCachedKanjiLevel(level: JlptLevel): KanjiEntry[] | null {
+export function getCachedKanjiLevel(level: KanjiLevel): KanjiEntry[] | null {
   return levelCache.get(level) ?? null;
+}
+
+export function getCachedAllKanjiLevels(): KanjiEntry[] | null {
+  const out: KanjiEntry[] = [];
+  for (const lvl of KANJI_LEVELS) {
+    const cached = levelCache.get(lvl);
+    if (!cached) return null;
+    out.push(...cached);
+  }
+  return out;
+}
+
+export function buildKanjiCharMap(
+  entries: readonly KanjiEntry[],
+): Map<string, KanjiEntry> {
+  const map = new Map<string, KanjiEntry>();
+  for (const entry of entries) {
+    if (!map.has(entry.kanji)) {
+      map.set(entry.kanji, entry);
+    }
+  }
+  return map;
+}
+
+const CJK_KANJI_CHAR_RE =
+  /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{323AF}]/u;
+
+export function findKanjiEntriesInWord(
+  kata: string,
+  kanjiByChar: ReadonlyMap<string, KanjiEntry>,
+): Array<{ char: string; entry: KanjiEntry | null }> {
+  const seen = new Set<string>();
+  const out: Array<{ char: string; entry: KanjiEntry | null }> = [];
+  for (const ch of Array.from(kata)) {
+    if (CJK_KANJI_CHAR_RE.test(ch) && !seen.has(ch)) {
+      seen.add(ch);
+      out.push({ char: ch, entry: kanjiByChar.get(ch) ?? null });
+    }
+  }
+  return out;
 }

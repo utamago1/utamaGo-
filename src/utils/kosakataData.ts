@@ -1,5 +1,9 @@
 import type { JlptLevel } from '../data/utamagoContent';
-import { kanaToRomaji, katakanaToHiragana } from './kanjiData';
+import {
+  kanaToRomaji,
+  katakanaToHiragana,
+  type KanjiLevel,
+} from './kanjiData';
 import { JLPT_LEVELS_ASC } from './levelProgression';
 
 export interface KosakataExample {
@@ -223,4 +227,89 @@ export function getCachedKosakataLevel(
   level: JlptLevel,
 ): KosakataEntry[] | null {
   return levelCache.get(level) ?? null;
+}
+
+export function getCachedAllKosakataLevels(): KosakataEntry[] | null {
+  const out: KosakataEntry[] = [];
+  for (const lvl of JLPT_LEVELS_ASC) {
+    const cached = levelCache.get(lvl);
+    if (!cached) return null;
+    out.push(...cached);
+  }
+  return out;
+}
+
+function jlptLevelRank(level: KanjiLevel): number {
+  switch (level) {
+    case 'N5':
+      return 5;
+    case 'N4':
+      return 4;
+    case 'N3':
+      return 3;
+    case 'N2':
+      return 2;
+    case 'N1':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+export interface FindKosakataForKanjiOptions {
+  preferredLevel?: KanjiLevel;
+  excludeIds?: ReadonlySet<string>;
+  excludeKata?: ReadonlySet<string>;
+  limit?: number;
+}
+
+/**
+ * Finds Kosakata entries containing the given Kanji character, deduplicated by `kata`
+ * and ranked by JLPT level proximity (preferring same/easier level) and conciseness.
+ */
+export function findKosakataForKanji(
+  kanjiChar: string,
+  allVocab: readonly KosakataEntry[],
+  options: FindKosakataForKanjiOptions = {},
+): KosakataEntry[] {
+  const target = kanjiChar.trim();
+  if (!target) return [];
+
+  const { preferredLevel, excludeIds, excludeKata, limit } = options;
+  const kRank = preferredLevel ? jlptLevelRank(preferredLevel) : 0;
+  const bestByKata = new Map<string, { entry: KosakataEntry; score: number }>();
+
+  for (const entry of allVocab) {
+    if (!entry.kata.includes(target)) continue;
+    if (excludeIds?.has(entry.id)) continue;
+    if (excludeKata?.has(entry.kata)) continue;
+
+    const vRank = jlptLevelRank(entry.level);
+    const len = Array.from(entry.kata).length;
+    let score = 0;
+    if (kRank >= 1) {
+      if (vRank === kRank) score += 50;
+      else if (vRank > kRank) score += 25;
+      score -= Math.abs(vRank - kRank) * 6;
+    } else {
+      score += vRank * 4;
+    }
+    if (len <= 4) score += 12;
+    else if (len <= 6) score += 4;
+    else score -= 6;
+
+    const prev = bestByKata.get(entry.kata);
+    if (!prev || score > prev.score) {
+      bestByKata.set(entry.kata, { entry, score });
+    }
+  }
+
+  const sorted = Array.from(bestByKata.values())
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return Array.from(a.entry.kata).length - Array.from(b.entry.kata).length;
+    })
+    .map((x) => x.entry);
+
+  return typeof limit === 'number' && limit > 0 ? sorted.slice(0, limit) : sorted;
 }

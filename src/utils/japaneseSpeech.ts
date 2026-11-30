@@ -750,9 +750,24 @@ function extractPureKanaReading(text: string | null | undefined): string | null 
     return null;
   }
   if (!HAS_KANA_PATTERN.test(trimmed)) return null;
-  // Take first clean reading if multiple readings are separated by ・ / 、
-  const first = trimmed.split(/[・／/,、]/)[0]?.trim() || trimmed;
-  return PURE_KANA_PATTERN.test(first) ? first : null;
+  // Take first clean reading if multiple readings are separated by ・ / 、 ;
+  const firstSegment = trimmed.split(/[・／/,、;；]/)[0]?.trim() || trimmed;
+  // Normalize dictionary notation: okurigana dots (ひと.つ -> ひとつ), prefix/suffix markers (-せん, 〜ご),
+  // and optional kana parentheses ((お)かね -> おかね)
+  const normalized = firstSegment
+    .replace(/\(([\u3040-\u30ffー]+)\)/g, '$1')
+    .replace(/（([\u3040-\u30ffー]+)）/g, '$1')
+    .replace(/[.．\-−~〜]/g, '')
+    .trim();
+  if (
+    !normalized ||
+    HAS_KANJI_PATTERN.test(normalized) ||
+    HAS_LATIN_PATTERN.test(normalized) ||
+    !HAS_KANA_PATTERN.test(normalized)
+  ) {
+    return null;
+  }
+  return PURE_KANA_PATTERN.test(normalized) ? normalized : null;
 }
 
 function extractKanaFromReadingTerm(readingTerm: string | null | undefined): string | null {
@@ -760,6 +775,22 @@ function extractKanaFromReadingTerm(readingTerm: string | null | undefined): str
   const match = readingTerm.match(/[（(]([^）)]+)[）)]/);
   if (!match) return null;
   return extractPureKanaReading(match[1]);
+}
+
+/**
+ * Resolves the safest Japanese speech text for a vocabulary word or Kanji example.
+ * Strongly prefers pure kana (`baca` / furigana) over bare Kanji so native device
+ * ja-JP TTS never guesses the wrong reading (e.g. 千 -> せん instead of ち, 夢 -> ゆめ instead of む).
+ */
+export function resolveWordSpeechText(
+  kata: string | null | undefined,
+  baca?: string | null,
+): string {
+  const pureKana = extractPureKanaReading(baca);
+  if (pureKana) return pureKana;
+  const readingInParens = extractKanaFromReadingTerm(baca);
+  if (readingInParens) return readingInParens;
+  return (kata ?? '').trim();
 }
 
 export interface SpeechCardInput {
@@ -800,7 +831,7 @@ export function resolveAnkiCardSpeechText(
 
 /**
  * Resolves exact Japanese speech text for Writing Studio items, preferring
- * the kana reading of the example word over bare kanji.
+ * the pure kana reading of the example word (or character reading) over bare kanji.
  */
 export function resolveWritingItemSpeechText(item: {
   character: string;
@@ -811,6 +842,10 @@ export function resolveWritingItemSpeechText(item: {
   if (item.exampleWord) {
     const exampleKana = extractPureKanaReading(item.exampleReading);
     if (exampleKana) return exampleKana;
+    if (item.exampleWord.trim() === item.character.trim()) {
+      const charKana = extractPureKanaReading(item.reading);
+      if (charKana) return charKana;
+    }
     return item.exampleWord;
   }
   const charKana = extractPureKanaReading(item.reading);

@@ -338,17 +338,9 @@ export function SettingsModal({
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {/* Tampilan & Target */}
             <section className="space-y-4 rounded-3xl border border-outline-variant bg-surface-container-low p-5 shadow-xs">
-              <div>
-                <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('Tampilan, Bahasa & Target', 'Display, Language & Goal')}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  {t(
-                    'Sesuaikan bahasa aplikasi, tema malam/terang, ukuran huruf, serta target level JLPT.',
-                    'Customize app language, light/dark theme, text size, and your JLPT target level.',
-                  )}
-                </p>
-              </div>
+              <h3 className="font-display text-base font-bold text-on-surface">
+                {t('Tampilan, Bahasa & Target', 'Display, Language & Goal')}
+              </h3>
 
               {/* Bahasa Aplikasi (ID / EN) */}
               <div>
@@ -624,7 +616,7 @@ export function SettingsModal({
                         }
                         vibrateSuccess();
                       }}
-                      className="m3-tactile min-h-[38px] rounded-xl border border-outline bg-surface-container px-2.5 py-1 text-[11px] font-bold text-on-surface hover:bg-surface-container-high"
+                      className="m3-tactile min-h-[44px] rounded-xl border border-outline bg-surface-container px-3 py-1 text-xs font-bold text-on-surface hover:bg-surface-container-high"
                     >
                       {t('Tes', 'Test')}
                     </button>
@@ -666,17 +658,9 @@ export function SettingsModal({
 
             {/* Pengingat Belajar & Bantuan */}
             <section className="space-y-4 rounded-3xl border border-outline-variant bg-surface-container-low p-5 shadow-xs">
-              <div>
-                <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('Pengingat Belajar & Bantuan', 'Study Reminders & Help')}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  {t(
-                    'Atur pengingat latihan harian, hubungi pengajar, atau kelola progres belajarmu.',
-                    'Set daily study reminders, contact the teacher, or manage your learning progress.',
-                  )}
-                </p>
-              </div>
+              <h3 className="font-display text-base font-bold text-on-surface">
+                {t('Pengingat & Bantuan', 'Reminders & Help')}
+              </h3>
 
               {reminderBlockedOrUnsupported ? (
                 <div className="flex items-start gap-3 rounded-2xl border border-outline-variant bg-surface-container p-3.5">
@@ -905,10 +889,10 @@ export function SettingsModal({
                       {t('Suara & Pelafalan Jepang', 'Japanese Voice & Audio')}
                     </span>
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
                     {t(
-                      'Menggunakan suara bawaan perangkat (instan & bisa diputar offline). Berlaku di Anki, Kamus, dan Bunpou.',
-                      'Uses your native device voice (instant & works offline). Applies to Anki, Dictionary, and Grammar.',
+                      'Berlaku untuk Anki, Kamus, dan Materi.',
+                      'Applies to Anki, Dictionary, and Study Materials.',
                     )}
                   </p>
                 </div>

@@ -259,7 +259,6 @@ export function ReportAndSimSection({
     [completedFirstPacketParts],
   );
   const unlockedTotalCount = unlockedN3Count + unlockedN2Count + unlockedN1Count;
-  const lockedTotalCount = ALL_TRYOUT_PACKETS.length - unlockedTotalCount;
   const levelUnlockedCount = useMemo(
     () =>
       levelPackets.filter((p) =>
@@ -387,35 +386,29 @@ export function ReportAndSimSection({
       : null;
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <header className="w-full min-w-0 space-y-4">
-        <div className="flex min-w-0 flex-col justify-between gap-2 sm:flex-row sm:items-end">
+    <div className="w-full min-w-0 space-y-5">
+      <header className="w-full min-w-0 space-y-3">
+        <div className="flex min-w-0 flex-col justify-between gap-1 sm:flex-row sm:items-end">
           <div className="min-w-0">
-            <p className="text-[13px] font-bold tracking-wide text-primary">
-              Try Out JLPT ·{' '}
-              <span className="font-mono tabular-nums">
-                {unlockedTotalCount}
-              </span>{' '}
-              Paket Terverifikasi Terbuka ·{' '}
-              <span className="font-mono tabular-nums">{lockedTotalCount}</span>{' '}
-              Terkunci
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-on-surface sm:text-3xl">
-              Try Out JLPT N3, N2 &amp; N1
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+              Try Out JLPT
             </h2>
+            <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
+              Simulasi ujian resmi N3, N2 &amp; N1 lengkap audio dan kunci jawaban.
+            </p>
           </div>
 
-          <p className="text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-            <span className="font-mono font-semibold tabular-nums">
+          <p className="shrink-0 text-xs text-on-surface-variant sm:text-[13px]">
+            <span className="font-mono font-semibold tabular-nums text-on-surface">
               {unlockedTotalCount}
             </span>{' '}
-            paket terbuka ·{' '}
-            <span className="font-mono font-semibold tabular-nums">
+            paket siap ·{' '}
+            <span className="font-mono font-semibold tabular-nums text-on-surface">
               {completedPacketsTotalCount}
             </span>{' '}
             selesai
             {equivalentEstimate.level
-              ? ` · Setara JLPT ${equivalentEstimate.level}`
+              ? ` · Setara ${equivalentEstimate.level}`
               : ''}
           </p>
         </div>
@@ -439,7 +432,7 @@ export function ReportAndSimSection({
                 : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
             }`}
           >
-            <span>Paket Try Out</span>
+            <span>Paket</span>
             {activeTab === 'n2-official' && (
               <span
                 aria-hidden="true"
@@ -474,29 +467,6 @@ export function ReportAndSimSection({
           <button
             type="button"
             role="tab"
-            aria-selected={activeTab === 'mini-sim'}
-            onClick={() => {
-              vibrateTap();
-              onTabChange('mini-sim');
-            }}
-            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
-              activeTab === 'mini-sim'
-                ? 'font-bold text-on-surface'
-                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
-            }`}
-          >
-            <span>Mini Simulasi</span>
-            {activeTab === 'mini-sim' && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              />
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
             aria-selected={activeTab === 'sample'}
             onClick={() => {
               vibrateTap();
@@ -510,6 +480,29 @@ export function ReportAndSimSection({
           >
             <span>Contoh Laporan</span>
             {activeTab === 'sample' && (
+              <span
+                aria-hidden="true"
+                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'mini-sim'}
+            onClick={() => {
+              vibrateTap();
+              onTabChange('mini-sim');
+            }}
+            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
+              activeTab === 'mini-sim'
+                ? 'font-bold text-on-surface'
+                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+            }`}
+          >
+            <span>Mini Simulasi</span>
+            {activeTab === 'mini-sim' && (
               <span
                 aria-hidden="true"
                 className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
@@ -695,15 +688,13 @@ export function ReportAndSimSection({
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="text-xs font-bold text-primary">
-                    JLPT {activePacket.level} · Paket {activePacket.order} ·
-                    Soal Teks Penuh &amp; Audio
+                    JLPT {activePacket.level} · Paket {activePacket.order}
                   </p>
                   <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface">
                     {activePacket.title}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-                    {activePacket.description} Kumpulkan tiap bagian untuk
-                    mencatat skor otomatis dan klaim +50 XP.
+                  <p className="mt-1 text-xs text-on-surface-variant sm:text-sm">
+                    Kumpulkan tiap bagian untuk melihat skor otomatis &amp; klaim +50 XP.
                   </p>
                 </div>
 
@@ -849,101 +840,41 @@ export function ReportAndSimSection({
                   )}
                 </div>
 
-                {activeJlptPacketScore.level === 'N1' && (
-                  <div className="space-y-1 rounded-xl border border-outline-variant/80 bg-surface px-3.5 py-2.5 text-[11px] leading-relaxed text-on-surface-variant">
-                    <p className="font-bold text-on-surface">
-                      Rumus Bobot &amp; Waktu Resmi JLPT N1 (Total{' '}
-                      <span className="font-mono">
-                        {JLPT_N1_OFFICIAL_TIMING.totalMinutes} menit
-                      </span>
-                      : Bahasa &amp; Dokkai{' '}
-                      <span className="font-mono">
-                        {JLPT_N1_OFFICIAL_TIMING.langAndReadingMinutes} mnt
-                      </span>{' '}
-                      · Choukai{' '}
-                      <span className="font-mono">
-                        {JLPT_N1_OFFICIAL_TIMING.choukaiMinutes} mnt
-                      </span>
-                      )
-                    </p>
+                <details className="rounded-xl border border-outline-variant/80 bg-surface px-3.5 py-2.5 text-xs text-on-surface-variant">
+                  <summary className="cursor-pointer font-semibold text-on-surface select-none">
+                    Syarat lulus (≥ {activeJlptPacketScore.passMin}/180, min 19/bagian) &amp; rincian rumus
+                  </summary>
+                  <div className="mt-2 space-y-1.5 border-t border-outline-variant/60 pt-2 text-[11px] leading-relaxed">
+                    {activeJlptPacketScore.level === 'N1' && (
+                      <>
+                        <p className="font-semibold text-on-surface">
+                          Waktu resmi: {JLPT_N1_OFFICIAL_TIMING.totalMinutes} mnt (Bahasa &amp; Dokkai {JLPT_N1_OFFICIAL_TIMING.langAndReadingMinutes} mnt · Choukai {JLPT_N1_OFFICIAL_TIMING.choukaiMinutes} mnt)
+                        </p>
+                        <p className="font-mono">
+                          言語知識 ÷ {activeJlptPacketScore.summary.parts['moji-bunpou'].maxRawPoints} × 60 · 読解 ÷ {activeJlptPacketScore.summary.parts.dokkai.maxRawPoints} × 60 · 聴解 ÷ {activeJlptPacketScore.summary.parts.choukai.maxRawPoints} × 60
+                        </p>
+                      </>
+                    )}
+                    {activeJlptPacketScore.level === 'N3' && (
+                      <>
+                        <p className="font-semibold text-on-surface">
+                          Waktu resmi: {JLPT_N3_OFFICIAL_TIMING.totalMinutes} mnt (Moji-Goi {JLPT_N3_OFFICIAL_TIMING.mojiGoiMinutes} mnt · Bunpou &amp; Dokkai {JLPT_N3_OFFICIAL_TIMING.bunpouDokkaiMinutes} mnt · Choukai {JLPT_N3_OFFICIAL_TIMING.choukaiMinutes} mnt)
+                        </p>
+                        <p className="font-mono">
+                          言語知識 ÷ 58 × 60 · 読解 ÷ 60 × 60 · 聴解 ÷ {activeJlptPacketScore.summary.parts.choukai.maxRawPoints} × 60
+                        </p>
+                      </>
+                    )}
                     <p>
-                      <strong className="text-on-surface">Rumus skor:</strong>{' '}
-                      <span className="font-mono">
-                        言語知識 (M1–3,5–6×1; M4,7×2) ÷{' '}
-                        {activeJlptPacketScore.summary.parts['moji-bunpou'].maxRawPoints}{' '}
-                        × 60
-                      </span>{' '}
-                      ·{' '}
-                      <span className="font-mono">
-                        読解 (M8,9,11,13×2; M10,12×3) ÷{' '}
-                        {activeJlptPacketScore.summary.parts.dokkai.maxRawPoints}{' '}
-                        × 60
-                      </span>{' '}
-                      ·{' '}
-                      <span className="font-mono">
-                        聴解 (M1–3×2; M4×1; M5×3) ÷{' '}
-                        {activeJlptPacketScore.summary.parts.choukai.maxRawPoints}{' '}
-                        × 60
-                      </span>
-                      .
+                      Syarat lulus JLPT {activeJlptPacketScore.level}: total minimal{' '}
+                      <strong className="font-mono text-on-surface">
+                        {activeJlptPacketScore.passMin}/180
+                      </strong>{' '}
+                      dan tiap bagian minimal{' '}
+                      <strong className="font-mono text-on-surface">19/60</strong>.
                     </p>
                   </div>
-                )}
-
-                {activeJlptPacketScore.level === 'N3' && (
-                  <div className="space-y-1 rounded-xl border border-outline-variant/80 bg-surface px-3.5 py-2.5 text-[11px] leading-relaxed text-on-surface-variant">
-                    <p className="font-bold text-on-surface">
-                      Pembagian 3 Sesi &amp; Waktu Resmi JLPT N3 (Total{' '}
-                      <span className="font-mono">
-                        {JLPT_N3_OFFICIAL_TIMING.totalMinutes} menit
-                      </span>
-                      )
-                    </p>
-                    <p>
-                      1. Moji-Goi (文字・語彙){' '}
-                      <strong className="font-mono text-on-surface">
-                        {JLPT_N3_OFFICIAL_TIMING.mojiGoiMinutes} mnt
-                      </strong>{' '}
-                      (35 soal ×1) · 2. Bunpou &amp; Dokkai (文法・読解){' '}
-                      <strong className="font-mono text-on-surface">
-                        {JLPT_N3_OFFICIAL_TIMING.bunpouDokkaiMinutes} mnt
-                      </strong>{' '}
-                      (Bunpou 23 soal ×1 + Dokkai 16 soal) · 3. Choukai (聴解){' '}
-                      <strong className="font-mono text-on-surface">
-                        {JLPT_N3_OFFICIAL_TIMING.choukaiMinutes} mnt
-                      </strong>{' '}
-                      (×2 poin).
-                    </p>
-                    <p>
-                      <strong className="text-on-surface">Rumus skor:</strong>{' '}
-                      <span className="font-mono">
-                        言語知識 (Moji-Goi+Bunpou) ÷ 58 × 60
-                      </span>{' '}
-                      ·{' '}
-                      <span className="font-mono">
-                        読解 (M4×3, M5–7×4) ÷ 60 × 60
-                      </span>{' '}
-                      ·{' '}
-                      <span className="font-mono">
-                        聴解 (M1–5×2) ÷ {activeJlptPacketScore.summary.parts.choukai.maxRawPoints} × 60
-                      </span>
-                      .
-                    </p>
-                  </div>
-                )}
-
-                <p className="border-t border-outline-variant/70 pt-3 text-[11px] leading-relaxed text-on-surface-variant">
-                  Syarat lulus JLPT {activeJlptPacketScore.level}: total minimal{' '}
-                  <strong className="font-mono font-bold text-on-surface">
-                    {activeJlptPacketScore.passMin}/180
-                  </strong>{' '}
-                  dan setiap bagian penilaian minimal{' '}
-                  <strong className="font-mono font-bold text-on-surface">
-                    19/60
-                  </strong>
-                  . Skala nilai otomatis menyesuaikan jumlah soal aktual di tiap
-                  paket.
-                </p>
+                </details>
               </section>
             )}
 
@@ -1164,7 +1095,7 @@ export function ReportAndSimSection({
           </div>
         ) : selectedLevel ? (
           <div className="space-y-6">
-            <div className="flex flex-col justify-between gap-3 border-b border-outline-variant pb-5 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-2 border-b border-outline-variant pb-4 sm:flex-row sm:items-end">
               <div>
                 <button
                   type="button"
@@ -1173,33 +1104,26 @@ export function ReportAndSimSection({
                     setPacketFeedback(null);
                     onSelectedLevelChange(null);
                   }}
-                  className="m3-tactile mb-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                  className="m3-tactile mb-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Pilih Level Try Out</span>
+                  <span>Semua Level</span>
                 </button>
                 <h3 className="font-display text-lg font-extrabold text-on-surface sm:text-xl">
-                  Paket Try Out JLPT {selectedLevel} ({levelUnlockedCount}/
-                  {levelPackets.length} Terbuka)
+                  Try Out JLPT {selectedLevel}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-                  {selectedLevel === 'N3'
-                    ? '5 paket JLPT N3 (2010.07–2012.12) memakai soal asli terverifikasi lengkap kunci jawaban resmi, ilustrasi & audio Choukai, serta transkrip untuk pembelajaran. Paket lainnya sementara terkunci.'
-                    : selectedLevel === 'N2'
-                      ? '6 paket JLPT N2 (2010.07–2012.12) memakai soal asli terverifikasi lengkap dengan kunci jawaban resmi, audio, dan transkrip Choukai untuk pembelajaran. Paket lainnya sementara terkunci.'
-                      : '4 paket JLPT N1 (2010.07–2011.12) telah terbuka dengan soal asli terverifikasi, kunci jawaban resmi, audio, dan transkrip Choukai. Paket lainnya sementara terkunci.'}
+                <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
+                  {levelUnlockedCount} paket siap dikerjakan · Lengkap kunci jawaban &amp; audio Choukai.
                 </p>
               </div>
               <span
-                className={`font-mono text-xs font-bold ${
+                className={`shrink-0 font-mono text-xs font-bold ${
                   levelUnlockedCount > 0
                     ? 'text-primary'
                     : 'text-on-surface-variant'
                 }`}
               >
-                {levelUnlockedCount > 0
-                  ? `${levelUnlockedCount}/${levelPackets.length} Terbuka`
-                  : `Terkunci · 0/${levelPackets.length}`}
+                {levelUnlockedCount}/{levelPackets.length} terbuka
               </span>
             </div>
 
@@ -1306,8 +1230,8 @@ export function ReportAndSimSection({
 
                           <p className="mt-1 font-mono text-xs tabular-nums text-on-surface-variant">
                             {isUnlocked
-                              ? `${stats?.answered ?? 0}/${stats?.total ?? packet.questionCount} soal · ${stats?.completedCount ?? 0}/${stats?.totalParts ?? 3} bagian · Kunci Resmi & Transkrip Choukai`
-                              : 'Sementara terkunci — menunggu verifikasi soal & kunci resmi'}
+                              ? `${stats?.answered ?? 0}/${stats?.total ?? packet.questionCount} soal · ${stats?.completedCount ?? 0}/${stats?.totalParts ?? 3} bagian`
+                              : 'Segera hadir'}
                           </p>
                         </div>
                       </div>
@@ -1350,159 +1274,72 @@ export function ReportAndSimSection({
             </div>
           </div>
         ) : (
-          <div className="w-full min-w-0 space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setPacketFeedback(null);
-                onSelectedLevelChange('N3');
-              }}
-              className="m3-tactile group flex w-full min-w-0 flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-primary sm:flex-row sm:items-center sm:justify-between sm:p-6"
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-on-primary">
-                  N3
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-primary">
-                    <span className="font-mono tabular-nums">
-                      {unlockedN3Count}/{TRYOUT_N3_PACKETS.length}
-                    </span>{' '}
-                    Paket Terbuka ·{' '}
-                    <span className="font-mono tabular-nums">
-                      2010.07–2012.12
-                    </span>{' '}
-                    Terverifikasi
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface">
-                    Try Out JLPT N3
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
-                    5 paket soal asli terverifikasi (Juli 2010 – Desember 2012)
-                    lengkap kunci jawaban resmi, gambar soal Choukai, audio, dan
-                    transkrip untuk pembelajaran.
-                  </p>
-                  <p className="mt-2 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                    <span className="font-mono font-semibold tabular-nums">
-                      {completedN3Count}/{unlockedN3Count}
-                    </span>{' '}
-                    Paket Terbuka Selesai ·{' '}
-                    <span className="font-mono tabular-nums">101–102</span>{' '}
-                    soal/paket
-                  </p>
-                </div>
-              </div>
+          <div className="w-full min-w-0 space-y-4">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              {[
+                {
+                  level: 'N3' as const,
+                  unlocked: unlockedN3Count,
+                  total: TRYOUT_N3_PACKETS.length,
+                  completed: completedN3Count,
+                  range: '2010–2012',
+                  questions: '101–102 soal',
+                },
+                {
+                  level: 'N2' as const,
+                  unlocked: unlockedN2Count,
+                  total: TRYOUT_N2_PACKETS.length,
+                  completed: completedN2Count,
+                  range: '2010–2012',
+                  questions: '106–107 soal',
+                },
+                {
+                  level: 'N1' as const,
+                  unlocked: unlockedN1Count,
+                  total: TRYOUT_N1_PACKETS.length,
+                  completed: completedN1Count,
+                  range: '2010–2011',
+                  questions: '106–108 soal',
+                },
+              ].map((card) => (
+                <button
+                  key={card.level}
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setPacketFeedback(null);
+                    onSelectedLevelChange(card.level);
+                  }}
+                  className="m3-tactile group flex w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-primary sm:p-5"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-on-primary">
+                      {card.level}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-lg font-extrabold text-on-surface">
+                        Try Out {card.level}
+                      </h3>
+                      <p className="mt-0.5 text-xs font-semibold text-primary tabular-nums">
+                        {card.unlocked} paket siap · {card.completed} selesai
+                      </p>
+                      <p className="mt-1 text-xs text-on-surface-variant">
+                        {card.questions}/paket · Soal asli {card.range} &amp; audio
+                      </p>
+                    </div>
+                  </div>
 
-              <span className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary group-hover:bg-primary-hover sm:w-auto sm:self-center">
-                <FileText className="h-4 w-4" aria-hidden="true" />
-                <span>Buka N3</span>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </button>
+                  <span className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary group-hover:bg-primary-hover">
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    <span>Buka Paket {card.level}</span>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                </button>
+              ))}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setPacketFeedback(null);
-                onSelectedLevelChange('N2');
-              }}
-              className="m3-tactile group flex w-full min-w-0 flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-primary sm:flex-row sm:items-center sm:justify-between sm:p-6"
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-on-primary">
-                  N2
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-primary">
-                    <span className="font-mono tabular-nums">
-                      {unlockedN2Count}/{TRYOUT_N2_PACKETS.length}
-                    </span>{' '}
-                    Paket Terbuka ·{' '}
-                    <span className="font-mono tabular-nums">
-                      2010.07–2012.12
-                    </span>{' '}
-                    Terverifikasi
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface">
-                    Try Out JLPT N2
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
-                    6 paket soal asli terverifikasi (Juli 2010 – Desember 2012)
-                    lengkap kunci jawaban resmi, audio, dan transkrip Choukai
-                    untuk pembelajaran.
-                  </p>
-                  <p className="mt-2 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                    <span className="font-mono font-semibold tabular-nums">
-                      {completedN2Count}/{unlockedN2Count}
-                    </span>{' '}
-                    Paket Terbuka Selesai ·{' '}
-                    <span className="font-mono tabular-nums">106–107</span>{' '}
-                    soal/paket
-                  </p>
-                </div>
-              </div>
-
-              <span className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary group-hover:bg-primary-hover sm:w-auto sm:self-center">
-                <FileText className="h-4 w-4" aria-hidden="true" />
-                <span>Buka N2</span>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setPacketFeedback(null);
-                onSelectedLevelChange('N1');
-              }}
-              className="m3-tactile group flex w-full min-w-0 flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-primary sm:flex-row sm:items-center sm:justify-between sm:p-6"
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-on-primary">
-                  N1
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-primary">
-                    <span className="font-mono tabular-nums">
-                      {unlockedN1Count}/{TRYOUT_N1_PACKETS.length}
-                    </span>{' '}
-                    Paket Terbuka ·{' '}
-                    <span className="font-mono tabular-nums">
-                      2010.07–2011.12
-                    </span>{' '}
-                    Terverifikasi
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface">
-                    Try Out JLPT N1
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
-                    4 paket soal asli terverifikasi (Juli 2010 – Desember 2011)
-                    lengkap kunci jawaban resmi, audio, dan transkrip Choukai
-                    untuk pembelajaran.
-                  </p>
-                  <p className="mt-2 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                    <span className="font-mono font-semibold tabular-nums">
-                      {completedN1Count}/{unlockedN1Count}
-                    </span>{' '}
-                    Paket Terbuka Selesai ·{' '}
-                    <span className="font-mono tabular-nums">106–108</span>{' '}
-                    soal/paket
-                  </p>
-                </div>
-              </div>
-
-              <span className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary group-hover:bg-primary-hover sm:w-auto sm:self-center">
-                <FileText className="h-4 w-4" aria-hidden="true" />
-                <span>Buka N1</span>
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </span>
-            </button>
-
-            <p className="pt-3 text-xs leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
-              Level N5 dan N4 tersedia melalui kartu Anki dan Materi interaktif.
+            <p className="text-xs text-on-surface-variant">
+              Untuk latihan N5 &amp; N4, gunakan tab Materi, Anki, dan Arena Tantangan.
             </p>
           </div>
         )
@@ -1601,20 +1438,11 @@ export function ReportAndSimSection({
               <Lock className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-on-surface-variant">
-                Sementara Terkunci
-              </p>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-on-surface sm:text-xl">
-                Mini Simulasi JLPT Sedang Dikunci
+              <h3 className="font-display text-base font-extrabold text-on-surface sm:text-lg">
+                Mini Simulasi sedang diperbarui
               </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-                Soal simulasi lama sementara dikunci untuk memastikan semua soal
-                Try Out menggunakan data asli terverifikasi. Gunakan{' '}
-                <strong className="text-on-surface">
-                  15 Paket Try Out JLPT N3, N2 &amp; N1
-                </strong>{' '}
-                yang sudah dilengkapi soal asli, kunci jawaban resmi, audio, dan
-                transkrip Choukai untuk pembelajaran.
+              <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
+                Sementara ini, gunakan 15 Paket Try Out JLPT N3, N2 &amp; N1 yang sudah dilengkapi audio dan kunci resmi.
               </p>
             </div>
           </div>

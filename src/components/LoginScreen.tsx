@@ -130,17 +130,17 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
   const headingSubtitle =
     mode === 'register'
       ? t(
-          'Daftar gratis untuk belajar JLPT N5–N1: Anki Kosakata & Bunpou, Arena Tantangan 30 Stage, Studio Menulis, hingga 15 Paket Try Out.',
-          'Sign up free for JLPT N5–N1 prep: Anki Vocab & Grammar, 30-Stage Challenge Arena, Writing Studio, and 15 Mock Exams.',
+          'Daftar gratis untuk menyimpan progres belajar JLPT N5–N1.',
+          'Sign up free to save your JLPT N5–N1 study progress.',
         )
       : mode === 'forgot'
         ? t(
-            'Masukkan email yang kamu daftarkan. Kami akan mengirimkan tautan untuk membuat password baru.',
-            'Enter your registered email and we will send a link to reset your password.',
+            'Masukkan email akunmu untuk menerima link reset password.',
+            'Enter your account email to receive a password reset link.',
           )
         : t(
-            'Masuk menggunakan username dan password untuk melanjutkan belajar JLPT N5–N1.',
-            'Sign in with your username and password to continue your JLPT N5–N1 study.',
+            'Masuk untuk melanjutkan progres belajarmu.',
+            'Sign in to continue your study progress.',
           );
 
   return (
@@ -168,7 +168,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 vibrateTap();
                 setLang(code);
               }}
-              className={`min-h-[30px] rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold uppercase transition-colors ${
+              className={`min-h-[40px] min-w-[36px] rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold uppercase transition-colors ${
                 lang === code
                   ? 'bg-primary text-on-primary'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -553,62 +553,12 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
         )}
 
         {mode !== 'forgot' && (
-          <div className="mt-6 w-full border-t border-outline-variant pt-4 text-left">
-            <p className="text-xs font-bold text-on-surface">
-              {t('Materi & Fitur Tersedia', 'Included Study Features')}
-            </p>
-            <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-on-surface-variant">
-              <li>
-                ·{' '}
-                <strong className="text-on-surface">
-                  {t('Anki Kosakata JLPT N5–N1', 'JLPT N5–N1 Anki Vocabulary')}
-                </strong>{' '}
-                {t(
-                  '(7.413 kartu berjadwal SRS, contoh kalimat & audio pelafalan)',
-                  '(7,413 SRS flashcards with example sentences & pronunciation audio)',
-                )}
-              </li>
-              <li>
-                ·{' '}
-                <strong className="text-on-surface">
-                  {t(
-                    'Materi & Anki Bunpou JLPT N5–N1',
-                    'JLPT N5–N1 Grammar & Anki Bunpou',
-                  )}
-                </strong>{' '}
-                {t(
-                  '(553 pola lengkap rumus, nuansa, contoh kalimat & komparasi lintas level)',
-                  '(553 patterns with formulas, nuances, examples & cross-level comparisons)',
-                )}
-              </li>
-              <li>
-                ·{' '}
-                <strong className="text-on-surface">
-                  {t(
-                    'Arena Tantangan 30 Stage & Studio Menulis',
-                    '30-Stage Challenge Arena & Writing Studio',
-                  )}
-                </strong>{' '}
-                {t(
-                  '(Mode Blitz, Survival, Susun Kalimat, Tebak Audio, Boss Stage N5–N1, serta latihan menulis Kana/Kanji & Kamus N5–N1)',
-                  '(Blitz, Survival, Sentence Builder, Audio Quiz, Boss Stages N5–N1, plus Kana/Kanji Writing & N5–N1 Dictionary)',
-                )}
-              </li>
-              <li>
-                ·{' '}
-                <strong className="text-on-surface">
-                  {t(
-                    'Try Out JLPT N3, N2 & N1 Terverifikasi (15 paket)',
-                    'Verified JLPT N3, N2 & N1 Mock Exams (15 sets)',
-                  )}
-                </strong>{' '}
-                {t(
-                  'lengkap soal asli, kunci jawaban resmi, audio & transkrip Choukai (5 N3 · 6 N2 · 4 N1)',
-                  'with real exam items, official answer keys, Choukai audio & transcripts (5 N3 · 6 N2 · 4 N1)',
-                )}
-              </li>
-            </ul>
-          </div>
+          <p className="mt-5 w-full border-t border-outline-variant pt-4 text-center text-[11px] font-medium text-on-surface-variant">
+            {t(
+              'Kanji · Kosakata · Bunpou · Anki · Try Out JLPT N5–N1',
+              'Kanji · Vocabulary · Grammar · Anki · JLPT N5–N1 Mock Exams',
+            )}
+          </p>
         )}
       </motion.div>
     </div>

@@ -176,7 +176,7 @@ export function ChallengeArenaView({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[480px] space-y-4 px-4 pb-6 lg:max-w-3xl">
+    <div className="mx-auto w-full max-w-[480px] space-y-4 px-4 pb-6 lg:max-w-5xl lg:px-8">
       {/* Top Bar + Single Primary CTA Hero */}
       <section className="space-y-3 border-b border-outline-variant pb-4">
         <div className="flex items-center justify-between gap-2">
@@ -374,12 +374,12 @@ export function ChallengeArenaView({
             <p className="text-xs text-on-surface-variant">
               {selectedTab === 'ALL'
                 ? t(
-                    'Ketuk judul bab untuk membuka atau menutup daftar stage.',
-                    'Tap any chapter header to expand or collapse its stages.',
+                    'Ketuk bab untuk membuka daftar stage.',
+                    'Tap a chapter to expand its stages.',
                   )
                 : t(
-                    `Menampilkan Bab ${selectedTab} · Kalahkan Boss untuk membuka level berikutnya.`,
-                    `Showing ${selectedTab} Chapter · Defeat the Boss to unlock the next level.`,
+                    `Bab ${selectedTab} · Kalahkan Boss untuk buka level berikutnya.`,
+                    `${selectedTab} Chapter · Beat the Boss to unlock the next level.`,
                   )}
             </p>
           </div>
@@ -405,7 +405,7 @@ export function ChallengeArenaView({
                     vibrateTap();
                     setSelectedTab(lv);
                   }}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 font-mono text-xs font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 font-mono text-xs font-bold transition-colors ${
                     active
                       ? 'bg-primary text-on-primary shadow-xs'
                       : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -426,7 +426,7 @@ export function ChallengeArenaView({
                 vibrateTap();
                 setSelectedTab('ALL');
               }}
-              className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
                 selectedTab === 'ALL'
                   ? 'bg-primary text-on-primary shadow-xs'
                   : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'

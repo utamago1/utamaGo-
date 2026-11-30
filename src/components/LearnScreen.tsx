@@ -25,10 +25,12 @@ import {
 import {
   chunkKanjiIntoChapters,
   getCachedKanjiLevel,
+  KANJI_LEVELS,
   loadAllKanjiLevels,
   loadKanjiLevel,
   makeKanjiLessonId,
   type KanjiEntry,
+  type KanjiLevel,
 } from '../utils/kanjiData';
 import {
   loadKosakataAnkiQueue,
@@ -83,6 +85,11 @@ interface LearnScreenProps {
   onMarkLessonReviewed?: (lessonId: string) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
   onOpenDictionary?: () => void;
+  onOpenKanjiWriting?: (
+    entries: KanjiEntry[],
+    startIndex?: number,
+    label?: string,
+  ) => void;
   onNavigateProfile: () => void;
   onOpenTryOut: () => void;
   onNavigate?: (tab: AppTab) => void;
@@ -100,16 +107,16 @@ const MATERI_TAB_ITEMS: ReadonlyArray<{
 
 const HEADER_SUBTITLE_MAP: Record<MateriTab, { id: string; en: string }> = {
   kanji: {
-    id: 'Belajar kanji per bab sesuai level JLPT.',
-    en: 'Study kanji chapter by chapter by JLPT level.',
+    id: 'Belajar kanji per bab',
+    en: 'Study kanji by chapter',
   },
   kosakata: {
-    id: 'Belajar kosakata inti per bab sesuai level JLPT.',
-    en: 'Study core vocabulary by chapter and JLPT level.',
+    id: 'Kosakata inti per bab',
+    en: 'Core vocabulary by chapter',
   },
   bunpou: {
-    id: 'Pelajari pola tata bahasa, nuansa, dan komparasi.',
-    en: 'Learn grammar patterns, nuances, and comparisons.',
+    id: 'Tata bahasa & contoh kalimat',
+    en: 'Grammar patterns & examples',
   },
 };
 
@@ -127,11 +134,15 @@ export function LearnScreen({
   onMarkLessonReviewed,
   onAwardPracticeXp,
   onOpenDictionary,
+  onOpenKanjiWriting,
   onNavigateProfile,
 }: LearnScreenProps) {
   const { t } = useLanguage();
   const [subTab, setSubTab] = useState<MateriTab>(() => loadMateriTab());
   const [selectedLevel, setSelectedLevel] = useState<JlptLevel>(() =>
+    loadMateriLevel(),
+  );
+  const [kanjiLevel, setKanjiLevel] = useState<KanjiLevel>(() =>
     loadMateriLevel(),
   );
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
@@ -177,7 +188,14 @@ export function LearnScreen({
   const handledTargetNonceRef = useRef<number>(0);
   const kosakataReturnRef = useRef<{
     wordId: string;
+    wordText?: string;
     level: JlptLevel;
+    chapterNumber: number | null;
+  } | null>(null);
+  const kanjiReturnRef = useRef<{
+    kanjiId: string;
+    kanjiChar: string;
+    level: KanjiLevel;
     chapterNumber: number | null;
   } | null>(null);
 
@@ -394,6 +412,7 @@ export function LearnScreen({
     handledTargetNonceRef.current = externalLessonTarget.nonce;
 
     setSelectedLevel(externalLessonTarget.level);
+    setKanjiLevel(externalLessonTarget.level);
     saveMateriLevel(externalLessonTarget.level);
     setMobileDetailOpen(false);
     setQuizNotice('');
@@ -445,7 +464,19 @@ export function LearnScreen({
   const handleSelectLevel = (level: JlptLevel) => {
     vibrateTap();
     setSelectedLevel(level);
+    setKanjiLevel(level);
     saveMateriLevel(level);
+    setMobileDetailOpen(false);
+    setQuizNotice('');
+  };
+
+  const handleSelectKanjiLevel = (level: KanjiLevel) => {
+    vibrateTap();
+    setKanjiLevel(level);
+    if (level !== 'N0') {
+      setSelectedLevel(level);
+      saveMateriLevel(level);
+    }
     setMobileDetailOpen(false);
     setQuizNotice('');
   };
@@ -472,6 +503,7 @@ export function LearnScreen({
       kanjiChar: string,
       context: {
         wordId: string;
+        wordText?: string;
         level: JlptLevel;
         chapterNumber: number | null;
       },
@@ -482,8 +514,11 @@ export function LearnScreen({
         return { found: false };
       }
       kosakataReturnRef.current = context;
-      setSelectedLevel(matched.level);
-      saveMateriLevel(matched.level);
+      setKanjiLevel(matched.level);
+      if (matched.level !== 'N0') {
+        setSelectedLevel(matched.level);
+        saveMateriLevel(matched.level);
+      }
       setSubTab('kanji');
       saveMateriTab('kanji');
       setPendingKanjiFocus({
@@ -491,6 +526,7 @@ export function LearnScreen({
         level: matched.level,
         nonce: Date.now(),
         fromKosakata: true,
+        fromKosakataWord: context.wordText,
       });
       setMobileDetailOpen(true);
       return { found: true };
@@ -510,6 +546,57 @@ export function LearnScreen({
         level: ctx.level,
         chapterNumber: ctx.chapterNumber,
         nonce: Date.now(),
+        fromKanji: false,
+      });
+      setMobileDetailOpen(true);
+    } else {
+      setMobileDetailOpen(false);
+    }
+  }, []);
+
+  const handleOpenKosakataFromKanji = useCallback(
+    (
+      target: { id: string; level: JlptLevel },
+      context: {
+        kanjiId: string;
+        kanjiChar: string;
+        level: KanjiLevel;
+        chapterNumber: number | null;
+      },
+    ) => {
+      kanjiReturnRef.current = context;
+      setSelectedLevel(target.level);
+      saveMateriLevel(target.level);
+      setSubTab('kosakata');
+      saveMateriTab('kosakata');
+      setPendingKosakataFocus({
+        id: target.id,
+        level: target.level,
+        chapterNumber: null,
+        nonce: Date.now(),
+        fromKanji: true,
+        fromKanjiChar: context.kanjiChar,
+      });
+      setMobileDetailOpen(true);
+    },
+    [],
+  );
+
+  const handleReturnToKanji = useCallback(() => {
+    const ctx = kanjiReturnRef.current;
+    setSubTab('kanji');
+    saveMateriTab('kanji');
+    if (ctx) {
+      setKanjiLevel(ctx.level);
+      if (ctx.level !== 'N0') {
+        setSelectedLevel(ctx.level);
+        saveMateriLevel(ctx.level);
+      }
+      setPendingKanjiFocus({
+        id: ctx.kanjiId,
+        level: ctx.level,
+        nonce: Date.now(),
+        fromKosakata: false,
       });
       setMobileDetailOpen(true);
     } else {
@@ -534,13 +621,13 @@ export function LearnScreen({
 
   return (
     <div className="w-full min-w-0 space-y-4 pb-8 font-sans lg:space-y-5 lg:pb-10">
-      {/* Compact Header: Title + 1-line description + 44x44 Kamus search icon */}
-      <header className="flex w-full min-w-0 items-center justify-between gap-3">
+      {/* Compact Header: Clear beginner title + Mode Pemula/Mahir toggle + Kamus icon */}
+      <header className="flex w-full min-w-0 items-center justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
-            {t('Materi', 'Study Materials')}
+          <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+            {t('Materi Belajar', 'Study Materials')}
           </h2>
-          <p className="mt-0.5 truncate text-sm text-on-surface-variant">
+          <p className="mt-0.5 truncate text-xs text-on-surface-variant sm:text-sm">
             {t(
               HEADER_SUBTITLE_MAP[subTab].id,
               HEADER_SUBTITLE_MAP[subTab].en,
@@ -548,28 +635,52 @@ export function LearnScreen({
           </p>
         </div>
 
-        {onOpenDictionary && (
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
+            role="switch"
+            aria-checked={modeMahir}
             onClick={() => {
               vibrateTap();
-              onOpenDictionary();
+              setBeginnerModeMahir(!modeMahir);
             }}
-            aria-label={t('Kamus N5–N1', 'N5–N1 Dictionary')}
-            title={t('Kamus N5–N1', 'N5–N1 Dictionary')}
-            className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
+            title={
+              modeMahir
+                ? 'Mode Mahir aktif: romaji disembunyikan'
+                : 'Mode Pemula aktif: tampilkan bantuan romaji'
+            }
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
           >
-            <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+            <SlidersHorizontal
+              className="h-3.5 w-3.5 text-primary"
+              aria-hidden="true"
+            />
+            <span>{modeMahir ? 'Mahir' : 'Pemula'}</span>
           </button>
-        )}
+
+          {onOpenDictionary && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenDictionary();
+              }}
+              aria-label={t('Kamus N5–N1', 'N5–N1 Dictionary')}
+              title={t('Kamus N5–N1', 'N5–N1 Dictionary')}
+              className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
+            >
+              <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </header>
 
-      {/* Sticky Tabs (Kanji, Kosakata, Bunpou) + JLPT Level Selector (N5-N1) */}
-      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] z-30 -mx-4 space-y-2.5 border-b border-outline-variant bg-surface/95 px-4 pt-1 pb-3 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
+      {/* Compact Sticky Category Tabs ONLY (keeps mobile sticky surface <= 15%) */}
+      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] z-30 -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
         <nav
           role="tablist"
           aria-label={t('Kategori Materi', 'Study Categories')}
-          className="grid w-full grid-cols-3 border-b border-outline-variant"
+          className="grid w-full grid-cols-3"
         >
           {MATERI_TAB_ITEMS.map((tab) => {
             const active = subTab === tab.id;
@@ -580,7 +691,7 @@ export function LearnScreen({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`-mb-px inline-flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-2 py-2 text-sm transition-colors ${
+                className={`-mb-px inline-flex min-h-[46px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-2 py-2.5 text-sm transition-colors ${
                   active
                     ? 'border-primary font-bold text-primary'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
@@ -591,137 +702,177 @@ export function LearnScreen({
             );
           })}
         </nav>
-
-        <div
-          role="tablist"
-          aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
-          className="grid w-full grid-cols-5 gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-1"
-        >
-          {JLPT_LEVELS_ASC.map((lvl) => {
-            const selected = selectedLevel === lvl;
-            const unlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
-            const showLock = subTab === 'bunpou' && !unlocked;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-label={
-                  showLock
-                    ? `JLPT ${lvl} (${t('Terkunci', 'Locked')})`
-                    : `JLPT ${lvl}`
-                }
-                onClick={() => handleSelectLevel(lvl)}
-                className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
-                  selected
-                    ? 'bg-primary text-on-primary'
-                    : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
-                }`}
-              >
-                {showLock && (
-                  <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                )}
-                <span>{lvl}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
-      {/* Jalur Belajar Bab (Kanji -> Kosakata -> Bunpou -> Mini Kuis) + Mode Pemula/Mahir */}
-      <section
-        aria-label="Jalur belajar bab"
+      {/* Scrollable Level Selector (hidden on mobile detail view to maximize reading space) */}
+      <div
         className={
-          mobileDetailOpen
-            ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 lg:block'
-            : 'rounded-2xl border border-outline-variant bg-surface-container-low p-3.5'
+          mobileDetailOpen ? 'hidden space-y-2 lg:block' : 'space-y-2'
         }
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-primary">
-              Lanjut di sini · {selectedLevel} Bab{' '}
+        {subTab === 'kanji' ? (
+          <div
+            role="tablist"
+            aria-label={t('Pilih Level Kanji', 'Select Kanji Level')}
+            className="grid w-full grid-cols-6 gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+          >
+            {KANJI_LEVELS.map((lvl) => {
+              const selected = kanjiLevel === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-label={
+                    lvl === 'N0' ? 'Kanji Non-JLPT (N0)' : `JLPT ${lvl}`
+                  }
+                  onClick={() => handleSelectKanjiLevel(lvl)}
+                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
+                    selected
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                  }`}
+                >
+                  <span>{lvl}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            role="tablist"
+            aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
+            className="grid w-full grid-cols-5 gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+          >
+            {JLPT_LEVELS_ASC.map((lvl) => {
+              const selected = selectedLevel === lvl;
+              const unlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
+              const showLock = subTab === 'bunpou' && !unlocked;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-label={
+                    showLock
+                      ? `JLPT ${lvl} (${t('Terkunci', 'Locked')})`
+                      : `JLPT ${lvl}`
+                  }
+                  onClick={() => handleSelectLevel(lvl)}
+                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
+                    selected
+                      ? 'bg-primary text-on-primary shadow-xs'
+                      : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                  }`}
+                >
+                  {showLock && (
+                    <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{lvl}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Jalur Belajar Bab (Compact beginner 4-step bar) */}
+      {subTab === 'kanji' && kanjiLevel === 'N0' ? (
+        <section
+          aria-label="Info Kanji Non-JLPT N0"
+          className={
+            mobileDetailOpen
+              ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 lg:block'
+              : 'rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5'
+          }
+        >
+          <p className="text-xs font-semibold text-on-surface">
+            <span className="font-bold text-primary">Kanji N0</span> · Kanji tambahan di luar JLPT N5–N1
+          </p>
+        </section>
+      ) : (
+        <section
+          aria-label="Jalur belajar bab"
+          className={
+            mobileDetailOpen
+              ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low p-3 lg:block'
+              : 'rounded-2xl border border-outline-variant bg-surface-container-low p-3'
+          }
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-primary">
+              Urutan {selectedLevel} Bab{' '}
               <span className="tabular-nums">
                 {chapterRecommendation.chapterNumber}
               </span>
             </p>
-            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-              Urutan disarankan (semua bab tetap bisa dibuka)
+            <p className="hidden text-xs text-on-surface-variant sm:block">
+              Semua bab tetap bebas dibuka
             </p>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={modeMahir}
-            onClick={() => {
-              vibrateTap();
-              setBeginnerModeMahir(!modeMahir);
-            }}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
-          >
-            <SlidersHorizontal
-              className="h-3.5 w-3.5 text-primary"
-              aria-hidden="true"
-            />
-            <span>{modeMahir ? 'Mode Mahir' : 'Mode Pemula'}</span>
-          </button>
-        </div>
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
+            {pathSteps.map((step, index) => {
+              const isNext = chapterRecommendation.nextStep === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => handleTapPathStep(step.id)}
+                  className={`m3-tactile flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border px-1.5 py-1.5 text-center transition-colors ${
+                    isNext
+                      ? 'border-primary bg-primary text-on-primary shadow-xs'
+                      : step.done
+                        ? 'border-success/40 bg-success-container/60 text-on-success-container'
+                        : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1 text-xs font-bold leading-tight">
+                    {step.done ? (
+                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <span className="tabular-nums">{index + 1}.</span>
+                    )}
+                    <span className="truncate">{step.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
-          {pathSteps.map((step, index) => {
-            const isNext = chapterRecommendation.nextStep === step.id;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => handleTapPathStep(step.id)}
-                className={`m3-tactile flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-xl border px-1.5 py-1.5 text-center transition-colors ${
-                  isNext
-                    ? 'border-primary bg-primary text-on-primary'
-                    : step.done
-                      ? 'border-success/40 bg-success-container/60 text-on-success-container'
-                      : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold leading-tight">
-                  {step.done ? (
-                    <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <span className="tabular-nums">{index + 1}.</span>
-                  )}
-                  <span className="truncate">{step.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {quizNotice && (
-          <p
-            role="status"
-            className="mt-2.5 text-xs font-medium text-on-surface-variant"
-          >
-            {quizNotice}
-          </p>
-        )}
-      </section>
+          {quizNotice && (
+            <p
+              role="status"
+              className="mt-2 text-xs font-medium text-on-surface-variant"
+            >
+              {quizNotice}
+            </p>
+          )}
+        </section>
+      )}
 
       {/* 1. KANJI */}
       {subTab === 'kanji' && (
         <KanjiSection
-          selectedLevel={selectedLevel}
-          onSelectLevel={handleSelectLevel}
+          selectedLevel={kanjiLevel}
+          onSelectLevel={handleSelectKanjiLevel}
           reviewedLessonIds={reviewedLessonIds}
           onMarkLessonReviewed={onMarkLessonReviewed}
           mobileDetailOpen={mobileDetailOpen}
           onMobileDetailOpenChange={setMobileDetailOpen}
           externalOpenKanji={pendingKanjiFocus}
           onReturnToKosakata={handleReturnToKosakata}
+          onOpenKosakataWord={handleOpenKosakataFromKanji}
+          onOpenKanjiWriting={onOpenKanjiWriting}
           beginnerProgress={activeProgress}
           modeMahir={modeMahir}
-          recommendedChapterNumber={chapterRecommendation.chapterNumber}
+          recommendedChapterNumber={
+            kanjiLevel === 'N0'
+              ? undefined
+              : chapterRecommendation.chapterNumber
+          }
           ankiSrs={ankiSrs}
           externalOpenChapter={pendingChapterOpen}
         />
@@ -737,6 +888,7 @@ export function LearnScreen({
           mobileDetailOpen={mobileDetailOpen}
           onMobileDetailOpenChange={setMobileDetailOpen}
           onOpenKanjiByChar={handleOpenKanjiFromKosakata}
+          onReturnToKanji={handleReturnToKanji}
           externalOpenWord={pendingKosakataFocus}
           beginnerProgress={activeProgress}
           modeMahir={modeMahir}

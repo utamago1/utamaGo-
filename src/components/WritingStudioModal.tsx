@@ -30,6 +30,7 @@ import {
   prefetchCharacterStrokeData,
   type CharacterStrokeData,
 } from '../utils/strokeOrder';
+import type { KanjiEntry } from '../utils/kanjiData';
 import {
   buildWritingPracticeDeck,
   type WritingPracticeMode,
@@ -55,6 +56,9 @@ export interface WritingStudioModalProps {
   unlockedLevel: JlptLevel;
   initialMode?: WritingPracticeMode;
   initialSeedText?: string;
+  initialKanjiEntries?: readonly KanjiEntry[];
+  initialIndex?: number;
+  initialContextLabel?: string;
   onCompletePractice?: (practicedCount: number) => void;
   onClose: () => void;
 }
@@ -85,6 +89,9 @@ export function WritingStudioModal({
   unlockedLevel,
   initialMode = 'kanji',
   initialSeedText,
+  initialKanjiEntries,
+  initialIndex = 0,
+  initialContextLabel,
   onCompletePractice,
   onClose,
 }: WritingStudioModalProps) {
@@ -92,7 +99,13 @@ export function WritingStudioModal({
   const [mode, setMode] = useState<WritingPracticeMode>(initialMode);
   const [level, setLevel] = useState<JlptLevel | 'ALL'>(unlockedLevel);
   const [seedText, setSeedText] = useState<string | undefined>(initialSeedText);
-  const [index, setIndex] = useState(0);
+  const [customKanjiEntries, setCustomKanjiEntries] = useState<
+    readonly KanjiEntry[] | undefined
+  >(initialKanjiEntries);
+  const [contextLabel, setContextLabel] = useState<string | undefined>(
+    initialContextLabel,
+  );
+  const [index, setIndex] = useState(initialIndex);
   const [showGuide, setShowGuide] = useState(true);
   const [showStrokeNumbers, setShowStrokeNumbers] = useState(true);
   const [brushSize, setBrushSize] = useState<'fine' | 'calligraphy'>(
@@ -138,10 +151,21 @@ export function WritingStudioModal({
     setMode(initialMode);
     setLevel(unlockedLevel);
     setSeedText(initialSeedText);
-    setIndex(0);
+    setCustomKanjiEntries(initialKanjiEntries);
+    setContextLabel(initialContextLabel);
+    setIndex(Math.max(0, initialIndex));
     setStrokes([]);
     setInspectedStrokeIdx(null);
-  }, [initialMode, initialSeedText, open, stopStrokeAnimation, unlockedLevel]);
+  }, [
+    initialContextLabel,
+    initialIndex,
+    initialKanjiEntries,
+    initialMode,
+    initialSeedText,
+    open,
+    stopStrokeAnimation,
+    unlockedLevel,
+  ]);
 
   const deck = useMemo(
     () =>
@@ -151,8 +175,13 @@ export function WritingStudioModal({
         cards,
         difficultCardIds,
         seedText,
+        seedKanjiEntries: customKanjiEntries,
       }),
-    [cards, difficultCardIds, level, mode, seedText],
+    [cards, customKanjiEntries, difficultCardIds, level, mode, seedText],
+  );
+
+  const isFocusedCustomDeck = Boolean(
+    seedText || (customKanjiEntries && customKanjiEntries.length > 0),
   );
 
   const safeIndex = deck.length > 0 ? Math.min(index, deck.length - 1) : 0;
@@ -484,18 +513,24 @@ export function WritingStudioModal({
                   {masteredIds.length}
                 </span>{' '}
                 karakter dilatih sesi ini
-                {seedText ? ` · Fokus: ${seedText}` : ''}
+                {contextLabel
+                  ? ` · ${contextLabel}`
+                  : seedText
+                    ? ` · Fokus: ${seedText}`
+                    : ''}
               </p>
             </div>
           </div>
 
-          {seedText && (
+          {isFocusedCustomDeck && (
             <button
               type="button"
               onClick={() => {
                 vibrateTap();
                 stopStrokeAnimation();
                 setSeedText(undefined);
+                setCustomKanjiEntries(undefined);
+                setContextLabel(undefined);
                 setIndex(0);
                 setStrokes([]);
               }}
@@ -510,7 +545,7 @@ export function WritingStudioModal({
       <div className="flex-1 overflow-y-auto px-4 py-4 pb-safe">
         <div className="mx-auto w-full max-w-4xl space-y-4">
           {/* Mode & Level Selector */}
-          {!seedText && (
+          {!isFocusedCustomDeck && (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="tablist"

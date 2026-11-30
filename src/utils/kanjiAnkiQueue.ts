@@ -44,7 +44,8 @@ export function sanitizeKanjiAnkiQueueStore(raw: unknown): KanjiAnkiQueueStore {
       rec.level === 'N4' ||
       rec.level === 'N3' ||
       rec.level === 'N2' ||
-      rec.level === 'N1'
+      rec.level === 'N1' ||
+      rec.level === 'N0'
         ? rec.level
         : 'N5';
     out[key] = {

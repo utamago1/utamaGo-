@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Validation script for public/data/kanji/kanji-n5.json ... kanji-n1.json
+ * Validation script for public/data/kanji/kanji-n5.json ... kanji-n1.json, kanji-n0.json
  *
  * Checks:
  * 1. Duplicates (id & kanji within and across all levels)
  * 2. Missing required fields (id, kanji, level, goresan, arti Indonesia, readings)
  * 3. Corrupted / broken characters (U+FFFD, control chars, leftover HTML/Anki brackets)
- * 4. Counts per level (N5..N1)
+ * 4. Counts per level (N5..N1 + N0)
  *
  * Usage:
  *   node scripts/validate-kanji-data.mjs [dataDir]
@@ -16,13 +16,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_DATA_DIR = path.resolve(process.cwd(), 'public/data/kanji');
-const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1', 'N0'];
 
 const UNICODE_ID_RE = /^U\+[0-9A-F]{4,6}$/;
 const BROKEN_CHAR_RE = /[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const LEFTOVER_HTML_RE = /<\/?[a-z][^>]*>/i;
 const LEFTOVER_BRACKET_RE = /\[[^\]]*\]/;
-const CJK_KANJI_RE = /^[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF々]$/;
+const CJK_KANJI_RE = /^[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{323AF}々]$/u;
 
 function checkStringsForCorruption(values, context, errors) {
   for (const val of values) {
@@ -53,6 +53,8 @@ function main() {
   let emptyArtiIdCount = 0;
   let emptyOnyomiCount = 0;
   let emptyKunyomiCount = 0;
+  let emptyBothReadingsN0Count = 0;
+  let zeroGoresanN0Count = 0;
   let totalEntries = 0;
 
   for (const level of LEVELS) {
@@ -130,7 +132,11 @@ function main() {
         item.onyomi.length === 0 &&
         item.kunyomi.length === 0
       ) {
-        errors.push(`${ctx}: onyomi dan kunyomi keduanya kosong`);
+        if (level === 'N0') {
+          emptyBothReadingsN0Count += 1;
+        } else {
+          errors.push(`${ctx}: onyomi dan kunyomi keduanya kosong`);
+        }
       }
 
       if (typeof item.arti !== 'string') {
@@ -139,8 +145,14 @@ function main() {
         emptyArtiIdCount += 1;
       }
 
-      if (typeof item.goresan !== 'number' || !Number.isInteger(item.goresan) || item.goresan <= 0) {
+      if (typeof item.goresan !== 'number' || !Number.isInteger(item.goresan) || item.goresan < 0) {
         errors.push(`${ctx}: kolom 'goresan' tidak valid (${JSON.stringify(item.goresan)})`);
+      } else if (item.goresan === 0) {
+        if (level === 'N0') {
+          zeroGoresanN0Count += 1;
+        } else {
+          errors.push(`${ctx}: kolom 'goresan' tidak valid (${JSON.stringify(item.goresan)})`);
+        }
       }
 
       if (item.contoh !== undefined) {
@@ -153,6 +165,15 @@ function main() {
           for (const ex of item.contoh) {
             if (!ex.kata || !ex.baca) {
               errors.push(`${ctx}: item 'contoh' kehilangan kata/baca (${JSON.stringify(ex)})`);
+            }
+            if (ex.kosakataId !== undefined && (typeof ex.kosakataId !== 'string' || !ex.kosakataId.trim())) {
+              errors.push(`${ctx}: kosakataId tidak valid (${JSON.stringify(ex.kosakataId)})`);
+            }
+            if (
+              ex.kosakataLevel !== undefined &&
+              !['N5', 'N4', 'N3', 'N2', 'N1'].includes(ex.kosakataLevel)
+            ) {
+              errors.push(`${ctx}: kosakataLevel tidak valid (${JSON.stringify(ex.kosakataLevel)})`);
             }
             checkStringsForCorruption([ex.kata, ex.baca, ex.arti, ex.artiEn], `${ctx}.contoh`, errors);
           }
@@ -204,6 +225,16 @@ function main() {
   }
   if (emptyOnyomiCount > 0) {
     warnings.push(`${emptyOnyomiCount} kanji tidak memiliki on'yomi di sumber .txt.`);
+  }
+  if (emptyBothReadingsN0Count > 0) {
+    warnings.push(
+      `${emptyBothReadingsN0Count} kanji N0 (non-JLPT) tidak memiliki data bacaan di sumber .txt (dibiarkan kosong tanpa mengarang).`,
+    );
+  }
+  if (zeroGoresanN0Count > 0) {
+    warnings.push(
+      `${zeroGoresanN0Count} kanji N0 (non-JLPT) tidak memiliki data jumlah goresan di sumber .txt (disimpan sebagai 0 tanpa mengarang).`,
+    );
   }
 
   console.log('=== Kanji Data Validation Report ===');

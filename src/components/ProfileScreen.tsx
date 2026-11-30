@@ -307,20 +307,21 @@ export function ProfileScreen({
         </div>
       </section>
 
+      <div className="space-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
       {/* 3. Data Diri & Level Belajar */}
       <section
         aria-label={t('Data Diri dan Level Belajar', 'Profile and Study Level')}
-        className="w-full min-w-0 space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
+        className="w-full min-w-0 space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:col-span-7"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-base font-bold text-on-surface">
-              {t('Data Diri & Level Belajar', 'Profile & Study Level')}
+              {t('Data Diri & Level', 'Profile & Level')}
             </h3>
-            <p className="mt-1 text-[13px] leading-snug text-on-surface-variant">
+            <p className="mt-0.5 text-xs text-on-surface-variant">
               {t(
-                'Atur nama tampilan, maskot, bahasa aplikasi, dan batas level JLPT.',
-                'Customize your display name, mascot, app language, and JLPT level access.',
+                'Nama, maskot, bahasa, dan batas level JLPT.',
+                'Name, mascot, language, and JLPT level.',
               )}
             </p>
           </div>
@@ -347,7 +348,7 @@ export function ProfileScreen({
                     vibrateTap();
                     setLang(code);
                   }}
-                  className={`min-h-[34px] rounded-lg px-2.5 py-1 font-mono text-xs font-bold uppercase transition-colors ${
+                  className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
                     active
                       ? 'bg-primary text-on-primary'
                       : 'text-on-surface-variant hover:text-on-surface'
@@ -496,7 +497,10 @@ export function ProfileScreen({
       </section>
 
       {/* 4 & 5. Menu Ringkas: Tentang UtamaGo! + FAQ & Bantuan */}
-      <section aria-label={t('Informasi dan Bantuan', 'Information & Help')} className="w-full min-w-0 space-y-3">
+      <section
+        aria-label={t('Informasi dan Bantuan', 'Information & Help')}
+        className="w-full min-w-0 space-y-3 lg:col-span-5"
+      >
         <h3 className="font-display text-base font-bold text-on-surface">
           {t('Informasi & Bantuan', 'Information & Help')}
         </h3>
@@ -508,7 +512,7 @@ export function ProfileScreen({
               vibrateTap();
               openSubView('about');
             }}
-            className="group flex min-h-[64px] w-full min-w-0 items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface"
+            className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
           >
             <div className="flex min-w-0 items-center gap-3">
               <Info
@@ -519,11 +523,8 @@ export function ProfileScreen({
                 <p className="text-sm font-semibold text-on-surface">
                   {t('Tentang UtamaGo!', 'About UtamaGo!')}
                 </p>
-                <p className="mt-0.5 text-[13px] leading-snug text-on-surface-variant break-words">
-                  {t(
-                    'Profil aplikasi, misi belajar, dan pendiri',
-                    'App overview, study mission, and founder',
-                  )}
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  {t('Profil & misi belajar', 'Overview & mission')}
                 </p>
               </div>
             </div>
@@ -539,7 +540,7 @@ export function ProfileScreen({
               vibrateTap();
               openSubView('faq');
             }}
-            className="group flex min-h-[64px] w-full min-w-0 items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface"
+            className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
           >
             <div className="flex min-w-0 items-center gap-3">
               <HelpCircle
@@ -550,10 +551,9 @@ export function ProfileScreen({
                 <p className="text-sm font-semibold text-on-surface">
                   {t('FAQ & Bantuan', 'FAQ & Help')}
                 </p>
-                <p className="mt-0.5 text-[13px] leading-snug text-on-surface-variant break-words">
-                  {t('Pertanyaan umum seputar UtamaGo!', 'Common questions about UtamaGo!')} (
+                <p className="mt-0.5 text-xs text-on-surface-variant">
                   <span className="font-mono tabular-nums">{FAQS.length}</span>{' '}
-                  {t('topik', 'topics')})
+                  {t('pertanyaan umum', 'common questions')}
                 </p>
               </div>
             </div>
@@ -570,7 +570,7 @@ export function ProfileScreen({
                 vibrateTap();
                 onOpenFeedback();
               }}
-              className="group flex min-h-[64px] w-full min-w-0 items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface"
+              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <MessageSquarePlus
@@ -581,11 +581,8 @@ export function ProfileScreen({
                   <p className="text-sm font-semibold text-on-surface">
                     {t('Laporkan Bug & Saran', 'Report Bug & Feedback')}
                   </p>
-                  <p className="mt-0.5 text-[13px] leading-snug text-on-surface-variant break-words">
-                    {t(
-                      'Laporkan error, typo materi, atau kirim saran langsung via email',
-                      'Report bugs, content typos, or send feature suggestions directly via email',
-                    )}
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t('Kirim laporan atau masukan', 'Send bug reports or feedback')}
                   </p>
                 </div>
               </div>
@@ -597,10 +594,11 @@ export function ProfileScreen({
           )}
         </div>
 
-        <p className="pt-3 text-xs leading-relaxed text-on-surface-variant">
+        <p className="pt-1 text-xs text-on-surface-variant">
           *UtamaGo! bukan penyelenggara resmi JLPT. © 2026 UtamaGo!
         </p>
       </section>
+      </div>
     </div>
   );
 }

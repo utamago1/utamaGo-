@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AnkiCard } from './ankiParser';
+import type { KanjiEntry } from './kanjiData';
 import {
   buildWritingPracticeDeck,
   extractKanjiCharacters,
   extractKanjiPracticeItems,
   HIRAGANA_PRACTICE_ITEMS,
+  kanjiEntriesToWritingItems,
   KATAKANA_PRACTICE_ITEMS,
 } from './writingPractice';
 
@@ -130,4 +132,48 @@ test('buildWritingPracticeDeck prioritizes seedText kanji and falls back to mode
     cards: SAMPLE_CARDS,
   });
   assert.equal(hira.length, 46);
+});
+
+test('kanjiEntriesToWritingItems and buildWritingPracticeDeck(seedKanjiEntries) preserve Indonesian meaning and pure kana readings', () => {
+  const sampleKanjiEntries: KanjiEntry[] = [
+    {
+      id: 'kanji-n5-001',
+      kanji: '千',
+      level: 'N5',
+      onyomi: ['セン'],
+      kunyomi: ['ち'],
+      arti: 'seribu',
+      artiEn: 'thousand',
+      goresan: 3,
+      radikal: '十',
+      contoh: [
+        {
+          kata: '千',
+          baca: 'せん',
+          arti: 'seribu',
+          kosakataId: 'kosakata-n5-001',
+          kosakataLevel: 'N5',
+        },
+      ],
+    },
+  ];
+
+  const items = kanjiEntriesToWritingItems(sampleKanjiEntries);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].character, '千');
+  assert.equal(items[0].meaning, 'seribu');
+  assert.deepEqual(items[0].onyomi, ['セン']);
+  assert.deepEqual(items[0].kunyomi, ['ち']);
+  assert.equal(items[0].exampleWord, '千');
+  assert.equal(items[0].exampleReading, 'せん');
+
+  const deck = buildWritingPracticeDeck({
+    mode: 'kanji',
+    level: 'N5',
+    cards: SAMPLE_CARDS,
+    seedKanjiEntries: sampleKanjiEntries,
+  });
+  assert.equal(deck.length, 1);
+  assert.equal(deck[0].character, '千');
+  assert.equal(deck[0].meaning, 'seribu');
 });

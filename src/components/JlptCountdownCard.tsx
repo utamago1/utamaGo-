@@ -144,7 +144,7 @@ export function JlptCountdownCard({
                 vibrateTap();
                 onChangeSessionPreference(opt.id);
               }}
-              className={`m3-tactile min-h-[38px] whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold transition-colors ${
+              className={`m3-tactile min-h-[44px] whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold transition-colors ${
                 active
                   ? 'bg-surface-container-low text-on-surface shadow-xs'
                   : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'

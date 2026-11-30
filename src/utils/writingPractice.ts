@@ -1,6 +1,11 @@
 import { lookupKanjiReadings } from '../data/kanjiReadings';
 import type { JlptLevel } from '../data/utamagoContent';
 import type { AnkiCard } from './ankiParser';
+import {
+  getKanjiDisplayMeaning,
+  kanaToRomaji,
+  type KanjiEntry,
+} from './kanjiData';
 
 export type WritingPracticeMode =
   | 'kanji'
@@ -222,14 +227,56 @@ export function extractKanjiPracticeItems(
   return Array.from(seenKanji.values());
 }
 
+export function kanjiEntriesToWritingItems(
+  entries: readonly KanjiEntry[],
+): WritingPracticeItem[] {
+  const seen = new Set<string>();
+  const items: WritingPracticeItem[] = [];
+
+  for (const entry of entries) {
+    const ch = entry.kanji.trim();
+    if (!ch || seen.has(ch)) continue;
+    seen.add(ch);
+
+    const firstExample = entry.contoh?.[0];
+    const primaryReading =
+      entry.kunyomi[0] || entry.onyomi[0] || firstExample?.baca || ch;
+    const cleanReadingForRomaji = primaryReading.replace(/[.．\-−~〜]/g, '');
+
+    items.push({
+      id: `kanji-${ch}`,
+      character: ch,
+      kind: 'kanji',
+      reading: primaryReading,
+      romaji: cleanReadingForRomaji ? kanaToRomaji(cleanReadingForRomaji) : '',
+      meaning: getKanjiDisplayMeaning(entry),
+      onyomi: entry.onyomi,
+      kunyomi: entry.kunyomi,
+      jlptLevel: entry.level !== 'N0' ? entry.level : undefined,
+      exampleWord: firstExample?.kata,
+      exampleReading: firstExample?.baca,
+      exampleMeaning: firstExample?.arti || firstExample?.artiEn,
+    });
+  }
+
+  return items;
+}
+
 export function buildWritingPracticeDeck(params: {
   mode: WritingPracticeMode;
   level: JlptLevel | 'ALL';
   cards: readonly AnkiCard[];
   difficultCardIds?: ReadonlySet<string>;
   seedText?: string;
+  seedKanjiEntries?: readonly KanjiEntry[];
 }): WritingPracticeItem[] {
-  const { mode, level, cards, difficultCardIds, seedText } = params;
+  const { mode, level, cards, difficultCardIds, seedText, seedKanjiEntries } =
+    params;
+
+  if (seedKanjiEntries && seedKanjiEntries.length > 0) {
+    const items = kanjiEntriesToWritingItems(seedKanjiEntries);
+    if (items.length > 0) return items;
+  }
 
   if (seedText) {
     const seedKanjis = extractKanjiCharacters(seedText);

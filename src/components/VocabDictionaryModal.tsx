@@ -251,7 +251,7 @@ export function VocabDictionaryModal({
                       setLevelFilter(lv.id);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className={`min-h-[36px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
                       active
                         ? 'border-primary bg-primary text-on-primary'
                         : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
@@ -284,7 +284,7 @@ export function VocabDictionaryModal({
                       setStatusFilter(st.id);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className={`min-h-[36px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                       active
                         ? 'border-primary bg-primary-container text-on-primary-container'
                         : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'

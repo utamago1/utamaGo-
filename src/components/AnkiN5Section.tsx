@@ -281,6 +281,7 @@ export function AnkiN5Section({
   } | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [lightModeActive, setLightModeActive] = useState(false);
+  const [showDetailedStats, setShowDetailedStats] = useState(false);
 
   useEffect(() => {
     return subscribeStudyNotes(setStudyNotes);
@@ -1056,23 +1057,23 @@ export function AnkiN5Section({
     });
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      {/* Langkah 1 & 2: Pilih Kategori -> Pilih Level */}
-      <header className="w-full min-w-0 space-y-4">
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="w-full min-w-0 space-y-4 sm:space-y-5">
+      {/* Header Anki ringkas: judul + kategori Kosakata/Bunpou */}
+      <header className="w-full min-w-0 space-y-3">
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-[13px] font-bold tracking-wide text-primary">
-              Flashcard Kosakata &amp; Tata Bahasa
-            </p>
-            <h2 className="mt-1 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              Anki {deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+              Flashcard Anki
             </h2>
+            <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
+              Ulang rutin biar makin nempel di ingatan.
+            </p>
           </div>
 
           <div
             role="tablist"
             aria-label="Pilih Kategori Deck Anki"
-            className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-2 rounded-2xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
+            className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
           >
             <button
               type="button"
@@ -1083,13 +1084,13 @@ export function AnkiN5Section({
                 setDeckCategory('kosakata');
                 setKosakataLevelChosen(false);
               }}
-              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[120px] ${
+              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[116px] ${
                 deckCategory === 'kosakata'
                   ? 'bg-primary text-on-primary shadow-xs'
-                  : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              1. Kosakata
+              Kosakata
             </button>
 
             <button
@@ -1100,68 +1101,42 @@ export function AnkiN5Section({
                 vibrateTap();
                 setDeckCategory('bunpou');
               }}
-              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[120px] ${
+              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[116px] ${
                 deckCategory === 'bunpou'
                   ? 'bg-primary text-on-primary shadow-xs'
-                  : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              2. Bunpou
+              Bunpou
             </button>
           </div>
         </div>
 
-        {/* Pilihan Level JLPT cepat (tampil untuk Bunpou atau setelah level Kosakata dipilih) */}
+        {/* Slim 1-row Level Bar saat deck aktif (menghemat ruang layar mobile) */}
         {(deckCategory === 'bunpou' || kosakataLevelChosen) && (
-          <div className="min-w-0 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold text-[#4b4b53] dark:text-[#b4b4c0]">
-                Pilih Level {deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}:
-              </p>
-              {deckCategory === 'kosakata' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    setKosakataLevelChosen(false);
-                  }}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-primary hover:underline"
-                >
-                  <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Semua Level</span>
-                </button>
-              )}
-            </div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            {deckCategory === 'kosakata' && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  setKosakataLevelChosen(false);
+                }}
+                aria-label="Kembali ke semua level"
+                title="Semua level"
+                className="m3-tactile inline-flex h-[46px] w-[44px] shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface hover:border-outline"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <div
               role="tablist"
               aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
-              className="grid w-full grid-cols-[repeat(5,minmax(0,1fr))] gap-2"
+              className="grid min-w-0 flex-1 grid-cols-[repeat(5,minmax(0,1fr))] gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-1"
             >
               {JLPT_LEVELS_ASC.map((lvl) => {
                 const isSelected = activeJlptLevel === lvl;
-                const levelAvailable = true;
                 const levelUnlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
-                const cardCount =
-                  deckCategory === 'kosakata'
-                    ? lvl === 'N5'
-                      ? n5Cards.length
-                      : lvl === 'N4'
-                        ? n4Cards.length
-                        : lvl === 'N3'
-                          ? n3Cards.length
-                          : lvl === 'N2'
-                            ? n2Cards.length
-                            : n1Cards.length
-                    : lvl === 'N5'
-                      ? bunpouN5Cards.length
-                      : lvl === 'N4'
-                        ? bunpouN4Cards.length
-                        : lvl === 'N3'
-                          ? bunpouN3Cards.length
-                          : lvl === 'N2'
-                            ? bunpouCards.length
-                            : bunpouN1Cards.length;
-
                 return (
                   <button
                     key={lvl}
@@ -1179,29 +1154,18 @@ export function AnkiN5Section({
                         setBunpouLesson('all');
                       }
                     }}
-                    className={`m3-tactile flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-2 transition-colors ${
+                    className={`m3-tactile inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 font-mono text-xs font-bold transition-colors sm:text-[13px] ${
                       isSelected
-                        ? 'border-primary bg-primary text-on-primary shadow-xs'
-                        : levelAvailable && levelUnlocked
-                          ? 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
-                          : 'border-outline-variant bg-surface-container/50 text-[#4b4b53] hover:border-outline dark:text-[#b4b4c0]'
+                        ? 'bg-primary text-on-primary shadow-xs'
+                        : levelUnlocked
+                          ? 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                          : 'text-on-surface-variant/65 hover:bg-surface hover:text-on-surface-variant'
                     }`}
                   >
-                    <span className="flex items-center gap-1 font-mono text-xs font-extrabold sm:text-sm">
-                      {levelAvailable && !levelUnlocked && (
-                        <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{lvl}</span>
-                    </span>
-                    <span
-                      className={`truncate font-mono text-[11px] font-semibold tabular-nums ${
-                        isSelected
-                          ? 'text-on-primary/90'
-                          : 'text-[#4b4b53] dark:text-[#b4b4c0]'
-                      }`}
-                    >
-                      {cardCount !== null ? `${cardCount}` : 'Segera'}
-                    </span>
+                    {!levelUnlocked && (
+                      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{lvl}</span>
                   </button>
                 );
               })}
@@ -1213,16 +1177,11 @@ export function AnkiN5Section({
       {deckCategory === 'kosakata' && !kosakataLevelChosen ? (
         <section
           aria-label="Pilih Level JLPT Anki Kosakata"
-          className="w-full min-w-0 space-y-3"
+          className="w-full min-w-0 space-y-2.5"
         >
-          <div className="space-y-0.5">
-            <h3 className="text-base font-bold text-on-surface">
-              Pilih Level JLPT terlebih dahulu
-            </h3>
-            <p className="text-sm text-on-surface-variant">
-              Ketuk level kosakata yang ingin kamu latih hari ini.
-            </p>
-          </div>
+          <h3 className="text-sm font-bold text-on-surface">
+            Pilih Level Kosakata
+          </h3>
 
           <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
             {kosakataLevelSummaries.map((item) => (
@@ -1340,7 +1299,7 @@ export function AnkiN5Section({
                   : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
               }`}
             >
-              <span>Mulai Belajar</span>
+              <span>Mulai</span>
               {mode === 'study' && (
                 <span
                   aria-hidden="true"
@@ -1362,7 +1321,7 @@ export function AnkiN5Section({
                   : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
               }`}
             >
-              <span>Daftar &amp; Cari</span>
+              <span>Daftar Kartu</span>
               {mode === 'browse' && (
                 <span
                   aria-hidden="true"
@@ -1384,7 +1343,7 @@ export function AnkiN5Section({
                   : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
               }`}
             >
-              <span>Filter &amp; Opsi</span>
+              <span>Pengaturan</span>
               {mode === 'options' && (
                 <span
                   aria-hidden="true"
@@ -1401,27 +1360,31 @@ export function AnkiN5Section({
           {mode === 'study' && (
             <div className="mx-auto w-full max-w-2xl min-w-0 space-y-4">
               <section className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
+                {/* 1. Ringkasan Siap Belajar + Aksi Utama langsung di atas */}
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-bold text-primary">
-                      {activeDeckLabel} · Kuota Baru{' '}
+                    <p className="text-xs font-bold text-primary">
+                      {activeDeckLabel} · Baru hari ini{' '}
                       <span className="font-mono tabular-nums">
                         {deckStats.newStudiedTodayCount}/
                         {deckSettings.dailyNewLimit}
-                      </span>{' '}
-                      hari ini
+                      </span>
                     </p>
                     <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface sm:text-2xl">
                       {readyCountForScope === 0 && studyScope === 'due'
                         ? deckStats.waitingLearningCount > 0
-                          ? 'Menunggu Langkah Belajar'
+                          ? 'Menunggu Giliran Ulang'
                           : 'Target Hari Ini Selesai'
-                        : `${readyCountForScope} Kartu Siap Dipelajari`}
+                        : `${readyCountForScope} Kartu Siap Dilatih`}
                     </h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
+                    <p className="mt-1 text-xs text-on-surface-variant">
                       {studyScope === 'due'
-                        ? `Urutan prioritas: Ulang (${filteredQueueResult.dueRelearningCards.length}) · Belajar (${filteredQueueResult.dueLearningCards.length}) · Review (${filteredQueueResult.dueReviewCards.length}) · Baru (${filteredQueueResult.availableNewCards.length}).`
-                        : 'Mode Semua menampilkan seluruh kartu di deck ini tanpa mengubah jadwal jatuh tempo sampai kamu memberi nilai.'}
+                        ? modeMahir
+                          ? `Ulang ${filteredQueueResult.dueRelearningCards.length} · Belajar ${filteredQueueResult.dueLearningCards.length} · Review ${filteredQueueResult.dueReviewCards.length} · Baru ${filteredQueueResult.availableNewCards.length}`
+                          : 'Ulang kartu jatuh tempo dulu, lalu tambah kartu baru.'
+                        : studyScope === 'favorites'
+                          ? 'Latih kartu yang kamu simpan di Favorit.'
+                          : 'Latih seluruh kartu di deck ini tanpa batas harian.'}
                     </p>
                   </div>
 
@@ -1440,201 +1403,7 @@ export function AnkiN5Section({
                   )}
                 </div>
 
-                {/* Progress bar ringkas (Progres Hafalan tidak menghitung kartu Baru) */}
-                <div className="mt-4 space-y-2 border-t border-outline-variant pt-4">
-                  <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
-                    <span className="text-[#4b4b53] dark:text-[#b4b4c0]">
-                      Progres Hafalan
-                    </span>
-                    <span className="font-mono font-bold tabular-nums text-primary">
-                      {deckStats.learnedCount}/{deckStats.totalCards} kartu (
-                      {deckStats.progressPercent}%)
-                    </span>
-                  </div>
-                  <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high"
-                    role="progressbar"
-                    aria-valuenow={deckStats.progressPercent}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`Progres ${activeDeckLabel}`}
-                  >
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${deckStats.progressPercent}%` }}
-                    />
-                  </div>
-
-                  {/* Ringkasan status 5 state + Mastered + metrik deck independen */}
-                  <div className="grid w-full grid-cols-[repeat(3,minmax(0,1fr))] gap-2 pt-3 text-xs sm:grid-cols-[repeat(6,minmax(0,1fr))]">
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Baru
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
-                        {deckStats.newCount}
-                      </p>
-                    </div>
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Belajar
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
-                        {deckStats.learningCount}
-                      </p>
-                    </div>
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Review
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
-                        {deckStats.reviewCount}
-                      </p>
-                    </div>
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Ulang
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
-                        {deckStats.relearningCount}
-                      </p>
-                    </div>
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Mastered
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-primary">
-                        {deckStats.masteredCount}
-                      </p>
-                    </div>
-                    <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
-                      <p className="truncate text-[#4b4b53] dark:text-[#b4b4c0]">
-                        Selesai
-                      </p>
-                      <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
-                        {deckStats.completedTodayCount}
-                      </p>
-                    </div>
-                  </div>
-                  {(deckStats.totalReviewCount > 0 ||
-                    deckStats.suspendedCount > 0) && (
-                    <p className="pt-1 text-xs text-[#4b4b53] dark:text-[#b4b4c0]">
-                      Total review:{' '}
-                      <span className="font-mono font-semibold tabular-nums">
-                        {deckStats.totalReviewCount}
-                      </span>{' '}
-                      · Akurasi:{' '}
-                      <span className="font-mono font-semibold tabular-nums">
-                        {deckStats.accuracyPercent}%
-                      </span>
-                      {deckStats.suspendedCount > 0 ? (
-                        <>
-                          {' '}
-                          · Ditunda:{' '}
-                          <span className="font-mono font-semibold tabular-nums">
-                            {deckStats.suspendedCount}
-                          </span>
-                        </>
-                      ) : null}
-                    </p>
-                  )}
-                </div>
-
-                {/* Notifikasi kartu Learning/Relearning yang masih menunggu interval menit */}
-                {deckStats.waitingLearningCount > 0 && (
-                  <div className="mt-4 flex items-center gap-2 rounded-2xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                    <Clock
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="text-on-surface">
-                        {deckStats.waitingLearningCount} kartu
-                      </strong>{' '}
-                      menunggu langkah belajar berikutnya (muncul otomatis dalam
-                      ±{waitingMinutes ?? 1} mnt).
-                    </span>
-                  </div>
-                )}
-
-                {/* Notifikasi transparan untuk missed-day backlog (Part 11) */}
-                {(deckStats.overdueCount > 0 ||
-                  deckStats.reviewBacklogCount > 0) && (
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-warning-container/40 px-3.5 py-2.5 text-[13px] text-on-surface">
-                    <span>
-                      Ada{' '}
-                      <strong className="font-mono tabular-nums">
-                        {deckStats.overdueCount}
-                      </strong>{' '}
-                      kartu review tertunda
-                      {deckStats.reviewBacklogCount > 0
-                        ? ` (${deckStats.reviewBacklogCount} melebihi batas harian ${
-                            deckSettings.maxReviewsPerDay +
-                            deckDaily.extraReviewQuotaToday
-                          }/hari).`
-                        : '. Urutan dimulai dari yang paling lama jatuh tempo.'}
-                    </span>
-                    {deckStats.reviewBacklogCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          vibrateTap();
-                          onExtendTodayReviewQuota(deckId, 20);
-                        }}
-                        className="m3-tactile min-h-[44px] rounded-xl border border-outline bg-surface px-3 py-1.5 font-mono text-xs font-bold text-primary hover:bg-surface-container"
-                      >
-                        +20 Review Hari Ini
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* Safe Anki: Mode Pemula daily new-card cap notice */}
-                {beginnerNewCapActive && !lightModeActive && (
-                  <p className="mt-3 text-xs text-on-surface-variant">
-                    Mode Pemula membatasi kartu baru{' '}
-                    <strong className="font-mono text-on-surface tabular-nums">
-                      {beginnerTargetHarian}/hari
-                    </strong>{' '}
-                    sesuai target harianmu agar tidak kewalahan.
-                  </p>
-                )}
-
-                {/* Safe Anki: Mode Ringan offer when due reviews > 100 */}
-                {(rawDueReviewCount > 100 || lightModeActive) && (
-                  <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-primary/35 bg-primary-container/35 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-primary">
-                        {lightModeActive
-                          ? 'Mode Ringan Aktif (maks 20 review · 0 kartu baru)'
-                          : `Review menumpuk (${rawDueReviewCount} kartu jatuh tempo)`}
-                      </p>
-                      <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                        {lightModeActive
-                          ? 'Fokus cicil 20 review dulu tanpa menambah beban kartu baru hari ini.'
-                          : 'Aktifkan Mode ringan agar sesi hari ini dibatasi 20 review dulu tanpa kartu baru.'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        vibrateTap();
-                        setLightModeActive((prev) => !prev);
-                      }}
-                      className={`m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
-                        lightModeActive
-                          ? 'border border-outline bg-surface text-on-surface hover:bg-surface-container'
-                          : 'bg-primary text-on-primary hover:bg-primary-hover'
-                      }`}
-                    >
-                      {lightModeActive
-                        ? 'Matikan Mode Ringan'
-                        : 'Aktifkan Mode Ringan'}
-                    </button>
-                  </div>
-                )}
-
-                {/* Antrean picker + Mulai Belajar Pop-up CTA */}
+                {/* Antrean picker + Tombol Mulai Belajar Utama (Action-First) */}
                 <div className="mt-4 space-y-3">
                   <div
                     role="tablist"
@@ -1652,7 +1421,7 @@ export function AnkiN5Section({
                       className={`m3-tactile inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-2 py-2 text-xs font-bold sm:text-[13px] ${
                         studyScope === 'due'
                           ? 'bg-surface-container-low text-on-surface shadow-xs'
-                          : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                          : 'text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
                       <CalendarClock
@@ -1660,7 +1429,7 @@ export function AnkiN5Section({
                         aria-hidden="true"
                       />
                       <span className="truncate">
-                        Tempo ({deckStats.dueTodayCount})
+                        Hari Ini ({deckStats.dueTodayCount})
                       </span>
                     </button>
                     <button
@@ -1679,7 +1448,8 @@ export function AnkiN5Section({
                     >
                       <Bookmark
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          studyScope === 'favorites' || favoriteStudyCards.length > 0
+                          studyScope === 'favorites' ||
+                          favoriteStudyCards.length > 0
                             ? 'fill-warning text-warning'
                             : ''
                         }`}
@@ -1709,8 +1479,9 @@ export function AnkiN5Section({
                     </button>
                   </div>
 
-                  {studyScope === 'favorites' && favoriteStudyCards.length === 0 ? (
-                    <div className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container p-4">
+                  {studyScope === 'favorites' &&
+                  favoriteStudyCards.length === 0 ? (
+                    <div className="space-y-3 rounded-2xl border border-outline-variant bg-surface p-4">
                       <div className="flex items-start gap-2.5 text-sm">
                         <Bookmark
                           className="mt-0.5 h-4 w-4 shrink-0 text-warning"
@@ -1721,9 +1492,9 @@ export function AnkiN5Section({
                             Belum ada kartu Favorit di deck ini
                           </p>
                           <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
-                            Ketuk ikon Bookmark di pop-up kartu Anki, daftar
-                            Cari Kartu, Kamus, atau Materi Bunpou untuk
-                            mengumpulkan materi favoritmu di sini.
+                            Ketuk ikon Bookmark saat belajar kartu, di Kamus,
+                            atau di Materi untuk mengumpulkan kartu penting di
+                            sini.
                           </p>
                         </div>
                       </div>
@@ -1749,19 +1520,21 @@ export function AnkiN5Section({
                         <span>
                           {deckStats.waitingLearningCount > 0
                             ? `Sesi aktif selesai — ${deckStats.waitingLearningCount} kartu belajar akan siap dalam ±${waitingMinutes ?? 1} mnt.`
-                            : 'Semua kartu jatuh tempo & kuota harian deck ini selesai!'}
+                            : 'Target harian deck ini selesai!'}
                         </span>
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleOpenStudyPopup('all', { forceNew: true })}
+                        onClick={() =>
+                          handleOpenStudyPopup('all', { forceNew: true })
+                        }
                         className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
                       >
                         <Play
                           className="h-4 w-4 fill-current"
                           aria-hidden="true"
                         />
-                        <span>Latih Semua Kartu (Pop-up)</span>
+                        <span>Latih Semua Kartu</span>
                       </button>
                     </div>
                   ) : (
@@ -1770,7 +1543,7 @@ export function AnkiN5Section({
                         type="button"
                         onClick={() => handleOpenStudyPopup()}
                         disabled={readyCountForScope === 0}
-                        className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:opacity-50"
+                        className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-[15px] font-bold text-on-primary shadow-xs hover:bg-primary-hover disabled:opacity-50"
                       >
                         <Play
                           className="h-4 w-4 fill-current"
@@ -1778,14 +1551,14 @@ export function AnkiN5Section({
                         />
                         <span>
                           {studyScope === 'favorites'
-                            ? `Belajar Favorit (${favoriteStudyCards.length})`
+                            ? `Mulai Belajar Favorit (${favoriteStudyCards.length})`
                             : resumableSessionInfo
                               ? `Lanjutkan Sesi (${resumableSessionInfo.remainingCount} tersisa)`
-                              : `Mulai Pop-up Kartu (${readyCountForScope})`}
+                              : `Mulai Belajar (${readyCountForScope} Kartu)`}
                         </span>
                       </button>
                       {resumableSessionInfo && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4b4b53] dark:text-[#b4b4c0]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
                           <span>
                             Sesi sebelumnya tersimpan (
                             <span className="font-mono tabular-nums">
@@ -1797,7 +1570,9 @@ export function AnkiN5Section({
                           <button
                             type="button"
                             onClick={() =>
-                              handleOpenStudyPopup(studyScope, { forceNew: true })
+                              handleOpenStudyPopup(studyScope, {
+                                forceNew: true,
+                              })
                             }
                             className="min-h-[44px] font-bold text-primary hover:underline"
                           >
@@ -1807,26 +1582,261 @@ export function AnkiN5Section({
                       )}
                     </div>
                   )}
+                </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13px] text-[#4b4b53] dark:text-[#b4b4c0]">
-                    <span className="min-w-0">
-                      {activeFilterSummary
-                        ? `Filter aktif: ${activeFilterSummary}`
-                        : `Semua ${isBunpouDeck ? `Bab ${activeJlptLevel}` : 'kategori kata'}`}
+                {/* Notifikasi kontekstual (menunggu belajar / backlog / mode ringan) */}
+                {deckStats.waitingLearningCount > 0 && (
+                  <div className="mt-4 flex items-center gap-2 rounded-2xl border border-outline-variant bg-surface px-3.5 py-2.5 text-xs text-on-surface-variant">
+                    <Clock
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong className="text-on-surface">
+                        {deckStats.waitingLearningCount} kartu
+                      </strong>{' '}
+                      menunggu giliran ulang (muncul dalam ±
+                      {waitingMinutes ?? 1} mnt).
                     </span>
+                  </div>
+                )}
+
+                {(deckStats.overdueCount > 0 ||
+                  deckStats.reviewBacklogCount > 0) && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-warning-container/40 px-3.5 py-2.5 text-xs text-on-surface">
+                    <span>
+                      Ada{' '}
+                      <strong className="font-mono tabular-nums">
+                        {deckStats.overdueCount}
+                      </strong>{' '}
+                      kartu review tertunda
+                      {deckStats.reviewBacklogCount > 0
+                        ? ` (${deckStats.reviewBacklogCount} melebihi batas ${
+                            deckSettings.maxReviewsPerDay +
+                            deckDaily.extraReviewQuotaToday
+                          }/hari).`
+                        : ' — dimulai dari yang paling lama.'}
+                    </span>
+                    {deckStats.reviewBacklogCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          onExtendTodayReviewQuota(deckId, 20);
+                        }}
+                        className="m3-tactile min-h-[44px] rounded-xl border border-outline bg-surface px-3 py-1.5 font-mono text-xs font-bold text-primary hover:bg-surface-container"
+                      >
+                        +20 Review Hari Ini
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {(rawDueReviewCount > 100 || lightModeActive) && (
+                  <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-primary/35 bg-primary-container/35 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-primary">
+                        {lightModeActive
+                          ? 'Mode Ringan Aktif (maks 20 review · 0 kartu baru)'
+                          : `Review menumpuk (${rawDueReviewCount} kartu)`}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                        {lightModeActive
+                          ? 'Cicil 20 review dulu tanpa menambah kartu baru hari ini.'
+                          : 'Aktifkan Mode Ringan untuk mencicil 20 review dulu.'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setLightModeActive((prev) => !prev);
+                      }}
+                      className={`m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                        lightModeActive
+                          ? 'border border-outline bg-surface text-on-surface hover:bg-surface-container'
+                          : 'bg-primary text-on-primary hover:bg-primary-hover'
+                      }`}
+                    >
+                      {lightModeActive
+                        ? 'Matikan Mode Ringan'
+                        : 'Aktifkan Mode Ringan'}
+                    </button>
+                  </div>
+                )}
+
+                {/* 2. Progres Hafalan (Ringkas untuk pemula, detail opsional) */}
+                <div className="mt-5 space-y-3 border-t border-outline-variant pt-4">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                    <span className="text-on-surface-variant">
+                      Progres Hafalan
+                    </span>
+                    <span className="font-mono font-bold tabular-nums text-primary">
+                      {deckStats.learnedCount}/{deckStats.totalCards} kartu (
+                      {deckStats.progressPercent}%)
+                    </span>
+                  </div>
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full bg-surface-container-high"
+                    role="progressbar"
+                    aria-valuenow={deckStats.progressPercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`Progres ${activeDeckLabel}`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      style={{ width: `${deckStats.progressPercent}%` }}
+                    />
+                  </div>
+
+                  {modeMahir || showDetailedStats ? (
+                    <div className="grid w-full grid-cols-[repeat(3,minmax(0,1fr))] gap-2 pt-1 text-xs sm:grid-cols-[repeat(6,minmax(0,1fr))]">
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">Baru</p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.newCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Belajar
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.learningCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Review
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.reviewCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Ulang
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.relearningCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Dikuasai
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-primary">
+                          {deckStats.masteredCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Selesai
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.completedTodayCount}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid w-full grid-cols-3 gap-2 pt-1 text-xs">
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Selesai Hari Ini
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.completedTodayCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Sudah Dipelajari
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-on-surface">
+                          {deckStats.learnedCount}
+                        </p>
+                      </div>
+                      <div className="min-w-0 rounded-xl bg-surface-container p-2.5">
+                        <p className="truncate text-on-surface-variant">
+                          Dikuasai
+                        </p>
+                        <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-primary">
+                          {deckStats.masteredCount}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {beginnerNewCapActive && !lightModeActive && (
+                    <p className="text-xs text-on-surface-variant">
+                      Mode Pemula membatasi kartu baru{' '}
+                      <strong className="font-mono text-on-surface tabular-nums">
+                        {beginnerTargetHarian}/hari
+                      </strong>{' '}
+                      agar hafalan tetap ringan.
+                    </p>
+                  )}
+
+                  {(deckStats.totalReviewCount > 0 ||
+                    deckStats.suspendedCount > 0) &&
+                    (modeMahir || showDetailedStats) && (
+                      <p className="text-xs text-on-surface-variant">
+                        Total review:{' '}
+                        <span className="font-mono font-semibold tabular-nums">
+                          {deckStats.totalReviewCount}
+                        </span>{' '}
+                        · Akurasi:{' '}
+                        <span className="font-mono font-semibold tabular-nums">
+                          {deckStats.accuracyPercent}%
+                        </span>
+                        {deckStats.suspendedCount > 0 ? (
+                          <>
+                            {' '}
+                            · Ditunda:{' '}
+                            <span className="font-mono font-semibold tabular-nums">
+                              {deckStats.suspendedCount}
+                            </span>
+                          </>
+                        ) : null}
+                      </p>
+                    )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-on-surface-variant">
+                    <div className="flex items-center gap-3">
+                      {!modeMahir && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrateTap();
+                            setShowDetailedStats((prev) => !prev);
+                          }}
+                          className="min-h-[40px] font-semibold text-on-surface-variant hover:text-on-surface hover:underline"
+                        >
+                          {showDetailedStats
+                            ? 'Sembunyikan rincian'
+                            : 'Lihat rincian status'}
+                        </button>
+                      )}
+                      {activeFilterSummary && (
+                        <span className="truncate">
+                          Filter: {activeFilterSummary}
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         vibrateTap();
                         setMode('options');
                       }}
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:underline"
+                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:underline"
                     >
                       <SlidersHorizontal
                         className="h-3.5 w-3.5"
                         aria-hidden="true"
                       />
-                      <span>Ubah Filter</span>
+                      <span>Filter &amp; Pengaturan</span>
                     </button>
                   </div>
                 </div>
@@ -2316,8 +2326,8 @@ export function AnkiN5Section({
                     <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>
                       {deckSettings.newCardOrder === 'random'
-                        ? 'Kartu Baru: Acak (Fisher-Yates)'
-                        : 'Kartu Baru: Berurutan'}
+                        ? 'Urutan Baru: Acak'
+                        : 'Urutan Baru: Berurutan'}
                     </span>
                   </button>
 
@@ -2342,25 +2352,19 @@ export function AnkiN5Section({
                     className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
                   >
                     <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Buka Pop-up Kartu</span>
+                    <span>Mulai Belajar</span>
                   </button>
                 </div>
               </section>
 
-              {/* Pengaturan Independen Per Deck (Part 3 & Part 12) */}
-              <section className="space-y-5 border-b border-outline-variant pb-7">
+              {/* Pengaturan Independen Per Deck */}
+              <section className="space-y-4 border-b border-outline-variant pb-6">
                 <div>
-                  <p className="text-xs font-semibold text-primary">
-                    Pengaturan Independen Deck
-                  </p>
-                  <h3 className="mt-0.5 font-display text-lg font-extrabold text-on-surface">
-                    Kuota &amp; Penjadwalan {activeDeckLabel}
+                  <h3 className="font-display text-base font-extrabold text-on-surface sm:text-lg">
+                    Kuota &amp; Jadwal {activeDeckLabel}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                    Perubahan di sini hanya berlaku untuk{' '}
-                    <strong className="text-on-surface">{activeDeckLabel}</strong>{' '}
-                    dan tidak memengaruhi 9 deck lainnya. Kuota reset otomatis
-                    setiap pukul 00:00 waktu lokal.
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    Berlaku khusus untuk deck ini. Kuota harian reset pukul 00:00.
                   </p>
                 </div>
 
@@ -2866,14 +2870,14 @@ export function AnkiN5Section({
                     aria-hidden="true"
                     className="pointer-events-none absolute top-0 left-0 z-10 rounded-lg bg-primary-container px-2.5 py-1 text-xs font-extrabold text-on-primary-container shadow-xs"
                   >
-                    ← Lagi
+                    ← Ulangi
                   </motion.span>
                   <motion.span
                     style={{ opacity: rightHintOpacity }}
                     aria-hidden="true"
                     className="pointer-events-none absolute top-0 right-0 z-10 rounded-lg bg-success-container px-2.5 py-1 text-xs font-extrabold text-on-success-container shadow-xs"
                   >
-                    Bagus →
+                    Ingat →
                   </motion.span>
 
                   <div className="py-4 text-center">
@@ -2931,7 +2935,7 @@ export function AnkiN5Section({
                             : 'Ingat cara baca dan artinya, lalu ketuk "Lihat Jawaban" di bawah.'}
                         </p>
                         <p className="font-mono text-[11px] font-semibold text-on-surface-variant/85">
-                          ← Geser kiri (Lagi) · Geser kanan (Bagus) →
+                          ← Geser kiri (Ulangi) · Geser kanan (Ingat) →
                         </p>
                       </div>
                     )}
@@ -3112,7 +3116,7 @@ export function AnkiN5Section({
                       onClick={() => handleRateCard('again')}
                       className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
                     >
-                      <span className="text-xs font-bold">Lagi</span>
+                      <span className="text-xs font-bold">Ulangi</span>
                       <span className="font-mono text-[10px] tabular-nums opacity-85">
                         {intervalLabels.again}
                       </span>
@@ -3132,7 +3136,7 @@ export function AnkiN5Section({
                       onClick={() => handleRateCard('good')}
                       className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
                     >
-                      <span className="text-xs font-bold">Bagus</span>
+                      <span className="text-xs font-bold">Ingat</span>
                       <span className="font-mono text-[10px] tabular-nums opacity-85">
                         {intervalLabels.good}
                       </span>

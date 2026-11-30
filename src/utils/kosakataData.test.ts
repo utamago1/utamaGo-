@@ -5,6 +5,7 @@ import {
   classifyKosakataPos,
   extractUniqueKanjiFromWord,
   filterKosakataEntries,
+  findKosakataForKanji,
   makeKosakataLessonId,
   type KosakataEntry,
 } from './kosakataData';
@@ -108,5 +109,33 @@ test('filterKosakataEntries searches by kata, kana reading, romaji, arti, level,
       (w) => w.id,
     ),
     ['n5-0002'],
+  );
+});
+
+test('findKosakataForKanji matches words by kanji, prioritizes preferred level, deduplicates kata, and honors exclusions', () => {
+  const pool: KosakataEntry[] = [
+    makeWord(1, { id: 'n1-0001', kata: '学校教育', baca: 'がっこうきょういく', arti: 'Pendidikan sekolah', level: 'N1' }),
+    makeWord(2, { id: 'n5-0001', kata: '学校', baca: 'がっこう', arti: 'Sekolah', level: 'N5' }),
+    makeWord(3, { id: 'n4-0002', kata: '学校', baca: 'がっこう', arti: 'Sekolah', level: 'N4' }),
+    makeWord(4, { id: 'n5-0003', kata: '学生', baca: 'がくせい', arti: 'Pelajar', level: 'N5' }),
+    makeWord(5, { id: 'n3-0004', kata: '科学', baca: 'かがく', arti: 'Ilmu pengetahuan', level: 'N3' }),
+    makeWord(6, { id: 'n5-0005', kata: '食べる', baca: 'たべる', arti: 'Makan', level: 'N5' }),
+  ];
+
+  const all = findKosakataForKanji('学', pool, { preferredLevel: 'N5' });
+  assert.deepEqual(
+    all.map((w) => w.id),
+    ['n5-0001', 'n5-0003', 'n3-0004', 'n1-0001'],
+  );
+
+  const excludingShown = findKosakataForKanji('学', pool, {
+    preferredLevel: 'N5',
+    excludeIds: new Set(['n5-0001']),
+    excludeKata: new Set(['学生']),
+    limit: 2,
+  });
+  assert.deepEqual(
+    excludingShown.map((w) => w.id),
+    ['n4-0002', 'n3-0004'],
   );
 });

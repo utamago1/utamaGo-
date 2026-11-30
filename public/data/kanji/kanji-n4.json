@@ -15,7 +15,7 @@
       "はや.める",
       "さ-"
     ],
-    "arti": "",
+    "arti": "awal, cepat",
     "artiEn": "early, fast",
     "goresan": 6,
     "radikal": "日",
@@ -23,20 +23,23 @@
       {
         "kata": "早い",
         "baca": "はやい",
-        "arti": "",
-        "artiEn": "fast, quick, hasty"
-      },
-      {
-        "kata": "早朝",
-        "baca": "そうちょう",
-        "arti": "",
-        "artiEn": "early morning"
+        "arti": "Cepat, awal",
+        "kosakataId": "n5-0291",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "早速",
         "baca": "さっそく",
-        "arti": "",
-        "artiEn": "at once, immediately, without delay"
+        "arti": "Segera, langsung tanpa menunda",
+        "kosakataId": "n2-0899",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "早口",
+        "baca": "はやくち",
+        "arti": "Berbicara cepat",
+        "kosakataId": "n2-1660",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -50,7 +53,7 @@
     "kunyomi": [
       "はやし"
     ],
-    "arti": "",
+    "arti": "hutan kecil, belukar",
     "artiEn": "grove, forest",
     "goresan": 8,
     "radikal": "木",
@@ -58,20 +61,23 @@
       {
         "kata": "林",
         "baca": "はやし",
-        "arti": "",
-        "artiEn": "woods, forest, copse"
+        "arti": "Hutan kecil",
+        "kosakataId": "n4-0150",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "森林",
         "baca": "しんりん",
-        "arti": "",
-        "artiEn": "forest, woods"
+        "arti": "Hutan belantara",
+        "kosakataId": "n2-0158",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "雑木林",
-        "baca": "ぞうきばやし",
-        "arti": "",
-        "artiEn": "grove of mixed trees, copse"
+        "kata": "山林",
+        "baca": "さんりん",
+        "arti": "Hutan pegunungan",
+        "kosakataId": "n2-1457",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -85,7 +91,7 @@
     "kunyomi": [
       "た"
     ],
-    "arti": "",
+    "arti": "sawah, ladang padi",
     "artiEn": "rice field, rice paddy",
     "goresan": 5,
     "radikal": "田",
@@ -93,20 +99,23 @@
       {
         "kata": "田舎",
         "baca": "いなか",
-        "arti": "",
-        "artiEn": "rural area, countryside, the sticks"
+        "arti": "Pedesaan, kampung halaman",
+        "kosakataId": "n4-0088",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "田",
         "baca": "た",
-        "arti": "",
-        "artiEn": "rice field"
+        "arti": "Sawah",
+        "kosakataId": "n3-1139",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "水田",
         "baca": "すいでん",
-        "arti": "",
-        "artiEn": "(water-filled) paddy field"
+        "arti": "Sawah berair",
+        "kosakataId": "n1-1651",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -121,7 +130,7 @@
       "いぬ",
       "いぬ-"
     ],
-    "arti": "",
+    "arti": "anjing",
     "artiEn": "dog",
     "goresan": 4,
     "radikal": "犬",
@@ -129,13 +138,14 @@
       {
         "kata": "犬",
         "baca": "いぬ",
-        "arti": "",
-        "artiEn": "dog (Canis (lupus) familiaris), snoop (i.e. a detective, a spy"
+        "arti": "Anjing",
+        "kosakataId": "n5-0261",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "愛犬",
         "baca": "あいけん",
-        "arti": "",
+        "arti": "anjing peliharaan kesayangan",
         "artiEn": "pet dog, beloved dog"
       }
     ]
@@ -153,7 +163,7 @@
       "おと",
       "ね"
     ],
-    "arti": "",
+    "arti": "suara, bunyi",
     "artiEn": "sound, noise",
     "goresan": 9,
     "radikal": "音",
@@ -161,20 +171,23 @@
       {
         "kata": "音",
         "baca": "おと",
-        "arti": "",
-        "artiEn": "sound, noise, report"
+        "arti": "Bunyi",
+        "kosakataId": "n4-0074",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "発音",
         "baca": "はつおん",
-        "arti": "",
-        "artiEn": "pronunciation"
+        "arti": "Pelafalan",
+        "kosakataId": "n4-0125",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "音楽",
         "baca": "おんがく",
-        "arti": "",
-        "artiEn": "music, musical movement"
+        "arti": "Musik",
+        "kosakataId": "n5-0110",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -190,28 +203,31 @@
     "kunyomi": [
       "ちから"
     ],
-    "arti": "",
+    "arti": "kekuatan, tenaga, daya",
     "artiEn": "power, strong, strain, bear up, exert",
     "goresan": 2,
     "radikal": "力",
     "contoh": [
       {
+        "kata": "力",
+        "baca": "ちから",
+        "arti": "Tenaga, kekuatan",
+        "kosakataId": "n4-0161",
+        "kosakataLevel": "N4"
+      },
+      {
         "kata": "努力",
         "baca": "どりょく",
-        "arti": "",
-        "artiEn": "effort, exertion, endeavour"
+        "arti": "Usaha, upaya keras",
+        "kosakataId": "n3-0705",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "力強い",
         "baca": "ちからづよい",
-        "arti": "",
-        "artiEn": "powerful, strong, forceful"
-      },
-      {
-        "kata": "力学",
-        "baca": "りきがく",
-        "arti": "",
-        "artiEn": "mechanics, dynamics"
+        "arti": "Penuh tenaga, mantap meyakinkan",
+        "kosakataId": "n2-0662",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -225,7 +241,7 @@
     "kunyomi": [
       "ゆう"
     ],
-    "arti": "",
+    "arti": "petang, sore, senja",
     "artiEn": "evening",
     "goresan": 3,
     "radikal": "夕",
@@ -233,20 +249,23 @@
       {
         "kata": "夕方",
         "baca": "ゆうがた",
-        "arti": "",
-        "artiEn": "evening, dusk"
+        "arti": "Senja, sore hari",
+        "kosakataId": "n5-0404",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "夕飯",
         "baca": "ゆうはん",
-        "arti": "",
-        "artiEn": "evening meal"
+        "arti": "Makan malam",
+        "kosakataId": "n5-0531",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "夕刊",
         "baca": "ゆうかん",
-        "arti": "",
-        "artiEn": "evening paper"
+        "arti": "Koran edisi sore",
+        "kosakataId": "n2-0964",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -262,7 +281,7 @@
       "ふみ",
       "あや"
     ],
-    "arti": "",
+    "arti": "kalimat, sastra, tulisan, gaya",
     "artiEn": "sentence, literature, style, art, decoration, figures, plan",
     "goresan": 4,
     "radikal": "文",
@@ -270,20 +289,23 @@
       {
         "kata": "文化",
         "baca": "ぶんか",
-        "arti": "",
-        "artiEn": "culture, civilization, civilisation"
+        "arti": "Budaya",
+        "kosakataId": "n4-0051",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "文章",
         "baca": "ぶんしょう",
-        "arti": "",
-        "artiEn": "writing, composition, essay"
+        "arti": "Karangan, tulisan",
+        "kosakataId": "n5-0420",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "文字",
-        "baca": "もじ",
-        "arti": "",
-        "artiEn": "letter (of alphabet), character, literal"
+        "kata": "文学",
+        "baca": "ぶんがく",
+        "arti": "Sastra",
+        "kosakataId": "n4-0119",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -299,28 +321,31 @@
       "あざな",
       "-な"
     ],
-    "arti": "",
+    "arti": "huruf, karakter, aksara",
     "artiEn": "character, letter, word, section of village",
     "goresan": 6,
     "radikal": "子",
     "contoh": [
       {
         "kata": "字",
-        "baca": "あざ",
-        "arti": "",
-        "artiEn": "section of village"
+        "baca": "じ",
+        "arti": "Huruf, tulisan",
+        "kosakataId": "n4-0458",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "漢字",
         "baca": "かんじ",
-        "arti": "",
-        "artiEn": "Chinese characters, kanji"
+        "arti": "Kanji",
+        "kosakataId": "n5-0209",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "文字",
         "baca": "もじ",
-        "arti": "",
-        "artiEn": "letter (of alphabet), character, literal"
+        "arti": "Huruf, karakter tulisan",
+        "kosakataId": "n3-0177",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -334,7 +359,7 @@
     "kunyomi": [
       "むら"
     ],
-    "arti": "",
+    "arti": "desa, kampung",
     "artiEn": "town, village",
     "goresan": 7,
     "radikal": "木",
@@ -342,20 +367,23 @@
       {
         "kata": "村",
         "baca": "むら",
-        "arti": "",
-        "artiEn": "village"
+        "arti": "Desa",
+        "kosakataId": "n5-0145",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "農村",
         "baca": "のうそん",
-        "arti": "",
-        "artiEn": "agricultural community, farm village, rural"
+        "arti": "Desa pertanian, pedesaan",
+        "kosakataId": "n2-1455",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "市町村",
-        "baca": "しちょうそん",
-        "arti": "",
-        "artiEn": "cities, towns and villages, municipalities"
+        "kata": "漁村",
+        "baca": "ぎょそん",
+        "arti": "Desa nelayan",
+        "kosakataId": "n1-1631",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -369,7 +397,7 @@
     "kunyomi": [
       "まち"
     ],
-    "arti": "",
+    "arti": "kota kecil, kawasan, jalan",
     "artiEn": "village, town, block, street",
     "goresan": 7,
     "radikal": "田",
@@ -377,20 +405,22 @@
       {
         "kata": "町",
         "baca": "まち",
-        "arti": "",
-        "artiEn": "town, block, neighbourhood"
+        "arti": "Kota kecil",
+        "kosakataId": "n5-0267",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "下町",
+        "baca": "したまち",
+        "arti": "Kawasan kota lama/rakyat (shitamachi)",
+        "kosakataId": "n2-0377",
+        "kosakataLevel": "N2"
       },
       {
         "kata": "市町村",
         "baca": "しちょうそん",
-        "arti": "",
+        "arti": "kota, pekan, dan desa; pemerintah daerah",
         "artiEn": "cities, towns and villages, municipalities"
-      },
-      {
-        "kata": "室町",
-        "baca": "むろまち",
-        "arti": "",
-        "artiEn": "Muromachi (era 1392-1573, or 1333-1573, or 1336-1573)"
       }
     ]
   },
@@ -404,7 +434,7 @@
     "kunyomi": [
       "もり"
     ],
-    "arti": "",
+    "arti": "hutan lebat, rimba",
     "artiEn": "forest, woods",
     "goresan": 12,
     "radikal": "木",
@@ -412,14 +442,16 @@
       {
         "kata": "森",
         "baca": "もり",
-        "arti": "",
-        "artiEn": "forest, shrine grove"
+        "arti": "Hutan",
+        "kosakataId": "n4-0084",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "森林",
         "baca": "しんりん",
-        "arti": "",
-        "artiEn": "forest, woods"
+        "arti": "Hutan belantara",
+        "kosakataId": "n2-0158",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -437,7 +469,7 @@
       "まさ",
       "まさ.に"
     ],
-    "arti": "",
+    "arti": "benar, tepat, adil",
     "artiEn": "correct, justice, righteous, 10**40",
     "goresan": 5,
     "radikal": "止",
@@ -445,20 +477,23 @@
       {
         "kata": "正しい",
         "baca": "ただしい",
-        "arti": "",
-        "artiEn": "right, correct, proper"
-      },
-      {
-        "kata": "正式",
-        "baca": "せいしき",
-        "arti": "",
-        "artiEn": "due form, official, formality"
+        "arti": "Benar",
+        "kosakataId": "n4-0213",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "正午",
         "baca": "しょうご",
-        "arti": "",
-        "artiEn": "noon, mid-day"
+        "arti": "Tengah hari, pukul 12 siang",
+        "kosakataId": "n3-0411",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "正式",
+        "baca": "せいしき",
+        "arti": "Resmi, formal",
+        "kosakataId": "n3-0975",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -477,7 +512,7 @@
       "あか.らむ",
       "あか.らめる"
     ],
-    "arti": "",
+    "arti": "merah",
     "artiEn": "red",
     "goresan": 7,
     "radikal": "赤",
@@ -485,20 +520,23 @@
       {
         "kata": "赤ん坊",
         "baca": "あかんぼう",
-        "arti": "",
-        "artiEn": "baby, infant"
+        "arti": "Bayi",
+        "kosakataId": "n4-0222",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "赤い",
         "baca": "あかい",
-        "arti": "",
-        "artiEn": "red, Red (i.e. communist)"
+        "arti": "Merah",
+        "kosakataId": "n5-0350",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "赤道",
-        "baca": "せきどう",
-        "arti": "",
-        "artiEn": "equator"
+        "kata": "赤ちゃん",
+        "baca": "あかちゃん",
+        "arti": "Bayi",
+        "kosakataId": "n4-0081",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -515,7 +553,7 @@
       "あお-",
       "あお.い"
     ],
-    "arti": "",
+    "arti": "biru, hijau muda",
     "artiEn": "blue, green",
     "goresan": 8,
     "radikal": "青",
@@ -523,20 +561,23 @@
       {
         "kata": "青",
         "baca": "あお",
-        "arti": "",
-        "artiEn": "blue, green, green light"
+        "arti": "Biru",
+        "kosakataId": "n5-0199",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "青年",
         "baca": "せいねん",
-        "arti": "",
-        "artiEn": "youth, young man"
+        "arti": "Pemuda",
+        "kosakataId": "n3-0167",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "緑青",
-        "baca": "ろくしょう",
-        "arti": "",
-        "artiEn": "verdigris, green rust, copper rust"
+        "kata": "青い",
+        "baca": "あおい",
+        "arti": "Biru",
+        "kosakataId": "n5-0502",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -552,7 +593,7 @@
       "ふと.い",
       "ふと.る"
     ],
-    "arti": "",
+    "arti": "tebal, gemuk, besar",
     "artiEn": "plump, fat, thick, big around",
     "goresan": 4,
     "radikal": "大",
@@ -560,20 +601,23 @@
       {
         "kata": "太い",
         "baca": "ふとい",
-        "arti": "",
-        "artiEn": "fat, thick, deep (of a voice)"
+        "arti": "Tebal, gemuk",
+        "kosakataId": "n5-0433",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "太る",
+        "baca": "ふとる",
+        "arti": "Menjadi gemuk",
+        "kosakataId": "n4-0433",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "太陽",
         "baca": "たいよう",
-        "arti": "",
-        "artiEn": "sun, solar"
-      },
-      {
-        "kata": "丸太",
-        "baca": "まるた",
-        "arti": "",
-        "artiEn": "log"
+        "arti": "Matahari",
+        "kosakataId": "n3-0329",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -591,28 +635,31 @@
       "ひろ.がる",
       "ひろ.げる"
     ],
-    "arti": "",
+    "arti": "luas, lebar",
     "artiEn": "wide, broad, spacious",
     "goresan": 5,
     "radikal": "广",
     "contoh": [
       {
-        "kata": "広い",
-        "baca": "ひろい",
-        "arti": "",
-        "artiEn": "spacious, vast, wide"
-      },
-      {
         "kata": "背広",
         "baca": "せびろ",
-        "arti": "",
-        "artiEn": "business suit"
+        "arti": "Jas",
+        "kosakataId": "n5-0212",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "広い",
+        "baca": "ひろい",
+        "arti": "Luas",
+        "kosakataId": "n5-0356",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "広告",
         "baca": "こうこく",
-        "arti": "",
-        "artiEn": "advertisement"
+        "arti": "Iklan",
+        "kosakataId": "n3-0133",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -627,7 +674,7 @@
       "ひか.る",
       "ひかり"
     ],
-    "arti": "",
+    "arti": "cahaya, sinar",
     "artiEn": "ray, light",
     "goresan": 6,
     "radikal": "儿",
@@ -635,20 +682,23 @@
       {
         "kata": "光",
         "baca": "ひかり",
-        "arti": "",
-        "artiEn": "light, illumination, ray"
+        "arti": "Cahaya",
+        "kosakataId": "n4-0108",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "光る",
         "baca": "ひかる",
-        "arti": "",
-        "artiEn": "to shine, to glitter, to be bright"
+        "arti": "Bersinar",
+        "kosakataId": "n4-0457",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "観光",
         "baca": "かんこう",
-        "arti": "",
-        "artiEn": "sightseeing"
+        "arti": "Pariwisata, jalan-jalan",
+        "kosakataId": "n3-0200",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -663,28 +713,31 @@
       "はか.る",
       "はか.らう"
     ],
-    "arti": "",
+    "arti": "rencana, mengukur, menghitung",
     "artiEn": "plot, plan, scheme, measure",
     "goresan": 9,
     "radikal": "言",
     "contoh": [
       {
-        "kata": "計画",
-        "baca": "けいかく",
-        "arti": "",
-        "artiEn": "plan, project, schedule"
-      },
-      {
         "kata": "時計",
         "baca": "とけい",
-        "arti": "",
-        "artiEn": "watch, clock, timepiece"
+        "arti": "Jam",
+        "kosakataId": "n5-0113",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "計算",
         "baca": "けいさん",
-        "arti": "",
-        "artiEn": "calculation, reckoning, count"
+        "arti": "Perhitungan, kalkulasi",
+        "kosakataId": "n3-0114",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "計画",
+        "baca": "けいかく",
+        "arti": "Rencana",
+        "kosakataId": "n3-0315",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -701,7 +754,7 @@
       "よわ.まる",
       "よわ.める"
     ],
-    "arti": "",
+    "arti": "lemah, rapuh",
     "artiEn": "weak, frail",
     "goresan": 10,
     "radikal": "弓",
@@ -709,20 +762,23 @@
       {
         "kata": "弱い",
         "baca": "よわい",
-        "arti": "",
-        "artiEn": "weak, frail, delicate"
+        "arti": "Lemah",
+        "kosakataId": "n5-0385",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "弱点",
         "baca": "じゃくてん",
-        "arti": "",
-        "artiEn": "weak point, weakness, shortcoming"
+        "arti": "Kelemahan, titik lemah",
+        "kosakataId": "n2-0509",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "心神耗弱",
-        "baca": "しんしんこうじゃく",
-        "arti": "",
-        "artiEn": "diminished capacity, diminished responsibility, legally unaccountable (e.g. due to mental illness"
+        "kata": "弱",
+        "baca": "じゃく",
+        "arti": "Sedikit kurang dari (angka batas)",
+        "kosakataId": "n1-1377",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -741,7 +797,7 @@
       "し.いる",
       "こわ.い"
     ],
-    "arti": "",
+    "arti": "kuat, keras",
     "artiEn": "strong",
     "goresan": 11,
     "radikal": "弓",
@@ -749,20 +805,23 @@
       {
         "kata": "勉強",
         "baca": "べんきょう",
-        "arti": "",
-        "artiEn": "study, diligence, discount"
+        "arti": "Belajar",
+        "kosakataId": "n5-0256",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "強い",
         "baca": "つよい",
-        "arti": "",
-        "artiEn": "strong, powerful, mighty"
+        "arti": "Kuat",
+        "kosakataId": "n5-0299",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "力強い",
         "baca": "ちからづよい",
-        "arti": "",
-        "artiEn": "powerful, strong, forceful"
+        "arti": "Penuh tenaga, mantap meyakinkan",
+        "kosakataId": "n2-0662",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -776,7 +835,7 @@
     "kunyomi": [
       "おな.じ"
     ],
-    "arti": "",
+    "arti": "sama, setara, setuju",
     "artiEn": "same, agree, equal",
     "goresan": 6,
     "radikal": "口",
@@ -784,20 +843,23 @@
       {
         "kata": "同じ",
         "baca": "おなじ",
-        "arti": "",
-        "artiEn": "same, identical, equal"
-      },
-      {
-        "kata": "同一",
-        "baca": "どういつ",
-        "arti": "",
-        "artiEn": "identical, same, one and the same"
+        "arti": "Sama",
+        "kosakataId": "n5-0466",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "同時",
         "baca": "どうじ",
-        "arti": "",
-        "artiEn": "simultaneous, concurrent, same time"
+        "arti": "Pada waktu bersamaan, serentak",
+        "kosakataId": "n3-1525",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "同一",
+        "baca": "どういつ",
+        "arti": "Sama persis, identik",
+        "kosakataId": "n3-1630",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -814,7 +876,7 @@
       "した.しい",
       "した.しむ"
     ],
-    "arti": "",
+    "arti": "orang tua, akrab, kerabat",
     "artiEn": "parent, intimacy, relative, familiarity, dealer (cards)",
     "goresan": 16,
     "radikal": "見",
@@ -822,20 +884,23 @@
       {
         "kata": "両親",
         "baca": "りょうしん",
-        "arti": "",
-        "artiEn": "parents, both parents"
+        "arti": "Orang tua",
+        "kosakataId": "n5-0287",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "母親",
-        "baca": "ははおや",
-        "arti": "",
-        "artiEn": "mother"
+        "kata": "親",
+        "baca": "おや",
+        "arti": "Orang tua",
+        "kosakataId": "n4-0488",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "親しい",
-        "baca": "したしい",
-        "arti": "",
-        "artiEn": "intimate, close (e.g. friend)"
+        "kata": "親切",
+        "baca": "しんせつ",
+        "arti": "Baik hati, ramah",
+        "kosakataId": "n4-0182",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -850,7 +915,7 @@
       "あね",
       "はは"
     ],
-    "arti": "",
+    "arti": "kakak perempuan",
     "artiEn": "elder sister",
     "goresan": 8,
     "radikal": "女",
@@ -858,20 +923,23 @@
       {
         "kata": "姉",
         "baca": "あね",
-        "arti": "",
-        "artiEn": "older sister, elder sister"
+        "arti": "Kakak perempuan (milik sendiri)",
+        "kosakataId": "n5-0236",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "姉妹",
         "baca": "しまい",
-        "arti": "",
-        "artiEn": "sisters"
+        "arti": "Saudari perempuan",
+        "kosakataId": "n3-1152",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "姉さん",
-        "baca": "ねえさん",
-        "arti": "",
-        "artiEn": "elder sister, (vocative) young lady, miss (referring to a waitress"
+        "kata": "お姉さん",
+        "baca": "おねえさん",
+        "arti": "Kakak perempuan (orang lain/panggilan)",
+        "kosakataId": "n5-0519",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -886,7 +954,7 @@
     "kunyomi": [
       "あに"
     ],
-    "arti": "",
+    "arti": "kakak laki-laki",
     "artiEn": "elder brother, big brother",
     "goresan": 5,
     "radikal": "儿",
@@ -894,20 +962,23 @@
       {
         "kata": "兄",
         "baca": "あに",
-        "arti": "",
-        "artiEn": "elder brother, older brother"
+        "arti": "Kakak laki-laki (milik sendiri)",
+        "kosakataId": "n5-0310",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "兄弟",
         "baca": "きょうだい",
-        "arti": "",
-        "artiEn": "siblings, brothers and sisters, brothers"
+        "arti": "Saudara kandung",
+        "kosakataId": "n5-0381",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "兄さん",
-        "baca": "にいさん",
-        "arti": "",
-        "artiEn": "older brother, elder brother, brother (as older-brother figure in friendly and or work relationship)"
+        "kata": "お兄さん",
+        "baca": "おにいさん",
+        "arti": "Kakak laki-laki (orang lain/panggilan)",
+        "kosakataId": "n5-0518",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -923,27 +994,29 @@
     "kunyomi": [
       "おとうと"
     ],
-    "arti": "",
+    "arti": "adik laki-laki",
     "artiEn": "younger brother, faitherful service to elders",
     "goresan": 7,
     "radikal": "弓",
     "contoh": [
       {
-        "kata": "兄弟",
-        "baca": "きょうだい",
-        "arti": "",
-        "artiEn": "siblings, brothers and sisters, brothers"
-      },
-      {
         "kata": "弟",
         "baca": "おとうと",
-        "arti": "",
-        "artiEn": "younger brother, little brother, kid brother"
+        "arti": "Adik laki-laki (milik sendiri)",
+        "kosakataId": "n5-0328",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "兄弟",
+        "baca": "きょうだい",
+        "arti": "Saudara kandung",
+        "kosakataId": "n5-0381",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "弟子",
         "baca": "でし",
-        "arti": "",
+        "arti": "murid; pengikut; anak didik",
         "artiEn": "pupil, disciple, adherent"
       }
     ]
@@ -958,7 +1031,7 @@
     "kunyomi": [
       "いもうと"
     ],
-    "arti": "",
+    "arti": "adik perempuan",
     "artiEn": "younger sister",
     "goresan": 8,
     "radikal": "女",
@@ -966,14 +1039,16 @@
       {
         "kata": "妹",
         "baca": "いもうと",
-        "arti": "",
-        "artiEn": "younger sister"
+        "arti": "Adik perempuan (milik sendiri)",
+        "kosakataId": "n5-0316",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "姉妹",
         "baca": "しまい",
-        "arti": "",
-        "artiEn": "sisters"
+        "arti": "Saudari perempuan",
+        "kosakataId": "n3-1152",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -990,7 +1065,7 @@
       "おの.ずから",
       "おの.ずと"
     ],
-    "arti": "",
+    "arti": "diri sendiri, sendiri",
     "artiEn": "oneself",
     "goresan": 6,
     "radikal": "自",
@@ -998,20 +1073,23 @@
       {
         "kata": "自分",
         "baca": "じぶん",
-        "arti": "",
-        "artiEn": "myself, yourself, oneself"
+        "arti": "Diri sendiri",
+        "kosakataId": "n5-0241",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "自由",
+        "baca": "じゆう",
+        "arti": "Kebebasan",
+        "kosakataId": "n4-0082",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "自然",
         "baca": "しぜん",
-        "arti": "",
-        "artiEn": "nature, natural, spontaneous"
-      },
-      {
-        "kata": "自ら",
-        "baca": "みずから",
-        "arti": "",
-        "artiEn": "oneself, for one's self, personally"
+        "arti": "Alam, alami",
+        "kosakataId": "n3-0418",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1027,7 +1105,7 @@
       "からだ",
       "かたち"
     ],
-    "arti": "",
+    "arti": "tubuh, badan, wujud",
     "artiEn": "body, substance, object, reality, counter for images",
     "goresan": 7,
     "radikal": "骨",
@@ -1035,20 +1113,23 @@
       {
         "kata": "体",
         "baca": "からだ",
-        "arti": "",
-        "artiEn": "body, torso, trunk"
+        "arti": "Tubuh",
+        "kosakataId": "n5-0305",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "一体",
         "baca": "いったい",
-        "arti": "",
-        "artiEn": "...the heck (e.g. \"what the heck?\"), ...in the world (e.g. \"why in the world?\"), ...on earth (e.g. \"who on earth?\")"
+        "arti": "Sebenarnya, apa gerangan",
+        "kosakataId": "n3-0452",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "体裁",
         "baca": "ていさい",
-        "arti": "",
-        "artiEn": "(outward) appearance, (proper) format (e.g. of an essay), form"
+        "arti": "Penampilan luar, tata letak wajah",
+        "kosakataId": "n1-1666",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -1067,7 +1148,7 @@
       "-がしら",
       "かぶり"
     ],
-    "arti": "",
+    "arti": "kepala",
     "artiEn": "head, counter for large animals",
     "goresan": 16,
     "radikal": "頁",
@@ -1075,20 +1156,23 @@
       {
         "kata": "頭",
         "baca": "あたま",
-        "arti": "",
-        "artiEn": "head, hair (on one's head), mind"
-      },
-      {
-        "kata": "先頭",
-        "baca": "せんとう",
-        "arti": "",
-        "artiEn": "head, lead, vanguard"
+        "arti": "Kepala",
+        "kosakataId": "n5-0219",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "頭痛",
         "baca": "ずつう",
-        "arti": "",
-        "artiEn": "headache"
+        "arti": "Sakit kepala",
+        "kosakataId": "n3-0425",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "先頭",
+        "baca": "せんとう",
+        "arti": "Barisan paling depan, terdepan",
+        "kosakataId": "n2-1662",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -1102,7 +1186,7 @@
     "kunyomi": [
       "かお"
     ],
-    "arti": "",
+    "arti": "wajah, muka, ekspresi",
     "artiEn": "face, expression",
     "goresan": 18,
     "radikal": "頁",
@@ -1110,20 +1194,22 @@
       {
         "kata": "笑顔",
         "baca": "えがお",
-        "arti": "",
-        "artiEn": "smiling face, smile"
+        "arti": "Wajah tersenyum, senyuman",
+        "kosakataId": "n3-0890",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "顔付き",
+        "baca": "かおつき",
+        "arti": "Raut ekspresi wajah",
+        "kosakataId": "n1-1457",
+        "kosakataLevel": "N1"
       },
       {
         "kata": "顔",
         "baca": "かお",
-        "arti": "",
+        "arti": "wajah; muka; raut wajah",
         "artiEn": "face, visage, look"
-      },
-      {
-        "kata": "顔面",
-        "baca": "がんめん",
-        "arti": "",
-        "artiEn": "face (of person)"
       }
     ]
   },
@@ -1137,7 +1223,7 @@
     "kunyomi": [
       "くび"
     ],
-    "arti": "",
+    "arti": "leher, kepala, pemimpin",
     "artiEn": "neck",
     "goresan": 9,
     "radikal": "首",
@@ -1145,20 +1231,23 @@
       {
         "kata": "首",
         "baca": "くび",
-        "arti": "",
-        "artiEn": "neck, head, dismissal"
-      },
-      {
-        "kata": "首相",
-        "baca": "しゅしょう",
-        "arti": "",
-        "artiEn": "Prime Minister, Chancellor (Germany, Austria"
+        "arti": "Leher",
+        "kosakataId": "n4-0300",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "首都",
         "baca": "しゅと",
-        "arti": "",
-        "artiEn": "capital city, metropolis"
+        "arti": "Ibu kota",
+        "kosakataId": "n3-0206",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "首相",
+        "baca": "しゅしょう",
+        "arti": "Perdana menteri",
+        "kosakataId": "n3-0417",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1173,28 +1262,31 @@
       "こころ",
       "-ごころ"
     ],
-    "arti": "",
+    "arti": "hati, pikiran, jiwa",
     "artiEn": "heart, mind, spirit",
     "goresan": 4,
     "radikal": "心",
     "contoh": [
       {
-        "kata": "心配",
-        "baca": "しんぱい",
-        "arti": "",
-        "artiEn": "worry, concern, anxiety"
-      },
-      {
         "kata": "心",
         "baca": "こころ",
-        "arti": "",
-        "artiEn": "mind, heart, spirit"
+        "arti": "Hati, perasaan",
+        "kosakataId": "n4-0160",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "安心",
+        "baca": "あんしん",
+        "arti": "Lega, tenang",
+        "kosakataId": "n4-0317",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "熱心",
         "baca": "ねっしん",
-        "arti": "",
-        "artiEn": "zeal, enthusiasm"
+        "arti": "Antusias, tekun",
+        "kosakataId": "n3-0454",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1206,22 +1298,31 @@
       "ヨウ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "hari dalam seminggu",
     "artiEn": "weekday",
     "goresan": 18,
     "radikal": "日",
     "contoh": [
       {
-        "kata": "曜日",
-        "baca": "ようび",
-        "arti": "",
-        "artiEn": "day of the week"
-      },
-      {
         "kata": "木曜",
         "baca": "もくよう",
-        "arti": "",
-        "artiEn": "Thursday"
+        "arti": "Hari Kamis",
+        "kosakataId": "n3-1499",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "曜日",
+        "baca": "ようび",
+        "arti": "Hari dalam seminggu",
+        "kosakataId": "n3-1639",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "火曜日",
+        "baca": "かようび",
+        "arti": "Hari Selasa",
+        "kosakataId": "n5-0194",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -1235,7 +1336,7 @@
     "kunyomi": [
       "あさ"
     ],
-    "arti": "",
+    "arti": "pagi, dinasti",
     "artiEn": "morning, dynasty, regime, epoch, period, (North) Korea",
     "goresan": 12,
     "radikal": "月",
@@ -1243,20 +1344,23 @@
       {
         "kata": "朝",
         "baca": "あさ",
-        "arti": "",
-        "artiEn": "morning"
+        "arti": "Pagi",
+        "kosakataId": "n5-0134",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "今朝",
         "baca": "けさ",
-        "arti": "",
-        "artiEn": "this morning"
+        "arti": "Pagi ini",
+        "kosakataId": "n5-0319",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "朝食",
-        "baca": "ちょうしょく",
-        "arti": "",
-        "artiEn": "breakfast"
+        "kata": "毎朝",
+        "baca": "まいあさ",
+        "arti": "Setiap pagi",
+        "kosakataId": "n5-0364",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -1270,7 +1374,7 @@
     "kunyomi": [
       "ひる"
     ],
-    "arti": "",
+    "arti": "siang hari, tengah hari",
     "artiEn": "daytime, noon",
     "goresan": 9,
     "radikal": "日",
@@ -1278,20 +1382,23 @@
       {
         "kata": "昼間",
         "baca": "ひるま",
-        "arti": "",
-        "artiEn": "daytime, during the day, time from sunrise until sunset"
+        "arti": "Siang hari",
+        "kosakataId": "n4-0344",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "昼",
         "baca": "ひる",
-        "arti": "",
-        "artiEn": "noon, midday, daytime"
+        "arti": "Siang hari",
+        "kosakataId": "n5-0188",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "昼食",
-        "baca": "ちゅうしょく",
-        "arti": "",
-        "artiEn": "lunch, midday meal, food served at a tea party (tea ceremony)"
+        "kata": "昼休み",
+        "baca": "ひるやすみ",
+        "arti": "Istirahat siang",
+        "kosakataId": "n4-0562",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1306,7 +1413,7 @@
       "よ",
       "よる"
     ],
-    "arti": "",
+    "arti": "malam",
     "artiEn": "night, evening",
     "goresan": 8,
     "radikal": "夕",
@@ -1314,20 +1421,23 @@
       {
         "kata": "今夜",
         "baca": "こんや",
-        "arti": "",
-        "artiEn": "this evening, tonight"
+        "arti": "Malam ini",
+        "kosakataId": "n4-0239",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "夜",
         "baca": "よる",
-        "arti": "",
-        "artiEn": "evening, night"
+        "arti": "Malam",
+        "kosakataId": "n5-0123",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "夜明け",
         "baca": "よあけ",
-        "arti": "",
-        "artiEn": "dawn, daybreak"
+        "arti": "Fajar, subuh",
+        "kosakataId": "n3-0906",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1341,7 +1451,7 @@
     "kunyomi": [
       "はる"
     ],
-    "arti": "",
+    "arti": "musim semi",
     "artiEn": "springtime, spring (season)",
     "goresan": 9,
     "radikal": "日",
@@ -1349,19 +1459,21 @@
       {
         "kata": "春",
         "baca": "はる",
-        "arti": "",
-        "artiEn": "spring, springtime, New Year"
+        "arti": "Musim semi",
+        "kosakataId": "n5-0151",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "青春",
         "baca": "せいしゅん",
-        "arti": "",
-        "artiEn": "youth, springtime of life, adolescent"
+        "arti": "Masa muda, masa remaja penuh semangat",
+        "kosakataId": "n1-0820",
+        "kosakataLevel": "N1"
       },
       {
         "kata": "春秋",
         "baca": "しゅんじゅう",
-        "arti": "",
+        "arti": "musim semi dan gugur; bertahun-tahun",
         "artiEn": "spring and autumn, spring and fall, months and years"
       }
     ]
@@ -1378,7 +1490,7 @@
     "kunyomi": [
       "なつ"
     ],
-    "arti": "",
+    "arti": "musim panas",
     "artiEn": "summer",
     "goresan": 10,
     "radikal": "夊",
@@ -1386,20 +1498,22 @@
       {
         "kata": "夏休み",
         "baca": "なつやすみ",
-        "arti": "",
-        "artiEn": "summer vacation, summer holiday"
+        "arti": "Liburan musim panas",
+        "kosakataId": "n5-0171",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "夏",
+        "baca": "なつ",
+        "arti": "Musim panas",
+        "kosakataId": "n5-0125",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "夏季",
         "baca": "かき",
-        "arti": "",
+        "arti": "musim panas",
         "artiEn": "summer season"
-      },
-      {
-        "kata": "夏至",
-        "baca": "げし",
-        "arti": "",
-        "artiEn": "summer solstice"
       }
     ]
   },
@@ -1414,7 +1528,7 @@
       "あき",
       "とき"
     ],
-    "arti": "",
+    "arti": "musim gugur",
     "artiEn": "autumn",
     "goresan": 9,
     "radikal": "禾",
@@ -1422,19 +1536,20 @@
       {
         "kata": "秋",
         "baca": "あき",
-        "arti": "",
-        "artiEn": "autumn, fall"
+        "arti": "Musim gugur",
+        "kosakataId": "n5-0646",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "春秋",
         "baca": "しゅんじゅう",
-        "arti": "",
+        "arti": "musim semi dan gugur; bertahun-tahun",
         "artiEn": "spring and autumn, spring and fall, months and years"
       },
       {
         "kata": "千秋",
         "baca": "せんしゅう",
-        "arti": "",
+        "arti": "seribu tahun; waktu yang sangat lama",
         "artiEn": "thousand years, many years"
       }
     ]
@@ -1449,7 +1564,7 @@
     "kunyomi": [
       "ふゆ"
     ],
-    "arti": "",
+    "arti": "musim dingin",
     "artiEn": "winter",
     "goresan": 5,
     "radikal": "冫",
@@ -1457,13 +1572,21 @@
       {
         "kata": "冬",
         "baca": "ふゆ",
-        "arti": "",
-        "artiEn": "winter"
+        "arti": "Musim dingin",
+        "kosakataId": "n5-0144",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "冬眠",
+        "baca": "とうみん",
+        "arti": "Hibernasi, tidur musim dingin",
+        "kosakataId": "n1-2648",
+        "kosakataLevel": "N1"
       },
       {
         "kata": "冬季",
         "baca": "とうき",
-        "arti": "",
+        "arti": "musim dingin",
         "artiEn": "(season of) winter"
       }
     ]
@@ -1480,7 +1603,7 @@
       "-かた",
       "-がた"
     ],
-    "arti": "",
+    "arti": "arah, cara, orang (sopan)",
     "artiEn": "direction, person, alternative",
     "goresan": 4,
     "radikal": "方",
@@ -1488,20 +1611,23 @@
       {
         "kata": "仕方",
         "baca": "しかた",
-        "arti": "",
-        "artiEn": "way, method, means"
+        "arti": "Cara",
+        "kosakataId": "n4-0298",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "夕方",
         "baca": "ゆうがた",
-        "arti": "",
-        "artiEn": "evening, dusk"
+        "arti": "Senja, sore hari",
+        "kosakataId": "n5-0404",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "方法",
-        "baca": "ほうほう",
-        "arti": "",
-        "artiEn": "method, process, manner"
+        "kata": "両方",
+        "baca": "りょうほう",
+        "arti": "Kedua-duanya",
+        "kosakataId": "n4-0315",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1516,7 +1642,7 @@
     "kunyomi": [
       "とお.い"
     ],
-    "arti": "",
+    "arti": "jauh",
     "artiEn": "distant, far",
     "goresan": 13,
     "radikal": "辵",
@@ -1524,20 +1650,23 @@
       {
         "kata": "遠い",
         "baca": "とおい",
-        "arti": "",
-        "artiEn": "far, distant"
+        "arti": "Jauh",
+        "kosakataId": "n5-0496",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "永遠",
-        "baca": "えいえん",
-        "arti": "",
-        "artiEn": "eternity, perpetuity, immortality"
+        "kata": "遠慮",
+        "baca": "えんりょ",
+        "arti": "Sungkan, menahan diri",
+        "kosakataId": "n4-0341",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "望遠鏡",
-        "baca": "ぼうえんきょう",
-        "arti": "",
-        "artiEn": "telescope"
+        "kata": "遠く",
+        "baca": "とおく",
+        "arti": "Jauh, tempat yang jauh",
+        "kosakataId": "n4-0420",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1552,28 +1681,31 @@
     "kunyomi": [
       "ちか.い"
     ],
-    "arti": "",
+    "arti": "dekat, baru-baru ini",
     "artiEn": "near, early, akin, tantamount",
     "goresan": 7,
     "radikal": "辵",
     "contoh": [
       {
-        "kata": "最近",
-        "baca": "さいきん",
-        "arti": "",
-        "artiEn": "most recent, these days, right now"
-      },
-      {
         "kata": "近所",
         "baca": "きんじょ",
-        "arti": "",
-        "artiEn": "neighbourhood, neighborhood"
+        "arti": "Tetangga, lingkungan sekitar",
+        "kosakataId": "n4-0169",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "最近",
+        "baca": "さいきん",
+        "arti": "Akhir-akhir ini",
+        "kosakataId": "n4-0197",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "近い",
         "baca": "ちかい",
-        "arti": "",
-        "artiEn": "near, close, short (distance)"
+        "arti": "Dekat",
+        "kosakataId": "n5-0370",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -1588,28 +1720,31 @@
     "kunyomi": [
       "ば"
     ],
-    "arti": "",
+    "arti": "tempat, lokasi, arena",
     "artiEn": "location, place",
     "goresan": 12,
     "radikal": "土",
     "contoh": [
       {
-        "kata": "場所",
-        "baca": "ばしょ",
-        "arti": "",
-        "artiEn": "place, location, spot"
-      },
-      {
         "kata": "工場",
         "baca": "こうじょう",
-        "arti": "",
-        "artiEn": "factory, plant, mill"
+        "arti": "Pabrik",
+        "kosakataId": "n4-0100",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "場所",
+        "baca": "ばしょ",
+        "arti": "Tempat",
+        "kosakataId": "n4-0215",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "場合",
         "baca": "ばあい",
-        "arti": "",
-        "artiEn": "case, situation"
+        "arti": "Kasus, keadaan",
+        "kosakataId": "n4-0237",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1622,7 +1757,7 @@
       "ジ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "tanah, bumi, wilayah",
     "artiEn": "ground, earth",
     "goresan": 6,
     "radikal": "土",
@@ -1630,20 +1765,23 @@
       {
         "kata": "地震",
         "baca": "じしん",
-        "arti": "",
-        "artiEn": "earthquake"
+        "arti": "Gempa bumi",
+        "kosakataId": "n4-0091",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "地図",
         "baca": "ちず",
-        "arti": "",
-        "artiEn": "map"
+        "arti": "Peta",
+        "kosakataId": "n5-0169",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "土地",
-        "baca": "とち",
-        "arti": "",
-        "artiEn": "plot of land, lot, soil"
+        "kata": "地理",
+        "baca": "ちり",
+        "arti": "Geografi",
+        "kosakataId": "n4-0351",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1659,7 +1797,7 @@
       "の",
       "の-"
     ],
-    "arti": "",
+    "arti": "padang, ladang, liar, bidang",
     "artiEn": "plains, field, rustic, civilian life",
     "goresan": 11,
     "radikal": "里",
@@ -1667,20 +1805,23 @@
       {
         "kata": "野菜",
         "baca": "やさい",
-        "arti": "",
-        "artiEn": "vegetable"
+        "arti": "Sayuran",
+        "kosakataId": "n5-0182",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "野",
         "baca": "の",
-        "arti": "",
-        "artiEn": "plain, field, hidden (structural) member"
+        "arti": "Padang rumput, lapangan",
+        "kosakataId": "n3-1479",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "野原",
-        "baca": "のはら",
-        "arti": "",
-        "artiEn": "field"
+        "kata": "分野",
+        "baca": "ぶんや",
+        "arti": "Bidang, disiplin ilmu",
+        "kosakataId": "n3-0777",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1694,7 +1835,7 @@
     "kunyomi": [
       "いち"
     ],
-    "arti": "",
+    "arti": "kota, pasar",
     "artiEn": "market, city, town",
     "goresan": 5,
     "radikal": "巾",
@@ -1702,20 +1843,23 @@
       {
         "kata": "市民",
         "baca": "しみん",
-        "arti": "",
-        "artiEn": "citizen, citizenry, public"
+        "arti": "Warga kota",
+        "kosakataId": "n4-0133",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "市",
+        "baca": "し",
+        "arti": "Kota (administratif)",
+        "kosakataId": "n4-0403",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "市場",
         "baca": "いちば",
-        "arti": "",
-        "artiEn": "(town) market, (the) marketplace"
-      },
-      {
-        "kata": "市街",
-        "baca": "しがい",
-        "arti": "",
-        "artiEn": "urban areas, the streets, town"
+        "arti": "Pasar",
+        "kosakataId": "n3-1405",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1731,7 +1875,7 @@
     "kunyomi": [
       "みやこ"
     ],
-    "arti": "",
+    "arti": "ibu kota",
     "artiEn": "capital, 10**16",
     "goresan": 8,
     "radikal": "亠",
@@ -1739,20 +1883,22 @@
       {
         "kata": "上京",
         "baca": "じょうきょう",
-        "arti": "",
-        "artiEn": "proceeding to the capital (Tokyo)"
+        "arti": "Pergi ke ibu kota (Tokyo)",
+        "kosakataId": "n3-1339",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "帰京",
+        "baca": "ききょう",
+        "arti": "Kembali ke Tokyo",
+        "kosakataId": "n1-1994",
+        "kosakataLevel": "N1"
       },
       {
         "kata": "京浜",
         "baca": "けいひん",
-        "arti": "",
+        "arti": "wilayah Tokyo dan Yokohama",
         "artiEn": "Tokyo and Yokohama"
-      },
-      {
-        "kata": "京阪",
-        "baca": "けいはん",
-        "arti": "",
-        "artiEn": "Kyoto-Osaka"
       }
     ]
   },
@@ -1769,7 +1915,7 @@
       "かざ-",
       "-かぜ"
     ],
-    "arti": "",
+    "arti": "angin, gaya, cara",
     "artiEn": "wind, air, style, manner",
     "goresan": 9,
     "radikal": "風",
@@ -1777,20 +1923,23 @@
       {
         "kata": "台風",
         "baca": "たいふう",
-        "arti": "",
-        "artiEn": "typhoon, hurricane"
+        "arti": "Topan",
+        "kosakataId": "n4-0103",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "風",
         "baca": "かぜ",
-        "arti": "",
-        "artiEn": "wind, breeze, draught"
+        "arti": "Angin",
+        "kosakataId": "n5-0479",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "風邪",
         "baca": "かぜ",
-        "arti": "",
-        "artiEn": "common cold, cold, influenza"
+        "arti": "Flu, masuk angin",
+        "kosakataId": "n5-0158",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -1804,7 +1953,7 @@
     "kunyomi": [
       "いけ"
     ],
-    "arti": "",
+    "arti": "kolam, telaga",
     "artiEn": "pond, cistern, pool, reservoir",
     "goresan": 6,
     "radikal": "水",
@@ -1812,14 +1961,23 @@
       {
         "kata": "池",
         "baca": "いけ",
-        "arti": "",
-        "artiEn": "pond"
+        "arti": "Kolam",
+        "kosakataId": "n5-0172",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "電池",
         "baca": "でんち",
-        "arti": "",
-        "artiEn": "battery, cell"
+        "arti": "Baterai",
+        "kosakataId": "n2-0110",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "乾電池",
+        "baca": "かんでんち",
+        "arti": "Baterai kering (AA/AAA)",
+        "kosakataId": "n2-0734",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -1833,7 +1991,7 @@
     "kunyomi": [
       "うみ"
     ],
-    "arti": "",
+    "arti": "laut, samudra",
     "artiEn": "sea, ocean",
     "goresan": 9,
     "radikal": "水",
@@ -1841,20 +1999,23 @@
       {
         "kata": "海岸",
         "baca": "かいがん",
-        "arti": "",
-        "artiEn": "coast, beach"
+        "arti": "Pantai, pesisir",
+        "kosakataId": "n4-0052",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "海",
         "baca": "うみ",
-        "arti": "",
-        "artiEn": "sea, ocean, waters"
+        "arti": "Laut",
+        "kosakataId": "n5-0140",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "海外",
         "baca": "かいがい",
-        "arti": "",
-        "artiEn": "foreign, abroad, overseas"
+        "arti": "Luar negeri",
+        "kosakataId": "n3-0371",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -1868,7 +2029,7 @@
     "kunyomi": [
       "むろ"
     ],
-    "arti": "",
+    "arti": "ruangan, kamar",
     "artiEn": "room, apartment, chamber, greenhouse, cellar",
     "goresan": 9,
     "radikal": "宀",
@@ -1876,20 +2037,23 @@
       {
         "kata": "教室",
         "baca": "きょうしつ",
-        "arti": "",
-        "artiEn": "classroom, department, laboratory"
+        "arti": "Ruang kelas",
+        "kosakataId": "n5-0174",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "室町",
-        "baca": "むろまち",
-        "arti": "",
-        "artiEn": "Muromachi (era 1392-1573, or 1333-1573, or 1336-1573)"
+        "kata": "研究室",
+        "baca": "けんきゅうしつ",
+        "arti": "Laboratorium",
+        "kosakataId": "n4-0154",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "皇室",
-        "baca": "こうしつ",
-        "arti": "",
-        "artiEn": "Imperial household"
+        "kata": "会議室",
+        "baca": "かいぎしつ",
+        "arti": "Ruang rapat",
+        "kosakataId": "n4-0155",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1906,7 +2070,7 @@
       "や",
       "うち"
     ],
-    "arti": "",
+    "arti": "rumah, keluarga, ahli",
     "artiEn": "house, home",
     "goresan": 10,
     "radikal": "宀",
@@ -1914,20 +2078,23 @@
       {
         "kata": "家族",
         "baca": "かぞく",
-        "arti": "",
-        "artiEn": "family, members of a family"
+        "arti": "Keluarga",
+        "kosakataId": "n5-0114",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "家庭",
         "baca": "かてい",
-        "arti": "",
-        "artiEn": "home, family, household"
+        "arti": "Rumah tangga, keluarga",
+        "kosakataId": "n5-0181",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "家賃",
-        "baca": "やちん",
-        "arti": "",
-        "artiEn": "rent"
+        "kata": "家内",
+        "baca": "かない",
+        "arti": "Istri (milik sendiri)",
+        "kosakataId": "n4-0527",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1949,7 +2116,7 @@
       "-どお.し",
       "かよ.う"
     ],
-    "arti": "",
+    "arti": "melewati, lalu lintas, pulang-pergi",
     "artiEn": "traffic, pass through, avenue, commute, counter for letters",
     "goresan": 10,
     "radikal": "辵",
@@ -1957,20 +2124,23 @@
       {
         "kata": "普通",
         "baca": "ふつう",
-        "arti": "",
-        "artiEn": "general, ordinary, usual"
+        "arti": "Biasa, umum",
+        "kosakataId": "n4-0075",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "通る",
         "baca": "とおる",
-        "arti": "",
-        "artiEn": "to go by, to go past, to go along"
+        "arti": "Melewati",
+        "kosakataId": "n4-0226",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "通う",
         "baca": "かよう",
-        "arti": "",
-        "artiEn": "to go to and from (a place), to go back and forth between, to run between (e.g. bus"
+        "arti": "Pulang-pergi (ke)",
+        "kosakataId": "n4-0331",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -1985,7 +2155,7 @@
       "かど",
       "と"
     ],
-    "arti": "",
+    "arti": "gerbang, pintu gerbang",
     "artiEn": "gates",
     "goresan": 8,
     "radikal": "門",
@@ -1993,14 +2163,23 @@
       {
         "kata": "門",
         "baca": "もん",
-        "arti": "",
-        "artiEn": "gate, branch of learning based on the teachings of a single master, division"
+        "arti": "Gerbang",
+        "kosakataId": "n5-0605",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "門扉",
-        "baca": "もんぴ",
-        "arti": "",
-        "artiEn": "door(s) of a gate"
+        "kata": "正門",
+        "baca": "せいもん",
+        "arti": "Gerbang utama",
+        "kosakataId": "n2-1652",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "部門",
+        "baca": "ぶもん",
+        "arti": "Divisi, bagian bidang",
+        "kosakataId": "n1-0444",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -2015,7 +2194,7 @@
       "こた.える",
       "こた.え"
     ],
-    "arti": "",
+    "arti": "jawaban, menjawab",
     "artiEn": "solution, answer",
     "goresan": 12,
     "radikal": "竹",
@@ -2023,20 +2202,23 @@
       {
         "kata": "答える",
         "baca": "こたえる",
-        "arti": "",
-        "artiEn": "to answer, to reply"
+        "arti": "Menjawab",
+        "kosakataId": "n5-0541",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "答え",
+        "baca": "こたえ",
+        "arti": "Jawaban",
+        "kosakataId": "n4-0251",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "回答",
         "baca": "かいとう",
-        "arti": "",
-        "artiEn": "reply, answer"
-      },
-      {
-        "kata": "問答",
-        "baca": "もんどう",
-        "arti": "",
-        "artiEn": "questions and answers, dialogue"
+        "arti": "Jawaban resmi, balasan",
+        "kosakataId": "n2-0550",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -2052,7 +2234,7 @@
       "こえ",
       "こわ-"
     ],
-    "arti": "",
+    "arti": "suara (makhluk hidup)",
     "artiEn": "voice",
     "goresan": 7,
     "radikal": "耳",
@@ -2060,20 +2242,23 @@
       {
         "kata": "声",
         "baca": "こえ",
-        "arti": "",
-        "artiEn": "voice"
+        "arti": "Suara",
+        "kosakataId": "n5-0133",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "音声",
-        "baca": "おんせい",
-        "arti": "",
-        "artiEn": "voice, (the concept of) sound"
+        "kata": "声明",
+        "baca": "せいめい",
+        "arti": "Pernyataan resmi publik",
+        "kosakataId": "n1-0284",
+        "kosakataLevel": "N1"
       },
       {
-        "kata": "歌声",
-        "baca": "うたごえ",
-        "arti": "",
-        "artiEn": "singing voice, (sound of) singing"
+        "kata": "歓声",
+        "baca": "かんせい",
+        "arti": "Sorak-sorai kegembiraan",
+        "kosakataId": "n1-0819",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -2087,7 +2272,7 @@
     "kunyomi": [
       "かみ"
     ],
-    "arti": "",
+    "arti": "kertas",
     "artiEn": "paper",
     "goresan": 10,
     "radikal": "糸",
@@ -2095,20 +2280,23 @@
       {
         "kata": "紙",
         "baca": "かみ",
-        "arti": "",
-        "artiEn": "paper"
+        "arti": "Kertas",
+        "kosakataId": "n5-0160",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "手紙",
         "baca": "てがみ",
-        "arti": "",
-        "artiEn": "letter"
+        "arti": "Surat",
+        "kosakataId": "n5-0096",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "表紙",
         "baca": "ひょうし",
-        "arti": "",
-        "artiEn": "front cover, binding, (book) cover"
+        "arti": "Sampul buku/majalah",
+        "kosakataId": "n2-0212",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -2129,28 +2317,31 @@
       "はかりごと",
       "はか.る"
     ],
-    "arti": "",
+    "arti": "gambar, lukisan, goresan, rencana",
     "artiEn": "brush-stroke, picture",
     "goresan": 8,
     "radikal": "田",
     "contoh": [
       {
-        "kata": "計画",
-        "baca": "けいかく",
-        "arti": "",
-        "artiEn": "plan, project, schedule"
-      },
-      {
         "kata": "漫画",
         "baca": "まんが",
-        "arti": "",
-        "artiEn": "cartoon, comic, comic strip"
+        "arti": "Komik (manga)",
+        "kosakataId": "n4-0128",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "映画",
         "baca": "えいが",
-        "arti": "",
-        "artiEn": "movie, film"
+        "arti": "Film",
+        "kosakataId": "n5-0109",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "計画",
+        "baca": "けいかく",
+        "arti": "Rencana",
+        "kosakataId": "n3-0315",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2166,7 +2357,7 @@
       "え",
       "はか.る"
     ],
-    "arti": "",
+    "arti": "peta, gambar, diagram, rencana",
     "artiEn": "map, drawing, plan, unexpected, accidentally",
     "goresan": 7,
     "radikal": "囗",
@@ -2174,20 +2365,23 @@
       {
         "kata": "地図",
         "baca": "ちず",
-        "arti": "",
-        "artiEn": "map"
+        "arti": "Peta",
+        "kosakataId": "n5-0169",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "図書館",
         "baca": "としょかん",
-        "arti": "",
-        "artiEn": "library"
+        "arti": "Perpustakaan",
+        "kosakataId": "n5-0150",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "図る",
         "baca": "はかる",
-        "arti": "",
-        "artiEn": "to plan, to attempt, to devise"
+        "arti": "Berupaya merencanakan, mengupayakan",
+        "kosakataId": "n1-0376",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -2201,7 +2395,7 @@
       "グ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "kerajinan, konstruksi, teknik",
     "artiEn": "craft, construction",
     "goresan": 3,
     "radikal": "工",
@@ -2209,20 +2403,23 @@
       {
         "kata": "工場",
         "baca": "こうじょう",
-        "arti": "",
-        "artiEn": "factory, plant, mill"
+        "arti": "Pabrik",
+        "kosakataId": "n4-0100",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "工業",
+        "baca": "こうぎょう",
+        "arti": "Industri",
+        "kosakataId": "n4-0373",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "大工",
         "baca": "だいく",
-        "arti": "",
-        "artiEn": "carpenter"
-      },
-      {
-        "kata": "着工",
-        "baca": "ちゃっこう",
-        "arti": "",
-        "artiEn": "start of (construction) work"
+        "arti": "Tukang kayu",
+        "kosakataId": "n2-0174",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -2237,7 +2434,7 @@
       "おし.える",
       "おそ.わる"
     ],
-    "arti": "",
+    "arti": "mengajar, ajaran, agama",
     "artiEn": "teach, faith, doctrine",
     "goresan": 11,
     "radikal": "攴",
@@ -2245,20 +2442,23 @@
       {
         "kata": "教育",
         "baca": "きょういく",
-        "arti": "",
-        "artiEn": "education, schooling, training"
+        "arti": "Pendidikan",
+        "kosakataId": "n4-0080",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "教室",
         "baca": "きょうしつ",
-        "arti": "",
-        "artiEn": "classroom, department, laboratory"
+        "arti": "Ruang kelas",
+        "kosakataId": "n5-0174",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "教え",
-        "baca": "おしえ",
-        "arti": "",
-        "artiEn": "teaching, instruction, teachings"
+        "kata": "教会",
+        "baca": "きょうかい",
+        "arti": "Gereja",
+        "kosakataId": "n4-0097",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -2274,7 +2474,7 @@
       "おもえら.く",
       "おぼ.す"
     ],
-    "arti": "",
+    "arti": "berpikir, merasa",
     "artiEn": "think",
     "goresan": 9,
     "radikal": "心",
@@ -2282,14 +2482,23 @@
       {
         "kata": "思う",
         "baca": "おもう",
-        "arti": "",
-        "artiEn": "to think, to consider, to believe"
+        "arti": "Berpikir, mengira",
+        "kosakataId": "n4-0173",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "思い出す",
+        "baca": "おもいだす",
+        "arti": "Teringat, mengingat",
+        "kosakataId": "n4-0211",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "思想",
         "baca": "しそう",
-        "arti": "",
-        "artiEn": "thought, idea, ideology"
+        "arti": "Pemikiran, ideologi",
+        "kosakataId": "n3-1116",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2304,28 +2513,31 @@
       "かんが.える",
       "かんが.え"
     ],
-    "arti": "",
+    "arti": "mempertimbangkan, memikirkan",
     "artiEn": "consider, think over",
     "goresan": 6,
     "radikal": "老",
     "contoh": [
       {
-        "kata": "参考",
-        "baca": "さんこう",
-        "arti": "",
-        "artiEn": "reference, consultation"
-      },
-      {
-        "kata": "考え",
-        "baca": "かんがえ",
-        "arti": "",
-        "artiEn": "thinking, thought, view"
+        "kata": "考える",
+        "baca": "かんがえる",
+        "arti": "Memikirkan",
+        "kosakataId": "n4-0177",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "考慮",
         "baca": "こうりょ",
-        "arti": "",
-        "artiEn": "consideration, taking into account"
+        "arti": "Pertimbangan",
+        "kosakataId": "n3-0588",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "考え",
+        "baca": "かんがえ",
+        "arti": "Pemikiran, ide, gagasan",
+        "kosakataId": "n3-0701",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2340,7 +2552,7 @@
       "し.る",
       "し.らせる"
     ],
-    "arti": "",
+    "arti": "tahu, mengetahui, kebijaksanaan",
     "artiEn": "know, wisdom",
     "goresan": 8,
     "radikal": "矢",
@@ -2348,20 +2560,23 @@
       {
         "kata": "知る",
         "baca": "しる",
-        "arti": "",
-        "artiEn": "to be aware of, to know, to be conscious of"
+        "arti": "Tahu, mengetahui",
+        "kosakataId": "n5-0242",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "知らせる",
+        "baca": "しらせる",
+        "arti": "Memberi tahu",
+        "kosakataId": "n4-0399",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "知識",
         "baca": "ちしき",
-        "arti": "",
-        "artiEn": "knowledge, information"
-      },
-      {
-        "kata": "知恵",
-        "baca": "ちえ",
-        "arti": "",
-        "artiEn": "wisdom, wit, sagacity"
+        "arti": "Pengetahuan",
+        "kosakataId": "n3-0354",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2375,7 +2590,7 @@
     "kunyomi": [
       "ことわり"
     ],
-    "arti": "",
+    "arti": "logika, alasan, prinsip, kebenaran",
     "artiEn": "logic, arrangement, reason, justice, truth",
     "goresan": 11,
     "radikal": "玉",
@@ -2383,20 +2598,23 @@
       {
         "kata": "理由",
         "baca": "りゆう",
-        "arti": "",
-        "artiEn": "reason, pretext, motive"
+        "arti": "Alasan",
+        "kosakataId": "n4-0208",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "無理",
         "baca": "むり",
-        "arti": "",
-        "artiEn": "unreasonable, unnatural, unjustifiable"
+        "arti": "Tidak masuk akal, mustahil",
+        "kosakataId": "n4-0275",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "料理",
         "baca": "りょうり",
-        "arti": "",
-        "artiEn": "cooking, cookery, cuisine"
+        "arti": "Masakan, memasak",
+        "kosakataId": "n5-0124",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2413,7 +2631,7 @@
       "つく.り",
       "-づく.り"
     ],
-    "arti": "",
+    "arti": "membuat, karya, membangun",
     "artiEn": "make, production, prepare, build",
     "goresan": 7,
     "radikal": "人",
@@ -2421,20 +2639,23 @@
       {
         "kata": "作る",
         "baca": "つくる",
-        "arti": "",
-        "artiEn": "to make, to produce, to manufacture"
-      },
-      {
-        "kata": "作品",
-        "baca": "さくひん",
-        "arti": "",
-        "artiEn": "work (e.g. book, film, composition"
+        "arti": "Membuat",
+        "kosakataId": "n5-0265",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "作家",
         "baca": "さっか",
-        "arti": "",
-        "artiEn": "author, writer, novelist"
+        "arti": "Penulis, pengarang",
+        "kosakataId": "n3-0372",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "作品",
+        "baca": "さくひん",
+        "arti": "Karya seni/sastra",
+        "kosakataId": "n3-0403",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2449,7 +2670,7 @@
     "kunyomi": [
       "もと"
     ],
-    "arti": "",
+    "arti": "asal, permulaan, semula",
     "artiEn": "beginning, former time, origin",
     "goresan": 4,
     "radikal": "儿",
@@ -2457,20 +2678,23 @@
       {
         "kata": "元気",
         "baca": "げんき",
-        "arti": "",
-        "artiEn": "lively, full of spirit, energetic"
+        "arti": "Sehat, bersemangat",
+        "kosakataId": "n5-0327",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "地元",
         "baca": "じもと",
-        "arti": "",
-        "artiEn": "home area, home town, local"
+        "arti": "Daerah asal setempat",
+        "kosakataId": "n1-0653",
+        "kosakataLevel": "N1"
       },
       {
         "kata": "元年",
         "baca": "がんねん",
-        "arti": "",
-        "artiEn": "first year (of a specific reign)"
+        "arti": "Tahun pertama suatu era kekaisaran",
+        "kosakataId": "n1-1753",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -2484,7 +2708,7 @@
     "kunyomi": [
       "しし"
     ],
-    "arti": "",
+    "arti": "daging",
     "artiEn": "meat",
     "goresan": 6,
     "radikal": "肉",
@@ -2492,20 +2716,23 @@
       {
         "kata": "肉",
         "baca": "にく",
-        "arti": "",
-        "artiEn": "flesh, meat, the physical body (as opposed to the spirit)"
+        "arti": "Daging",
+        "kosakataId": "n5-0157",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "豚肉",
         "baca": "ぶたにく",
-        "arti": "",
-        "artiEn": "pork"
+        "arti": "Daging babi",
+        "kosakataId": "n5-0217",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "筋肉",
         "baca": "きんにく",
-        "arti": "",
-        "artiEn": "muscle, sinew"
+        "arti": "Otot",
+        "kosakataId": "n3-0261",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2519,7 +2746,7 @@
     "kunyomi": [
       "うし"
     ],
-    "arti": "",
+    "arti": "sapi",
     "artiEn": "cow",
     "goresan": 4,
     "radikal": "牛",
@@ -2527,20 +2754,23 @@
       {
         "kata": "牛乳",
         "baca": "ぎゅうにゅう",
-        "arti": "",
-        "artiEn": "(cow's) milk"
+        "arti": "Susu",
+        "kosakataId": "n5-0386",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "牛",
         "baca": "うし",
-        "arti": "",
-        "artiEn": "cattle (Bos taurus), cow, bull"
+        "arti": "Sapi",
+        "kosakataId": "n3-0429",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "牛丼",
-        "baca": "ぎゅうどん",
-        "arti": "",
-        "artiEn": "rice covered with beef and vegetables"
+        "kata": "牛肉",
+        "baca": "ぎゅうにく",
+        "arti": "Daging sapi",
+        "kosakataId": "n5-0207",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2554,7 +2784,7 @@
     "kunyomi": [
       "とり"
     ],
-    "arti": "",
+    "arti": "burung, unggas",
     "artiEn": "bird, chicken",
     "goresan": 11,
     "radikal": "鳥",
@@ -2562,14 +2792,23 @@
       {
         "kata": "鳥",
         "baca": "とり",
-        "arti": "",
-        "artiEn": "bird, bird meat (esp. chicken meat), fowl"
+        "arti": "Burung",
+        "kosakataId": "n5-0313",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "白鳥",
-        "baca": "はくちょう",
-        "arti": "",
-        "artiEn": "swan (Cygnus spp.), white-feathered bird"
+        "kata": "小鳥",
+        "baca": "ことり",
+        "arti": "Burung kecil",
+        "kosakataId": "n4-0322",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "鳥居",
+        "baca": "とりい",
+        "arti": "Gerbang kuil Shinto (Torii)",
+        "kosakataId": "n1-0139",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -2582,28 +2821,31 @@
       "サ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "teh, cokelat",
     "artiEn": "tea",
     "goresan": 9,
     "radikal": "艸",
     "contoh": [
       {
-        "kata": "喫茶店",
-        "baca": "きっさてん",
-        "arti": "",
-        "artiEn": "coffee shop, tearoom, coffee lounge"
-      },
-      {
         "kata": "紅茶",
         "baca": "こうちゃ",
-        "arti": "",
-        "artiEn": "black tea"
+        "arti": "Teh hitam",
+        "kosakataId": "n5-0180",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "喫茶店",
+        "baca": "きっさてん",
+        "arti": "Kafe",
+        "kosakataId": "n5-0198",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "茶",
         "baca": "ちゃ",
-        "arti": "",
-        "artiEn": "tea, tea plant (Camellia sinensis), tea preparation"
+        "arti": "Teh",
+        "kosakataId": "n3-0653",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2618,7 +2860,7 @@
     "kunyomi": [
       "いろ"
     ],
-    "arti": "",
+    "arti": "warna",
     "artiEn": "color",
     "goresan": 6,
     "radikal": "色",
@@ -2626,20 +2868,23 @@
       {
         "kata": "景色",
         "baca": "けしき",
-        "arti": "",
-        "artiEn": "scenery, scene, landscape"
-      },
-      {
-        "kata": "黄色",
-        "baca": "きいろ",
-        "arti": "",
-        "artiEn": "yellow, amber"
+        "arti": "Pemandangan",
+        "kosakataId": "n4-0297",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "色",
         "baca": "いろ",
-        "arti": "",
-        "artiEn": "colour, color, complexion"
+        "arti": "Warna",
+        "kosakataId": "n5-0155",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "黄色",
+        "baca": "きいろ",
+        "arti": "Kuning",
+        "kosakataId": "n5-0203",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2655,7 +2900,7 @@
       "くろ.ずむ",
       "くろ.い"
     ],
-    "arti": "",
+    "arti": "hitam",
     "artiEn": "black",
     "goresan": 11,
     "radikal": "黑",
@@ -2663,20 +2908,23 @@
       {
         "kata": "黒",
         "baca": "くろ",
-        "arti": "",
-        "artiEn": "black, black go stone, guilt"
+        "arti": "Hitam",
+        "kosakataId": "n5-0197",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "黒板",
         "baca": "こくばん",
-        "arti": "",
-        "artiEn": "blackboard"
+        "arti": "Papan tulis",
+        "kosakataId": "n3-0238",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "黒海",
-        "baca": "こっかい",
-        "arti": "",
-        "artiEn": "Black Sea"
+        "kata": "黒い",
+        "baca": "くろい",
+        "arti": "Hitam",
+        "kosakataId": "n5-0389",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2693,7 +2941,7 @@
       "おく.る",
       "とつ.ぐ"
     ],
-    "arti": "",
+    "arti": "pulang, kembali",
     "artiEn": "homecoming, arrive at, lead to, result in",
     "goresan": 10,
     "radikal": "止",
@@ -2701,20 +2949,23 @@
       {
         "kata": "帰り",
         "baca": "かえり",
-        "arti": "",
-        "artiEn": "return, coming back"
-      },
-      {
-        "kata": "帰国",
-        "baca": "きこく",
-        "arti": "",
-        "artiEn": "return to one's country"
+        "arti": "Pulang, kepulangan",
+        "kosakataId": "n4-0329",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "日帰り",
         "baca": "ひがえり",
-        "arti": "",
-        "artiEn": "day trip"
+        "arti": "Wisata/perjalanan pulang hari (tanpa menginap)",
+        "kosakataId": "n2-0680",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "帰る",
+        "baca": "かえる",
+        "arti": "Pulang",
+        "kosakataId": "n5-0461",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2731,28 +2982,31 @@
       "ある.く",
       "あゆ.む"
     ],
-    "arti": "",
+    "arti": "berjalan kaki, langkah",
     "artiEn": "walk",
     "goresan": 8,
     "radikal": "止",
     "contoh": [
       {
-        "kata": "歩く",
-        "baca": "あるく",
-        "arti": "",
-        "artiEn": "to walk"
-      },
-      {
         "kata": "散歩",
         "baca": "さんぽ",
-        "arti": "",
-        "artiEn": "walk, stroll"
+        "arti": "Jalan-jalan santai",
+        "kosakataId": "n5-0132",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "歩く",
+        "baca": "あるく",
+        "arti": "Berjalan",
+        "kosakataId": "n5-0453",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "歩道",
         "baca": "ほどう",
-        "arti": "",
-        "artiEn": "footpath, walkway, sidewalk"
+        "arti": "Trotoar, jalur pejalan kaki",
+        "kosakataId": "n3-0294",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2766,7 +3020,7 @@
     "kunyomi": [
       "はし.る"
     ],
-    "arti": "",
+    "arti": "berlari",
     "artiEn": "run",
     "goresan": 7,
     "radikal": "走",
@@ -2774,20 +3028,22 @@
       {
         "kata": "走る",
         "baca": "はしる",
-        "arti": "",
-        "artiEn": "to run, to travel (movement of vehicles), to drive"
-      },
-      {
-        "kata": "走行",
-        "baca": "そうこう",
-        "arti": "",
-        "artiEn": "running a wheeled vehicle (e.g. car), running to program, job"
+        "arti": "Berlari",
+        "kosakataId": "n5-0104",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "逃走",
         "baca": "とうそう",
-        "arti": "",
-        "artiEn": "flight, desertion, escape"
+        "arti": "Melarikan diri kabur",
+        "kosakataId": "n1-0849",
+        "kosakataLevel": "N1"
+      },
+      {
+        "kata": "走行",
+        "baca": "そうこう",
+        "arti": "berjalan (kendaraan); melaju",
+        "artiEn": "running a wheeled vehicle (e.g. car), running to program, job"
       }
     ]
   },
@@ -2814,7 +3070,7 @@
       "-さ.す",
       "-さ.し"
     ],
-    "arti": "",
+    "arti": "berhenti, menghentikan",
     "artiEn": "stop, halt",
     "goresan": 4,
     "radikal": "止",
@@ -2822,20 +3078,23 @@
       {
         "kata": "止む",
         "baca": "やむ",
-        "arti": "",
-        "artiEn": "to cease, to stop, to be over"
+        "arti": "Berhenti (hujan)",
+        "kosakataId": "n4-0419",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "止める",
-        "baca": "とどめる",
-        "arti": "",
-        "artiEn": "to stop, to stay (e.g. the night), to cease"
+        "baca": "とめる",
+        "arti": "Menghentikan, mematikan",
+        "kosakataId": "n4-0382",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "止まる",
         "baca": "とまる",
-        "arti": "",
-        "artiEn": "to stop (moving), to come to a stop, to stop (doing"
+        "arti": "Berhenti",
+        "kosakataId": "n5-0344",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -2850,7 +3109,7 @@
       "う.る",
       "う.れる"
     ],
-    "arti": "",
+    "arti": "menjual",
     "artiEn": "sell",
     "goresan": 7,
     "radikal": "貝",
@@ -2858,20 +3117,23 @@
       {
         "kata": "売る",
         "baca": "うる",
-        "arti": "",
-        "artiEn": "to sell"
+        "arti": "Menjual",
+        "kosakataId": "n5-0334",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "売り場",
+        "baca": "うりば",
+        "arti": "Bagian penjualan",
+        "kosakataId": "n4-0361",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "発売",
         "baca": "はつばい",
-        "arti": "",
-        "artiEn": "sale, offering for sale, release (for sale)"
-      },
-      {
-        "kata": "小売",
-        "baca": "こうり",
-        "arti": "",
-        "artiEn": "retail"
+        "arti": "Peluncuran penjualan produk",
+        "kosakataId": "n2-0554",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -2894,28 +3156,31 @@
       "もとお.る",
       "か.える"
     ],
-    "arti": "",
+    "arti": "kali, putaran, berputar",
     "artiEn": "-times, round, game, revolve, counter for occurrences",
     "goresan": 6,
     "radikal": "囗",
     "contoh": [
       {
-        "kata": "回す",
-        "baca": "まわす",
-        "arti": "",
-        "artiEn": "to turn, to rotate, to gyrate"
+        "kata": "回る",
+        "baca": "まわる",
+        "arti": "Berputar",
+        "kosakataId": "n4-0410",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "今回",
         "baca": "こんかい",
-        "arti": "",
-        "artiEn": "now, this time, lately"
+        "arti": "Kali ini",
+        "kosakataId": "n3-0999",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "回向",
-        "baca": "えこう",
-        "arti": "",
-        "artiEn": "Buddhist memorial service, prayers for the repose of the soul"
+        "kata": "回す",
+        "baca": "まわす",
+        "arti": "Memutar, mengedarkan",
+        "kosakataId": "n3-1245",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2940,7 +3205,7 @@
       "あ.くる",
       "あ.かす"
     ],
-    "arti": "",
+    "arti": "terang, jelas, cahaya",
     "artiEn": "bright, light",
     "goresan": 8,
     "radikal": "日",
@@ -2948,20 +3213,23 @@
       {
         "kata": "説明",
         "baca": "せつめい",
-        "arti": "",
-        "artiEn": "explanation, exposition"
+        "arti": "Penjelasan",
+        "kosakataId": "n4-0065",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "明日",
         "baca": "あした",
-        "arti": "",
-        "artiEn": "tomorrow"
+        "arti": "Besok",
+        "kosakataId": "n5-0253",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "明らか",
         "baca": "あきらか",
-        "arti": "",
-        "artiEn": "obvious, evident, clear"
+        "arti": "Jelas, nyata, terang",
+        "kosakataId": "n3-0479",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -2985,28 +3253,31 @@
       "-き.れ",
       "-ぎ.れ"
     ],
-    "arti": "",
+    "arti": "memotong, tajam, akrab",
     "artiEn": "cut, cutoff, be sharp",
     "goresan": 4,
     "radikal": "刀",
     "contoh": [
       {
+        "kata": "切符",
+        "baca": "きっぷ",
+        "arti": "Tiket",
+        "kosakataId": "n5-0163",
+        "kosakataLevel": "N5"
+      },
+      {
         "kata": "大切",
         "baca": "たいせつ",
-        "arti": "",
-        "artiEn": "important, necessary, indispensable"
+        "arti": "Penting",
+        "kosakataId": "n5-0338",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "切る",
         "baca": "きる",
-        "arti": "",
-        "artiEn": "to cut, to cut through, to perform (surgery)"
-      },
-      {
-        "kata": "切符",
-        "baca": "きっぷ",
-        "arti": "",
-        "artiEn": "ticket"
+        "arti": "Memotong",
+        "kosakataId": "n5-0361",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -3030,28 +3301,31 @@
       "あ.わせる",
       "-あ.わせる"
     ],
-    "arti": "",
+    "arti": "cocok, cocokkan, bergabung",
     "artiEn": "fit, suit, join, 0.1",
     "goresan": 6,
     "radikal": "口",
     "contoh": [
       {
-        "kata": "都合",
-        "baca": "つごう",
-        "arti": "",
-        "artiEn": "circumstances, condition, convenience"
-      },
-      {
         "kata": "合う",
         "baca": "あう",
-        "arti": "",
-        "artiEn": "to come together, to merge, to unite"
+        "arti": "Cocok, bertemu",
+        "kosakataId": "n4-0200",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "場合",
         "baca": "ばあい",
-        "arti": "",
-        "artiEn": "case, situation"
+        "arti": "Kasus, keadaan",
+        "kosakataId": "n4-0237",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "都合",
+        "baca": "つごう",
+        "arti": "Kondisi, kenyamanan waktu",
+        "kosakataId": "n4-0342",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3068,7 +3342,7 @@
       "われ",
       "つかさ"
     ],
-    "arti": "",
+    "arti": "panggung, dudukan, satuan mesin/kendaraan",
     "artiEn": "pedestal, a stand, counter for machines and vehicles",
     "goresan": 5,
     "radikal": "至",
@@ -3076,20 +3350,23 @@
       {
         "kata": "台風",
         "baca": "たいふう",
-        "arti": "",
-        "artiEn": "typhoon, hurricane"
+        "arti": "Topan",
+        "kosakataId": "n4-0103",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "台所",
         "baca": "だいどころ",
-        "arti": "",
-        "artiEn": "kitchen, financial situation"
+        "arti": "Dapur",
+        "kosakataId": "n5-0177",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "台無し",
         "baca": "だいなし",
-        "arti": "",
-        "artiEn": "mess, spoiled, spoilt"
+        "arti": "Rusak berantakan, hancur sia-sia",
+        "kosakataId": "n1-1129",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3107,7 +3384,7 @@
       "たの.しむ",
       "この.む"
     ],
-    "arti": "",
+    "arti": "musik, menyenangkan, nyaman, mudah",
     "artiEn": "music, comfort, ease",
     "goresan": 13,
     "radikal": "木",
@@ -3115,20 +3392,23 @@
       {
         "kata": "音楽",
         "baca": "おんがく",
-        "arti": "",
-        "artiEn": "music, musical movement"
+        "arti": "Musik",
+        "kosakataId": "n5-0110",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "楽しい",
         "baca": "たのしい",
-        "arti": "",
-        "artiEn": "enjoyable, fun"
+        "arti": "Menyenangkan",
+        "kosakataId": "n5-0292",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "楽",
-        "baca": "らく",
-        "arti": "",
-        "artiEn": "comfort, ease, raku pottery"
+        "kata": "楽しむ",
+        "baca": "たのしむ",
+        "arti": "Menikmati",
+        "kosakataId": "n4-0216",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3146,7 +3426,7 @@
       "-び.き",
       "ひ.ける"
     ],
-    "arti": "",
+    "arti": "menarik, mengutip",
     "artiEn": "pull, tug, jerk, admit, install, quote, refer to",
     "goresan": 4,
     "radikal": "弓",
@@ -3154,20 +3434,23 @@
       {
         "kata": "引っ越す",
         "baca": "ひっこす",
-        "arti": "",
-        "artiEn": "to move (house), to change residence"
+        "arti": "Pindah rumah",
+        "kosakataId": "n4-0309",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "取引",
-        "baca": "とりひき",
-        "arti": "",
-        "artiEn": "transactions, dealings, business"
+        "kata": "引き出し",
+        "baca": "ひきだし",
+        "arti": "Laci",
+        "kosakataId": "n4-0347",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "引退",
-        "baca": "いんたい",
-        "arti": "",
-        "artiEn": "retirement"
+        "kata": "引き出す",
+        "baca": "ひきだす",
+        "arti": "Menarik keluar, mengambil uang",
+        "kosakataId": "n4-0358",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3182,7 +3465,7 @@
       "うた",
       "うた.う"
     ],
-    "arti": "",
+    "arti": "lagu, bernyanyi",
     "artiEn": "song, sing",
     "goresan": 14,
     "radikal": "欠",
@@ -3190,20 +3473,23 @@
       {
         "kata": "歌",
         "baca": "うた",
-        "arti": "",
-        "artiEn": "song, classical Japanese poetry (esp. tanka), modern poetry"
+        "arti": "Lagu",
+        "kosakataId": "n5-0135",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "歌手",
         "baca": "かしゅ",
-        "arti": "",
-        "artiEn": "singer"
+        "arti": "Penyanyi",
+        "kosakataId": "n3-0444",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "歌舞伎",
-        "baca": "かぶき",
-        "arti": "",
-        "artiEn": "kabuki, Japanese classical drama"
+        "kata": "歌う",
+        "baca": "うたう",
+        "arti": "Menyanyi",
+        "kosakataId": "n5-0311",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -3217,28 +3503,31 @@
     "kunyomi": [
       "もち.いる"
     ],
-    "arti": "",
+    "arti": "menggunakan, urusan, keperluan",
     "artiEn": "utilize, business, service, use, employ",
     "goresan": 5,
     "radikal": "用",
     "contoh": [
       {
-        "kata": "用意",
-        "baca": "ようい",
-        "arti": "",
-        "artiEn": "preparation, arrangements, provision"
-      },
-      {
         "kata": "利用",
         "baca": "りよう",
-        "arti": "",
-        "artiEn": "use, utilization, utilisation"
+        "arti": "Pemakaian",
+        "kosakataId": "n4-0217",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "用いる",
-        "baca": "もちいる",
-        "arti": "",
-        "artiEn": "to use, to make use of, to utilize"
+        "kata": "用意",
+        "baca": "ようい",
+        "arti": "Persiapan",
+        "kosakataId": "n4-0276",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "用",
+        "baca": "よう",
+        "arti": "Urusan, keperluan",
+        "kosakataId": "n4-0520",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3255,7 +3544,7 @@
       "よ",
       "さんじゅう"
     ],
-    "arti": "",
+    "arti": "dunia, generasi, masyarakat",
     "artiEn": "generation, world, society, public",
     "goresan": 5,
     "radikal": "一",
@@ -3263,20 +3552,23 @@
       {
         "kata": "世界",
         "baca": "せかい",
-        "arti": "",
-        "artiEn": "the world, society, the universe"
-      },
-      {
-        "kata": "世の中",
-        "baca": "よのなか",
-        "arti": "",
-        "artiEn": "society, the world, the times"
+        "arti": "Dunia",
+        "kosakataId": "n4-0068",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "世紀",
         "baca": "せいき",
-        "arti": "",
-        "artiEn": "century, era"
+        "arti": "Abad",
+        "kosakataId": "n3-0426",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "世の中",
+        "baca": "よのなか",
+        "arti": "Masyarakat, dunia",
+        "kosakataId": "n3-1009",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3294,28 +3586,31 @@
       "おも",
       "あるじ"
     ],
-    "arti": "",
+    "arti": "utama, tuan, pemilik, pemimpin",
     "artiEn": "lord, chief, master, main thing, principal",
     "goresan": 5,
     "radikal": "丶",
     "contoh": [
       {
+        "kata": "ご主人",
+        "baca": "ごしゅじん",
+        "arti": "Suami Anda",
+        "kosakataId": "n4-0478",
+        "kosakataLevel": "N4"
+      },
+      {
         "kata": "主要",
         "baca": "しゅよう",
-        "arti": "",
-        "artiEn": "chief, main, principal"
+        "arti": "Utama, pokok, penting",
+        "kosakataId": "n3-1148",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "主に",
         "baca": "おもに",
-        "arti": "",
-        "artiEn": "mainly, primarily"
-      },
-      {
-        "kata": "地主",
-        "baca": "じぬし",
-        "arti": "",
-        "artiEn": "landlord, landowner"
+        "arti": "Terutama, sebagian besar",
+        "kosakataId": "n3-1626",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3332,7 +3627,7 @@
       "-の.り",
       "の.せる"
     ],
-    "arti": "",
+    "arti": "naik (kendaraan), perkalian",
     "artiEn": "ride, power, multiplication, record, no. of vehicles, board, mount, join",
     "goresan": 9,
     "radikal": "丿",
@@ -3340,20 +3635,23 @@
       {
         "kata": "乗り換える",
         "baca": "のりかえる",
-        "arti": "",
-        "artiEn": "to transfer (trains), to change (bus, train)"
+        "arti": "Berganti (kereta)",
+        "kosakataId": "n4-0324",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "乗る",
         "baca": "のる",
-        "arti": "",
-        "artiEn": "to get on (train, plane, bus"
+        "arti": "Naik (kendaraan)",
+        "kosakataId": "n5-0272",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "乗客",
-        "baca": "じょうきゃく",
-        "arti": "",
-        "artiEn": "passenger"
+        "kata": "乗り物",
+        "baca": "のりもの",
+        "arti": "Kendaraan",
+        "kosakataId": "n4-0148",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3370,7 +3668,7 @@
       "つか.う",
       "つか.える"
     ],
-    "arti": "",
+    "arti": "hal, perkara, urusan, kejadian",
     "artiEn": "matter, thing, fact, business, reason, possibly",
     "goresan": 8,
     "radikal": "亅",
@@ -3378,20 +3676,23 @@
       {
         "kata": "事故",
         "baca": "じこ",
-        "arti": "",
-        "artiEn": "accident, incident, trouble"
-      },
-      {
-        "kata": "食事",
-        "baca": "しょくじ",
-        "arti": "",
-        "artiEn": "meal, to eat"
+        "arti": "Kecelakaan",
+        "kosakataId": "n4-0058",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "返事",
         "baca": "へんじ",
-        "arti": "",
-        "artiEn": "reply, answer, response"
+        "arti": "Balasan, jawaban",
+        "kosakataId": "n4-0229",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "火事",
+        "baca": "かじ",
+        "arti": "Kebakaran",
+        "kosakataId": "n4-0255",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3406,7 +3707,7 @@
     "kunyomi": [
       "つか.える"
     ],
-    "arti": "",
+    "arti": "melayani, bekerja, pejabat",
     "artiEn": "attend, doing, official, serve",
     "goresan": 5,
     "radikal": "人",
@@ -3414,20 +3715,23 @@
       {
         "kata": "仕方",
         "baca": "しかた",
-        "arti": "",
-        "artiEn": "way, method, means"
+        "arti": "Cara",
+        "kosakataId": "n4-0298",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "仕事",
         "baca": "しごと",
-        "arti": "",
-        "artiEn": "work, job, business"
+        "arti": "Pekerjaan",
+        "kosakataId": "n5-0087",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "仕える",
         "baca": "つかえる",
-        "arti": "",
-        "artiEn": "to serve, to work for, to attend"
+        "arti": "Mengabdi melayani (atasan/kerajaan)",
+        "kosakataId": "n1-1421",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3450,7 +3754,7 @@
       "よ",
       "しろ"
     ],
-    "arti": "",
+    "arti": "menggantikan, zaman, generasi, biaya",
     "artiEn": "substitute, change, convert, replace, period, age, generation, charge, rate, fee",
     "goresan": 5,
     "radikal": "人",
@@ -3458,20 +3762,23 @@
       {
         "kata": "時代",
         "baca": "じだい",
-        "arti": "",
-        "artiEn": "period, epoch, era"
+        "arti": "Zaman",
+        "kosakataId": "n4-0228",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "代わり",
         "baca": "かわり",
-        "arti": "",
-        "artiEn": "substitute, replacement, substituting"
+        "arti": "Pengganti",
+        "kosakataId": "n4-0261",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "代",
         "baca": "しろ",
-        "arti": "",
-        "artiEn": "substitution, material, price"
+        "arti": "Pengganti, zaman, biaya",
+        "kosakataId": "n1-2806",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3489,7 +3796,7 @@
       "す.まう",
       "-ず.まい"
     ],
-    "arti": "",
+    "arti": "tinggal, menetap",
     "artiEn": "dwell, reside, live, inhabit",
     "goresan": 7,
     "radikal": "人",
@@ -3497,20 +3804,23 @@
       {
         "kata": "住所",
         "baca": "じゅうしょ",
-        "arti": "",
-        "artiEn": "address (e.g. of house), residence, domicile"
+        "arti": "Alamat",
+        "kosakataId": "n4-0098",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "住む",
         "baca": "すむ",
-        "arti": "",
-        "artiEn": "to live (of humans), to reside, to inhabit"
+        "arti": "Tinggal",
+        "kosakataId": "n5-0451",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "住宅",
         "baca": "じゅうたく",
-        "arti": "",
-        "artiEn": "residence, housing, residential building"
+        "arti": "Perumahan, rumah tinggal",
+        "kosakataId": "n3-0939",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3527,7 +3837,7 @@
       "-つか.い",
       "-づか.い"
     ],
-    "arti": "",
+    "arti": "menggunakan, memakai, utusan",
     "artiEn": "use",
     "goresan": 8,
     "radikal": "人",
@@ -3535,14 +3845,23 @@
       {
         "kata": "使う",
         "baca": "つかう",
-        "arti": "",
-        "artiEn": "to use (a thing, method, etc.)"
+        "arti": "Menggunakan",
+        "kosakataId": "n5-0262",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "使用",
         "baca": "しよう",
-        "arti": "",
-        "artiEn": "use, application, employment"
+        "arti": "Penggunaan, pemakaian",
+        "kosakataId": "n3-0611",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "大使館",
+        "baca": "たいしかん",
+        "arti": "Kedutaan besar",
+        "kosakataId": "n5-0215",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -3560,7 +3879,7 @@
       "うつ-",
       "うつ.し"
     ],
-    "arti": "",
+    "arti": "menyalin, memotret, menggambarkan",
     "artiEn": "copy, be photographed, describe",
     "goresan": 5,
     "radikal": "宀",
@@ -3568,20 +3887,23 @@
       {
         "kata": "写す",
         "baca": "うつす",
-        "arti": "",
-        "artiEn": "to transcribe, to duplicate, to reproduce"
+        "arti": "Menyalin, memotret",
+        "kosakataId": "n4-0370",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "写真",
         "baca": "しゃしん",
-        "arti": "",
-        "artiEn": "photograph, photo, picture"
+        "arti": "Foto",
+        "kosakataId": "n5-0143",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "写経",
-        "baca": "しゃきょう",
-        "arti": "",
-        "artiEn": "hand-copied sutras, copying of a sutra"
+        "kata": "複写",
+        "baca": "ふくしゃ",
+        "arti": "Penyalinan, fotokopi",
+        "kosakataId": "n2-0360",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -3595,7 +3917,7 @@
     "kunyomi": [
       "つと.める"
     ],
-    "arti": "",
+    "arti": "berusaha keras, tekun",
     "artiEn": "exertion",
     "goresan": 10,
     "radikal": "力",
@@ -3603,8 +3925,16 @@
       {
         "kata": "勉強",
         "baca": "べんきょう",
-        "arti": "",
-        "artiEn": "study, diligence, discount"
+        "arti": "Belajar",
+        "kosakataId": "n5-0256",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "勤勉",
+        "baca": "きんべん",
+        "arti": "Rajin, tekun bekerja",
+        "kosakataId": "n1-0530",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3619,28 +3949,31 @@
       "うご.く",
       "うご.かす"
     ],
-    "arti": "",
+    "arti": "bergerak, gerakan, berubah",
     "artiEn": "move, motion, change, confusion, shift, shake",
     "goresan": 11,
     "radikal": "力",
     "contoh": [
       {
-        "kata": "運動",
-        "baca": "うんどう",
-        "arti": "",
-        "artiEn": "exercise, physical training, work-out"
-      },
-      {
         "kata": "動物",
         "baca": "どうぶつ",
-        "arti": "",
-        "artiEn": "animal"
+        "arti": "Hewan",
+        "kosakataId": "n5-0122",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "動き",
-        "baca": "うごき",
-        "arti": "",
-        "artiEn": "movement, move, motion"
+        "kata": "動く",
+        "baca": "うごく",
+        "arti": "Bergerak",
+        "kosakataId": "n4-0398",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "動物園",
+        "baca": "どうぶつえん",
+        "arti": "Kebun binatang",
+        "kosakataId": "n4-0054",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3654,7 +3987,7 @@
       "コウ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "distrik, wilayah, pembagian",
     "artiEn": "ward, district",
     "goresan": 4,
     "radikal": "匸",
@@ -3662,8 +3995,23 @@
       {
         "kata": "区別",
         "baca": "くべつ",
-        "arti": "",
-        "artiEn": "distinction, differentiation, classification"
+        "arti": "Pembedaan, klasifikasi",
+        "kosakataId": "n3-1243",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "地区",
+        "baca": "ちく",
+        "arti": "Distrik, kawasan",
+        "kosakataId": "n3-0946",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "区域",
+        "baca": "くいき",
+        "arti": "Zona area, kawasan tertentu",
+        "kosakataId": "n2-1559",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -3679,7 +4027,7 @@
       "い.する",
       "くすし"
     ],
-    "arti": "",
+    "arti": "dokter, kedokteran, medis",
     "artiEn": "doctor, medicine",
     "goresan": 7,
     "radikal": "酉",
@@ -3687,14 +4035,23 @@
       {
         "kata": "医者",
         "baca": "いしゃ",
-        "arti": "",
-        "artiEn": "(medical) doctor, physician"
+        "arti": "Dokter",
+        "kosakataId": "n5-0274",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "医療",
-        "baca": "いりょう",
-        "arti": "",
-        "artiEn": "medical care, medical treatment"
+        "kata": "医学",
+        "baca": "いがく",
+        "arti": "Ilmu kedokteran",
+        "kosakataId": "n4-0127",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "歯医者",
+        "baca": "はいしゃ",
+        "arti": "Dokter gigi",
+        "kosakataId": "n4-0435",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3710,7 +4067,7 @@
       "さ.る",
       "-さ.る"
     ],
-    "arti": "",
+    "arti": "pergi, lalu, meninggalkan",
     "artiEn": "gone, past, quit, leave, elapse, eliminate, divorce",
     "goresan": 5,
     "radikal": "厶",
@@ -3718,20 +4075,23 @@
       {
         "kata": "去年",
         "baca": "きょねん",
-        "arti": "",
-        "artiEn": "last year"
+        "arti": "Tahun lalu",
+        "kosakataId": "n5-0357",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "過去",
         "baca": "かこ",
-        "arti": "",
-        "artiEn": "the past, bygone days, the previous"
+        "arti": "Masa lalu",
+        "kosakataId": "n3-0385",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "去る",
         "baca": "さる",
-        "arti": "",
-        "artiEn": "to leave, to go away, to pass"
+        "arti": "Pergi meninggalkan, berlalu",
+        "kosakataId": "n3-1198",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3746,7 +4106,7 @@
       "あじ",
       "あじ.わう"
     ],
-    "arti": "",
+    "arti": "rasa, cita rasa, makna",
     "artiEn": "flavor, taste",
     "goresan": 8,
     "radikal": "口",
@@ -3754,20 +4114,23 @@
       {
         "kata": "味",
         "baca": "あじ",
-        "arti": "",
-        "artiEn": "flavor, flavour, taste"
+        "arti": "Rasa",
+        "kosakataId": "n4-0281",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "趣味",
         "baca": "しゅみ",
-        "arti": "",
-        "artiEn": "hobby, pastime, tastes"
+        "arti": "Hobi",
+        "kosakataId": "n4-0101",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "興味",
         "baca": "きょうみ",
-        "arti": "",
-        "artiEn": "interest (in something), curiosity (about something), zest (for)"
+        "arti": "Minat",
+        "kosakataId": "n4-0227",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -3782,7 +4145,7 @@
     "kunyomi": [
       "しな"
     ],
-    "arti": "",
+    "arti": "barang, produk, mutu, martabat",
     "artiEn": "goods, refinement, dignity, article, counter for meal courses",
     "goresan": 9,
     "radikal": "口",
@@ -3790,20 +4153,23 @@
       {
         "kata": "品物",
         "baca": "しなもの",
-        "arti": "",
-        "artiEn": "goods, article, thing"
+        "arti": "Barang",
+        "kosakataId": "n4-0310",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "食料品",
+        "baca": "しょくりょうひん",
+        "arti": "Bahan makanan",
+        "kosakataId": "n4-0364",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "作品",
         "baca": "さくひん",
-        "arti": "",
-        "artiEn": "work (e.g. book, film, composition"
-      },
-      {
-        "kata": "出品",
-        "baca": "しゅっぴん",
-        "arti": "",
-        "artiEn": "exhibit, display, putting up for sale"
+        "arti": "Karya seni/sastra",
+        "kosakataId": "n3-0403",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3815,7 +4181,7 @@
       "イン"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "anggota, pegawai, petugas",
     "artiEn": "employee, member, number, the one in charge",
     "goresan": 10,
     "radikal": "口",
@@ -3823,20 +4189,23 @@
       {
         "kata": "店員",
         "baca": "てんいん",
-        "arti": "",
-        "artiEn": "shop assistant, employee, clerk"
+        "arti": "Pegawai toko",
+        "kosakataId": "n4-0330",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "会員",
-        "baca": "かいいん",
-        "arti": "",
-        "artiEn": "member, the membership"
+        "kata": "公務員",
+        "baca": "こうむいん",
+        "arti": "Pegawai negeri",
+        "kosakataId": "n4-0158",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "委員",
         "baca": "いいん",
-        "arti": "",
-        "artiEn": "committee member"
+        "arti": "Anggota komite/panitia",
+        "kosakataId": "n3-0935",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3852,7 +4221,7 @@
       "と.い",
       "とん"
     ],
-    "arti": "",
+    "arti": "pertanyaan, bertanya, masalah",
     "artiEn": "question, ask, problem",
     "goresan": 11,
     "radikal": "口",
@@ -3860,20 +4229,23 @@
       {
         "kata": "問題",
         "baca": "もんだい",
-        "arti": "",
-        "artiEn": "question (e.g. on a test), problem, problem (e.g. societal"
+        "arti": "Soal, masalah",
+        "kosakataId": "n5-0089",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "質問",
         "baca": "しつもん",
-        "arti": "",
-        "artiEn": "question, inquiry, enquiry"
+        "arti": "Pertanyaan",
+        "kosakataId": "n5-0307",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "問う",
         "baca": "とう",
-        "arti": "",
-        "artiEn": "to ask, to inquire, to charge (e.g. with a crime)"
+        "arti": "Mempertanyakan, menanyakan",
+        "kosakataId": "n1-0471",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3889,7 +4261,7 @@
       "-はじ.める",
       "はじ.まる"
     ],
-    "arti": "",
+    "arti": "mulai, memulai",
     "artiEn": "commence, begin",
     "goresan": 8,
     "radikal": "女",
@@ -3897,20 +4269,23 @@
       {
         "kata": "始まる",
         "baca": "はじまる",
-        "arti": "",
-        "artiEn": "to begin, to start, to commence"
+        "arti": "Mulai",
+        "kosakataId": "n5-0483",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "始める",
+        "baca": "はじめる",
+        "arti": "Memulai",
+        "kosakataId": "n4-0178",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "開始",
         "baca": "かいし",
-        "arti": "",
-        "artiEn": "start, commencement, beginning"
-      },
-      {
-        "kata": "始終",
-        "baca": "しじゅう",
-        "arti": "",
-        "artiEn": "continuously, from beginning to end, from first to last"
+        "arti": "Memulai, permulaan",
+        "kosakataId": "n3-1265",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -3924,7 +4299,7 @@
     "kunyomi": [
       "さむ.い"
     ],
-    "arti": "",
+    "arti": "dingin (cuaca)",
     "artiEn": "cold",
     "goresan": 12,
     "radikal": "宀",
@@ -3932,14 +4307,23 @@
       {
         "kata": "寒い",
         "baca": "さむい",
-        "arti": "",
-        "artiEn": "cold (e.g. weather), uninteresting (esp. joke), lame"
+        "arti": "Dingin (cuaca)",
+        "kosakataId": "n5-0474",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "寒冷",
-        "baca": "かんれい",
-        "arti": "",
-        "artiEn": "cold, coldness, chilliness"
+        "kata": "寒帯",
+        "baca": "かんたい",
+        "arti": "Zona iklim dingin/kutub",
+        "kosakataId": "n2-1530",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "寒気",
+        "baca": "さむけ",
+        "arti": "Rasa menggigil kedinginan",
+        "kosakataId": "n1-0509",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -3953,7 +4337,7 @@
     "kunyomi": [
       "や"
     ],
-    "arti": "",
+    "arti": "atap, rumah, toko, penjual",
     "artiEn": "roof, house, shop, dealer, seller",
     "goresan": 9,
     "radikal": "尸",
@@ -3961,20 +4345,23 @@
       {
         "kata": "屋上",
         "baca": "おくじょう",
-        "arti": "",
-        "artiEn": "rooftop"
+        "arti": "Atap (rooftop)",
+        "kosakataId": "n4-0372",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "部屋",
         "baca": "へや",
-        "arti": "",
-        "artiEn": "room, chamber, apartment"
+        "arti": "Kamar, ruangan",
+        "kosakataId": "n5-0090",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "八百屋",
         "baca": "やおや",
-        "arti": "",
-        "artiEn": "greengrocer"
+        "arti": "Toko sayur dan buah",
+        "kosakataId": "n5-0231",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -3991,7 +4378,7 @@
       "たび",
       "-た.い"
     ],
-    "arti": "",
+    "arti": "derajat, kali, ukuran, tingkat",
     "artiEn": "degrees, occurrence, time, counter for occurrences",
     "goresan": 9,
     "radikal": "广",
@@ -3999,20 +4386,23 @@
       {
         "kata": "今度",
         "baca": "こんど",
-        "arti": "",
-        "artiEn": "this time, now, next time"
+        "arti": "Kali ini, lain kali",
+        "kosakataId": "n4-0219",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "一度",
+        "baca": "いちど",
+        "arti": "Sekali",
+        "kosakataId": "n4-0236",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "支度",
         "baca": "したく",
-        "arti": "",
-        "artiEn": "preparation, arrangements"
-      },
-      {
-        "kata": "度々",
-        "baca": "たびたび",
-        "arti": "",
-        "artiEn": "often, again and again, over and over again"
+        "arti": "Persiapan, berkemas",
+        "kosakataId": "n3-0876",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4027,28 +4417,31 @@
       "ま.つ",
       "-ま.ち"
     ],
-    "arti": "",
+    "arti": "menunggu, bergantung pada",
     "artiEn": "wait, depend on",
     "goresan": 9,
     "radikal": "彳",
     "contoh": [
       {
-        "kata": "招待",
-        "baca": "しょうたい",
-        "arti": "",
-        "artiEn": "invitation"
-      },
-      {
         "kata": "待つ",
         "baca": "まつ",
-        "arti": "",
-        "artiEn": "to wait, to await, to look forward to"
+        "arti": "Menunggu",
+        "kosakataId": "n5-0264",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "期待",
         "baca": "きたい",
-        "arti": "",
-        "artiEn": "expectation, anticipation, hope"
+        "arti": "Harapan, ekspektasi",
+        "kosakataId": "n3-0344",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "招待",
+        "baca": "しょうたい",
+        "arti": "Undangan, mengundang",
+        "kosakataId": "n3-0771",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4063,28 +4456,31 @@
       "いそ.ぐ",
       "いそ.ぎ"
     ],
-    "arti": "",
+    "arti": "terburu-buru, darurat, mendadak, curam",
     "artiEn": "hurry, emergency, sudden, steep",
     "goresan": 9,
     "radikal": "心",
     "contoh": [
       {
-        "kata": "特急",
-        "baca": "とっきゅう",
-        "arti": "",
-        "artiEn": "limited express (train, faster than an express), great hurry"
+        "kata": "急",
+        "baca": "きゅう",
+        "arti": "Mendadak",
+        "kosakataId": "n4-0348",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "急ぐ",
         "baca": "いそぐ",
-        "arti": "",
-        "artiEn": "to hurry, to rush, to hasten"
+        "arti": "Bergegas",
+        "kosakataId": "n4-0192",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "急",
-        "baca": "きゅう",
-        "arti": "",
-        "artiEn": "sudden, abrupt, unexpected"
+        "kata": "特急",
+        "baca": "とっきゅう",
+        "arti": "Kereta ekspres terbatas",
+        "kosakataId": "n4-0380",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -4107,7 +4503,7 @@
       "いずくんぞ",
       "にく.む"
     ],
-    "arti": "",
+    "arti": "buruk, jahat, salah",
     "artiEn": "bad, vice, rascal, false, evil, wrong",
     "goresan": 11,
     "radikal": "心",
@@ -4115,20 +4511,23 @@
       {
         "kata": "悪い",
         "baca": "わるい",
-        "arti": "",
-        "artiEn": "bad, poor, inferior"
+        "arti": "Buruk, jelek",
+        "kosakataId": "n5-0457",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "悪魔",
         "baca": "あくま",
-        "arti": "",
-        "artiEn": "devil, demon, fiend"
+        "arti": "Iblis, setan",
+        "kosakataId": "n3-0266",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "悪化",
         "baca": "あっか",
-        "arti": "",
-        "artiEn": "(suffer) deterioration, growing worse, aggravation"
+        "arti": "Memburuknya kondisi",
+        "kosakataId": "n1-0918",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4140,28 +4539,31 @@
       "イ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "pikiran, maksud, makna, perasaan",
     "artiEn": "idea, mind, heart, taste, thought, desire, care, liking",
     "goresan": 13,
     "radikal": "心",
     "contoh": [
       {
+        "kata": "注意",
+        "baca": "ちゅうい",
+        "arti": "Perhatian, hati-hati",
+        "kosakataId": "n4-0061",
+        "kosakataLevel": "N4"
+      },
+      {
         "kata": "意見",
         "baca": "いけん",
-        "arti": "",
-        "artiEn": "opinion, view, comment"
+        "arti": "Pendapat",
+        "kosakataId": "n4-0185",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "用意",
         "baca": "ようい",
-        "arti": "",
-        "artiEn": "preparation, arrangements, provision"
-      },
-      {
-        "kata": "注意",
-        "baca": "ちゅうい",
-        "arti": "",
-        "artiEn": "caution, being careful, attention (heed)"
+        "arti": "Persiapan",
+        "kosakataId": "n4-0276",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -4178,28 +4580,31 @@
       "どころ",
       "とこ"
     ],
-    "arti": "",
+    "arti": "tempat, lokasi",
     "artiEn": "place",
     "goresan": 8,
     "radikal": "戸",
     "contoh": [
       {
-        "kata": "場所",
-        "baca": "ばしょ",
-        "arti": "",
-        "artiEn": "place, location, spot"
+        "kata": "住所",
+        "baca": "じゅうしょ",
+        "arti": "Alamat",
+        "kosakataId": "n4-0098",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "近所",
         "baca": "きんじょ",
-        "arti": "",
-        "artiEn": "neighbourhood, neighborhood"
+        "arti": "Tetangga, lingkungan sekitar",
+        "kosakataId": "n4-0169",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "住所",
-        "baca": "じゅうしょ",
-        "arti": "",
-        "artiEn": "address (e.g. of house), residence, domicile"
+        "kata": "場所",
+        "baca": "ばしょ",
+        "arti": "Tempat",
+        "kosakataId": "n4-0215",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -4215,7 +4620,7 @@
       "-も.ち",
       "も.てる"
     ],
-    "arti": "",
+    "arti": "memegang, membawa, memiliki",
     "artiEn": "hold, have",
     "goresan": 9,
     "radikal": "手",
@@ -4223,14 +4628,23 @@
       {
         "kata": "持つ",
         "baca": "もつ",
-        "arti": "",
-        "artiEn": "to hold (in one's hand), to take, to carry"
+        "arti": "Membawa, memegang",
+        "kosakataId": "n5-0243",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "気持ち",
+        "baca": "きもち",
+        "arti": "Perasaan",
+        "kosakataId": "n4-0230",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "維持",
         "baca": "いじ",
-        "arti": "",
-        "artiEn": "maintenance, preservation, improvement"
+        "arti": "Pemeliharaan, mempertahankan",
+        "kosakataId": "n3-1257",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4244,7 +4658,7 @@
     "kunyomi": [
       "たび"
     ],
-    "arti": "",
+    "arti": "perjalanan, wisata",
     "artiEn": "trip, travel",
     "goresan": 10,
     "radikal": "方",
@@ -4252,20 +4666,23 @@
       {
         "kata": "旅館",
         "baca": "りょかん",
-        "arti": "",
-        "artiEn": "ryokan, Japanese-style lodging, usu. professionally-run"
+        "arti": "Penginapan tradisional (ryokan)",
+        "kosakataId": "n4-0149",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "旅行",
         "baca": "りょこう",
-        "arti": "",
-        "artiEn": "travel, trip"
+        "arti": "Perjalanan, bepergian",
+        "kosakataId": "n5-0106",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "旅",
         "baca": "たび",
-        "arti": "",
-        "artiEn": "travel, trip, journey"
+        "arti": "Perjalanan wisata",
+        "kosakataId": "n3-0471",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4277,7 +4694,7 @@
       "ゾク"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "keluarga, suku, golongan",
     "artiEn": "tribe, family",
     "goresan": 11,
     "radikal": "方",
@@ -4285,8 +4702,23 @@
       {
         "kata": "家族",
         "baca": "かぞく",
-        "arti": "",
-        "artiEn": "family, members of a family"
+        "arti": "Keluarga",
+        "kosakataId": "n5-0114",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "民族",
+        "baca": "みんぞく",
+        "arti": "Bangsa, suku bangsa, etnis",
+        "kosakataId": "n1-0256",
+        "kosakataLevel": "N1"
+      },
+      {
+        "kata": "貴族",
+        "baca": "きぞく",
+        "arti": "Kaum bangsawan, ningrat",
+        "kosakataId": "n1-0306",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4300,7 +4732,7 @@
     "kunyomi": [
       "あつ.い"
     ],
-    "arti": "",
+    "arti": "panas (cuaca/musim panas)",
     "artiEn": "sultry, hot, summer heat",
     "goresan": 12,
     "radikal": "日",
@@ -4308,20 +4740,22 @@
       {
         "kata": "暑い",
         "baca": "あつい",
-        "arti": "",
-        "artiEn": "hot (weather, etc.), warm"
-      },
-      {
-        "kata": "残暑",
-        "baca": "ざんしょ",
-        "arti": "",
-        "artiEn": "late summer heat, lingering summer heat"
+        "arti": "Panas (cuaca)",
+        "kosakataId": "n5-0487",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "蒸し暑い",
         "baca": "むしあつい",
-        "arti": "",
-        "artiEn": "humid, sultry"
+        "arti": "Panas dan lembap, gerah",
+        "kosakataId": "n2-0908",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "残暑",
+        "baca": "ざんしょ",
+        "arti": "sisa panas akhir musim panas",
+        "artiEn": "late summer heat, lingering summer heat"
       }
     ]
   },
@@ -4337,7 +4771,7 @@
       "くら.む",
       "くれ.る"
     ],
-    "arti": "",
+    "arti": "gelap, suram, menghafal",
     "artiEn": "darkness, disappear, shade, informal, grow dark, be blinded",
     "goresan": 13,
     "radikal": "日",
@@ -4345,20 +4779,23 @@
       {
         "kata": "暗い",
         "baca": "くらい",
-        "arti": "",
-        "artiEn": "dark, gloomy, dark (in colour)"
-      },
-      {
-        "kata": "暗殺",
-        "baca": "あんさつ",
-        "arti": "",
-        "artiEn": "assassination"
+        "arti": "Gelap",
+        "kosakataId": "n5-0490",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "薄暗い",
         "baca": "うすぐらい",
-        "arti": "",
-        "artiEn": "dim, gloomy"
+        "arti": "Remang-remang, agak gelap",
+        "kosakataId": "n2-0952",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "暗殺",
+        "baca": "あんさつ",
+        "arti": "Pembunuhan terencana (tokoh penting)",
+        "kosakataId": "n1-0046",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4373,7 +4810,7 @@
     "kunyomi": [
       "あ.る"
     ],
-    "arti": "",
+    "arti": "ada, memiliki, terjadi",
     "artiEn": "possess, have, exist, happen, occur, approx",
     "goresan": 6,
     "radikal": "月",
@@ -4381,20 +4818,23 @@
       {
         "kata": "有名",
         "baca": "ゆうめい",
-        "arti": "",
-        "artiEn": "famous, fame"
+        "arti": "Terkenal",
+        "kosakataId": "n5-0309",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "有無",
         "baca": "うむ",
-        "arti": "",
-        "artiEn": "existence or nonexistence, presence or absence, consent or refusal"
+        "arti": "Ada tidaknya, eksistensi",
+        "kosakataId": "n2-0763",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "有様",
-        "baca": "ありさま",
-        "arti": "",
-        "artiEn": "state, condition, circumstances"
+        "kata": "有能",
+        "baca": "ゆうのう",
+        "arti": "Berkemampuan, cakap, kompeten",
+        "kosakataId": "n3-1010",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4406,7 +4846,7 @@
       "フク"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "pakaian, baju, mematuhi",
     "artiEn": "clothing, admit, obey, discharge",
     "goresan": 8,
     "radikal": "月",
@@ -4414,20 +4854,23 @@
       {
         "kata": "洋服",
         "baca": "ようふく",
-        "arti": "",
-        "artiEn": "Western-style clothes (cf traditional Japanese clothes)"
-      },
-      {
-        "kata": "軍服",
-        "baca": "ぐんぷく",
-        "arti": "",
-        "artiEn": "military or naval uniform"
+        "arti": "Pakaian gaya Barat",
+        "kosakataId": "n5-0417",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "克服",
         "baca": "こくふく",
-        "arti": "",
-        "artiEn": "conquest (of a difficulty, illness, handicap"
+        "arti": "Mengatasi, menaklukkan",
+        "kosakataId": "n3-0812",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "服",
+        "baca": "ふく",
+        "arti": "Pakaian",
+        "kosakataId": "n5-0314",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -4442,28 +4885,31 @@
     "kunyomi": [
       "わざ"
     ],
-    "arti": "",
+    "arti": "usaha, bisnis, pekerjaan, industri",
     "artiEn": "business, vocation, arts, performance",
     "goresan": 13,
     "radikal": "木",
     "contoh": [
       {
-        "kata": "卒業",
-        "baca": "そつぎょう",
-        "arti": "",
-        "artiEn": "graduation, completion (e.g. of a course), outgrowing something"
-      },
-      {
         "kata": "産業",
         "baca": "さんぎょう",
-        "arti": "",
-        "artiEn": "industry, livelihood, occupation"
+        "arti": "Industri",
+        "kosakataId": "n4-0053",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "卒業",
+        "baca": "そつぎょう",
+        "arti": "Kelulusan",
+        "kosakataId": "n4-0104",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "授業",
         "baca": "じゅぎょう",
-        "arti": "",
-        "artiEn": "lesson, class work, teaching"
+        "arti": "Pelajaran, kelas",
+        "kosakataId": "n5-0141",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -4478,7 +4924,7 @@
       "し.ぬ",
       "し.に-"
     ],
-    "arti": "",
+    "arti": "mati, kematian",
     "artiEn": "death, die",
     "goresan": 6,
     "radikal": "歹",
@@ -4486,20 +4932,23 @@
       {
         "kata": "死ぬ",
         "baca": "しぬ",
-        "arti": "",
-        "artiEn": "to die, to pass away, to lose spirit"
+        "arti": "Meninggal",
+        "kosakataId": "n5-0460",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "死亡",
         "baca": "しぼう",
-        "arti": "",
-        "artiEn": "death, mortality, to die"
+        "arti": "Kematian, meninggal dunia",
+        "kosakataId": "n3-0920",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "必死",
         "baca": "ひっし",
-        "arti": "",
-        "artiEn": "frantic, desperate, inevitable death"
+        "arti": "Mati-matian, putus asa berusaha",
+        "kosakataId": "n3-1444",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4515,7 +4964,7 @@
       "さ.す",
       "つ.ぐ"
     ],
-    "arti": "",
+    "arti": "menuang, mengairi, memperhatikan, catatan",
     "artiEn": "pour, irrigate, shed (tears), flow into, concentrate on, notes, comment, annotate",
     "goresan": 8,
     "radikal": "水",
@@ -4523,20 +4972,23 @@
       {
         "kata": "注意",
         "baca": "ちゅうい",
-        "arti": "",
-        "artiEn": "caution, being careful, attention (heed)"
+        "arti": "Perhatian, hati-hati",
+        "kosakataId": "n4-0061",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "注射",
         "baca": "ちゅうしゃ",
-        "arti": "",
-        "artiEn": "injection"
+        "arti": "Suntikan",
+        "kosakataId": "n4-0146",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "注ぐ",
         "baca": "そそぐ",
-        "arti": "",
-        "artiEn": "to pour (into), to sprinkle on (from above), to water (e.g. plants)"
+        "arti": "Menuangkan, menyirami, mencurahkan",
+        "kosakataId": "n3-1160",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4548,7 +5000,7 @@
       "ヨウ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "samudra, gaya Barat",
     "artiEn": "ocean, western style",
     "goresan": 9,
     "radikal": "水",
@@ -4556,20 +5008,23 @@
       {
         "kata": "西洋",
         "baca": "せいよう",
-        "arti": "",
-        "artiEn": "the west, Western countries"
+        "arti": "Dunia Barat",
+        "kosakataId": "n4-0144",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "洋服",
         "baca": "ようふく",
-        "arti": "",
-        "artiEn": "Western-style clothes (cf traditional Japanese clothes)"
+        "arti": "Pakaian gaya Barat",
+        "kosakataId": "n5-0417",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "洋酒",
-        "baca": "ようしゅ",
-        "arti": "",
-        "artiEn": "Western wine and spirits, Western liquor"
+        "kata": "東洋",
+        "baca": "とうよう",
+        "arti": "Dunia Timur, Asia Timur",
+        "kosakataId": "n2-0178",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -4581,7 +5036,7 @@
       "カン"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "Tiongkok, aksara Han",
     "artiEn": "Sino-, China",
     "goresan": 13,
     "radikal": "水",
@@ -4589,8 +5044,23 @@
       {
         "kata": "漢字",
         "baca": "かんじ",
-        "arti": "",
-        "artiEn": "Chinese characters, kanji"
+        "arti": "Kanji",
+        "kosakataId": "n5-0209",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "漢和",
+        "baca": "かんわ",
+        "arti": "Kanji–Jepang (kamus karakter)",
+        "kosakataId": "n2-1493",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "漢語",
+        "baca": "かんご",
+        "arti": "Kata serapan Tionghoa-Jepang (kango)",
+        "kosakataId": "n1-2598",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4606,7 +5076,7 @@
       "もの",
       "もの-"
     ],
-    "arti": "",
+    "arti": "benda, barang, hal",
     "artiEn": "thing, object, matter",
     "goresan": 8,
     "radikal": "牛",
@@ -4614,20 +5084,23 @@
       {
         "kata": "品物",
         "baca": "しなもの",
-        "arti": "",
-        "artiEn": "goods, article, thing"
+        "arti": "Barang",
+        "kosakataId": "n4-0310",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "動物",
         "baca": "どうぶつ",
-        "arti": "",
-        "artiEn": "animal"
+        "arti": "Hewan",
+        "kosakataId": "n5-0122",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "荷物",
         "baca": "にもつ",
-        "arti": "",
-        "artiEn": "luggage, baggage, package"
+        "arti": "Bagasi, barang bawaan",
+        "kosakataId": "n5-0365",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -4639,7 +5112,7 @@
       "カイ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "dunia, batas, bidang",
     "artiEn": "world",
     "goresan": 9,
     "radikal": "田",
@@ -4647,8 +5120,23 @@
       {
         "kata": "世界",
         "baca": "せかい",
-        "arti": "",
-        "artiEn": "the world, society, the universe"
+        "arti": "Dunia",
+        "kosakataId": "n4-0068",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "限界",
+        "baca": "げんかい",
+        "arti": "Batas maksimal, limit",
+        "kosakataId": "n3-0917",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "境界",
+        "baca": "きょうかい",
+        "arti": "Perbatasan, batas wilayah",
+        "kosakataId": "n2-1572",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -4665,28 +5153,31 @@
       "-や.み",
       "やまい"
     ],
-    "arti": "",
+    "arti": "sakit, penyakit",
     "artiEn": "ill, sick",
     "goresan": 10,
     "radikal": "疒",
     "contoh": [
       {
-        "kata": "病院",
-        "baca": "びょういん",
-        "arti": "",
-        "artiEn": "hospital"
-      },
-      {
         "kata": "病気",
         "baca": "びょうき",
-        "arti": "",
-        "artiEn": "illness, disease, sickness"
+        "arti": "Sakit, penyakit",
+        "kosakataId": "n5-0099",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "病院",
+        "baca": "びょういん",
+        "arti": "Rumah sakit",
+        "kosakataId": "n5-0149",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "病",
         "baca": "やまい",
-        "arti": "",
-        "artiEn": "illness, disease, bad habit"
+        "arti": "Penyakit",
+        "kosakataId": "n1-2319",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4705,28 +5196,31 @@
       "つか.わす",
       "はな.つ"
     ],
-    "arti": "",
+    "arti": "berangkat, memancarkan, menerbitkan, mulai",
     "artiEn": "discharge, departure, publish, emit, start from, disclose",
     "goresan": 9,
     "radikal": "癶",
     "contoh": [
       {
-        "kata": "出発",
-        "baca": "しゅっぱつ",
-        "arti": "",
-        "artiEn": "departure"
-      },
-      {
         "kata": "発音",
         "baca": "はつおん",
-        "arti": "",
-        "artiEn": "pronunciation"
+        "arti": "Pelafalan",
+        "kosakataId": "n4-0125",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "発表",
         "baca": "はっぴょう",
-        "arti": "",
-        "artiEn": "announcement, publication, presenting"
+        "arti": "Pengumuman, presentasi",
+        "kosakataId": "n3-0561",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "出発",
+        "baca": "しゅっぱつ",
+        "arti": "Keberangkatan",
+        "kosakataId": "n3-0699",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4740,7 +5234,7 @@
     "kunyomi": [
       "か.ける"
     ],
-    "arti": "",
+    "arti": "prefektur",
     "artiEn": "prefecture",
     "goresan": 9,
     "radikal": "糸",
@@ -4748,20 +5242,22 @@
       {
         "kata": "県庁",
         "baca": "けんちょう",
-        "arti": "",
-        "artiEn": "prefectural office"
+        "arti": "Kantor pemerintah prefektur",
+        "kosakataId": "n2-1341",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "県",
+        "baca": "けん",
+        "arti": "Prefektur, provinsi",
+        "kosakataId": "n3-0680",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "岡山県",
         "baca": "おかやまけん",
-        "arti": "",
+        "arti": "Prefektur Okayama",
         "artiEn": "Okayama prefecture (Chūgoku area)"
-      },
-      {
-        "kata": "栃木県",
-        "baca": "とちぎけん",
-        "arti": "",
-        "artiEn": "Tochigi prefecture (Kanto area)"
       }
     ]
   },
@@ -4777,28 +5273,31 @@
       "ま-",
       "まこと"
     ],
-    "arti": "",
+    "arti": "benar, sejati, nyata",
     "artiEn": "true, reality, Buddhist sect",
     "goresan": 10,
     "radikal": "目",
     "contoh": [
       {
-        "kata": "真面目",
-        "baca": "まじめ",
-        "arti": "",
-        "artiEn": "diligent, serious, honest"
+        "kata": "真ん中",
+        "baca": "まんなか",
+        "arti": "Tengah",
+        "kosakataId": "n4-0337",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "写真",
         "baca": "しゃしん",
-        "arti": "",
-        "artiEn": "photograph, photo, picture"
+        "arti": "Foto",
+        "kosakataId": "n5-0143",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "真ん中",
-        "baca": "まんなか",
-        "arti": "",
-        "artiEn": "middle, centre, center"
+        "kata": "真面目",
+        "baca": "まじめ",
+        "arti": "Serius, tekun, jujur",
+        "kosakataId": "n3-1311",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -4818,7 +5317,7 @@
       "つ.く",
       "つ.ける"
     ],
-    "arti": "",
+    "arti": "memakai (baju), tiba, sampai",
     "artiEn": "don, arrive, wear, counter for suits of clothing",
     "goresan": 12,
     "radikal": "羊",
@@ -4826,20 +5325,23 @@
       {
         "kata": "下着",
         "baca": "したぎ",
-        "arti": "",
-        "artiEn": "underwear"
+        "arti": "Pakaian dalam",
+        "kosakataId": "n4-0375",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "着る",
         "baca": "きる",
-        "arti": "",
-        "artiEn": "to wear (in modern Japanese, from the shoulders down), to put on"
+        "arti": "Memakai (pakaian)",
+        "kosakataId": "n5-0296",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "上着",
         "baca": "うわぎ",
-        "arti": "",
-        "artiEn": "coat, tunic, jacket"
+        "arti": "Jaket, mantel luar",
+        "kosakataId": "n5-0377",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -4853,7 +5355,7 @@
     "kunyomi": [
       "みじか.い"
     ],
-    "arti": "",
+    "arti": "pendek, singkat, kekurangan",
     "artiEn": "short, brevity, fault, defect, weak point",
     "goresan": 12,
     "radikal": "矢",
@@ -4861,20 +5363,23 @@
       {
         "kata": "短い",
         "baca": "みじかい",
-        "arti": "",
-        "artiEn": "short"
-      },
-      {
-        "kata": "短期",
-        "baca": "たんき",
-        "arti": "",
-        "artiEn": "short-term"
+        "arti": "Pendek",
+        "kosakataId": "n5-0497",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "短編",
         "baca": "たんぺん",
-        "arti": "",
-        "artiEn": "short (e.g. story, film)"
+        "arti": "Cerita pendek, film pendek",
+        "kosakataId": "n2-1607",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "短期",
+        "baca": "たんき",
+        "arti": "Jangka pendek",
+        "kosakataId": "n2-1670",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -4888,7 +5393,7 @@
     "kunyomi": [
       "と.ぐ"
     ],
-    "arti": "",
+    "arti": "mengasah, meneliti, mempelajari",
     "artiEn": "polish, study of, sharpen",
     "goresan": 9,
     "radikal": "石",
@@ -4896,20 +5401,23 @@
       {
         "kata": "研究",
         "baca": "けんきゅう",
-        "arti": "",
-        "artiEn": "study, research, investigation"
+        "arti": "Penelitian",
+        "kosakataId": "n4-0072",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "研究室",
+        "baca": "けんきゅうしつ",
+        "arti": "Laboratorium",
+        "kosakataId": "n4-0154",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "研ぐ",
         "baca": "とぐ",
-        "arti": "",
-        "artiEn": "to sharpen, to hone, to whet"
-      },
-      {
-        "kata": "研磨",
-        "baca": "けんま",
-        "arti": "",
-        "artiEn": "grinding, polishing, refining (skill"
+        "arti": "Mengasah pisau; mencuci beras",
+        "kosakataId": "n1-1341",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4924,7 +5432,7 @@
     "kunyomi": [
       "きわ.める"
     ],
-    "arti": "",
+    "arti": "meneliti, mendalami, studi",
     "artiEn": "research, study",
     "goresan": 7,
     "radikal": "穴",
@@ -4932,14 +5440,23 @@
       {
         "kata": "研究",
         "baca": "けんきゅう",
-        "arti": "",
-        "artiEn": "study, research, investigation"
+        "arti": "Penelitian",
+        "kosakataId": "n4-0072",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "究める",
-        "baca": "きわめる",
-        "arti": "",
-        "artiEn": "to carry to extremes, to go to the end of something, to investigate thoroughly"
+        "kata": "研究室",
+        "baca": "けんきゅうしつ",
+        "arti": "Laboratorium",
+        "kosakataId": "n4-0154",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "究極",
+        "baca": "きゅうきょく",
+        "arti": "Akhir puncak, paling mendasar/final",
+        "kosakataId": "n1-0967",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -4958,7 +5475,7 @@
       "つい",
       "つい.に"
     ],
-    "arti": "",
+    "arti": "akhir, selesai, berakhir",
     "artiEn": "end, finish",
     "goresan": 11,
     "radikal": "糸",
@@ -4966,20 +5483,23 @@
       {
         "kata": "終わる",
         "baca": "おわる",
-        "arti": "",
-        "artiEn": "to finish, to end, to close"
+        "arti": "Selesai, berakhir",
+        "kosakataId": "n5-0275",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "終わり",
+        "baca": "おわり",
+        "arti": "Akhir",
+        "kosakataId": "n4-0328",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "終了",
         "baca": "しゅうりょう",
-        "arti": "",
-        "artiEn": "end, close, termination"
-      },
-      {
-        "kata": "始終",
-        "baca": "しじゅう",
-        "arti": "",
-        "artiEn": "continuously, from beginning to end, from first to last"
+        "arti": "Berakhir, selesai",
+        "kosakataId": "n2-0531",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -4995,7 +5515,7 @@
       "なら.う",
       "なら.い"
     ],
-    "arti": "",
+    "arti": "belajar, berlatih, kebiasaan",
     "artiEn": "learn",
     "goresan": 11,
     "radikal": "羽",
@@ -5003,20 +5523,23 @@
       {
         "kata": "習慣",
         "baca": "しゅうかん",
-        "arti": "",
-        "artiEn": "habit, custom, cultural practice"
+        "arti": "Kebiasaan",
+        "kosakataId": "n4-0241",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "練習",
         "baca": "れんしゅう",
-        "arti": "",
-        "artiEn": "practice, practising"
+        "arti": "Latihan",
+        "kosakataId": "n5-0376",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "習う",
         "baca": "ならう",
-        "arti": "",
-        "artiEn": "to take lessons in, to be taught, to learn (from a teacher)"
+        "arti": "Belajar (dari guru)",
+        "kosakataId": "n5-0506",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -5030,7 +5553,7 @@
     "kunyomi": [
       "もの"
     ],
-    "arti": "",
+    "arti": "orang, pelaku",
     "artiEn": "someone, person",
     "goresan": 8,
     "radikal": "老",
@@ -5038,20 +5561,23 @@
       {
         "kata": "医者",
         "baca": "いしゃ",
-        "arti": "",
-        "artiEn": "(medical) doctor, physician"
+        "arti": "Dokter",
+        "kosakataId": "n5-0274",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "歯医者",
+        "baca": "はいしゃ",
+        "arti": "Dokter gigi",
+        "kosakataId": "n4-0435",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "患者",
         "baca": "かんじゃ",
-        "arti": "",
-        "artiEn": "(a) patient"
-      },
-      {
-        "kata": "若者",
-        "baca": "わかもの",
-        "arti": "",
-        "artiEn": "young man, young woman, young people"
+        "arti": "Pasien",
+        "kosakataId": "n3-0367",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5065,7 +5591,7 @@
     "kunyomi": [
       "くすり"
     ],
-    "arti": "",
+    "arti": "obat, bahan kimia",
     "artiEn": "medicine, chemical, enamel, gunpowder, benefit",
     "goresan": 16,
     "radikal": "艸",
@@ -5073,20 +5599,23 @@
       {
         "kata": "薬",
         "baca": "くすり",
-        "arti": "",
-        "artiEn": "medicine, pharmaceuticals, (legal) drugs"
+        "arti": "Obat",
+        "kosakataId": "n5-0322",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "薬局",
         "baca": "やっきょく",
-        "arti": "",
-        "artiEn": "pharmacy, chemist (shop), drugstore"
+        "arti": "Apotek, toko obat",
+        "kosakataId": "n2-0168",
+        "kosakataLevel": "N2"
       },
       {
         "kata": "薬品",
         "baca": "やくひん",
-        "arti": "",
-        "artiEn": "medicine, chemicals"
+        "arti": "Bahan kimia, obat-obatan",
+        "kosakataId": "n2-0707",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -5104,28 +5633,31 @@
       "おこ.す",
       "た.つ"
     ],
-    "arti": "",
+    "arti": "bangun, bangkit, terjadi",
     "artiEn": "rouse, wake up, get up",
     "goresan": 10,
     "radikal": "走",
     "contoh": [
       {
+        "kata": "起こす",
+        "baca": "おこす",
+        "arti": "Membangunkan, menimbulkan",
+        "kosakataId": "n4-0234",
+        "kosakataLevel": "N4"
+      },
+      {
         "kata": "起こる",
         "baca": "おこる",
-        "arti": "",
-        "artiEn": "to occur, to happen"
+        "arti": "Terjadi, timbul",
+        "kosakataId": "n3-0700",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "起源",
-        "baca": "きげん",
-        "arti": "",
-        "artiEn": "origin, beginning, rise"
-      },
-      {
-        "kata": "縁起",
-        "baca": "えんぎ",
-        "arti": "",
-        "artiEn": "omen, sign of luck, origin"
+        "kata": "起きる",
+        "baca": "おきる",
+        "arti": "Bangun",
+        "kosakataId": "n5-0467",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -5146,28 +5678,31 @@
       "うつ.る",
       "くる.めく"
     ],
-    "arti": "",
+    "arti": "berputar, berguling, berpindah, berubah",
     "artiEn": "revolve, turn around, change",
     "goresan": 11,
     "radikal": "車",
     "contoh": [
       {
+        "kata": "運転手",
+        "baca": "うんてんしゅ",
+        "arti": "Sopir",
+        "kosakataId": "n4-0490",
+        "kosakataLevel": "N4"
+      },
+      {
         "kata": "運転",
         "baca": "うんてん",
-        "arti": "",
-        "artiEn": "operation (of a machine, etc.), operating"
+        "arti": "Mengemudi, mengoperasikan mesin",
+        "kosakataId": "n3-0709",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "転がる",
         "baca": "ころがる",
-        "arti": "",
-        "artiEn": "to roll, to tumble, to fall over"
-      },
-      {
-        "kata": "転嫁",
-        "baca": "てんか",
-        "arti": "",
-        "artiEn": "imputation, shifting (blame, responsibility"
+        "arti": "Menggelinding, berguling, terguling",
+        "kosakataId": "n2-0918",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -5183,7 +5718,7 @@
       "かろ.やか",
       "かろ.んじる"
     ],
-    "arti": "",
+    "arti": "ringan, sepele",
     "artiEn": "lightly, trifling, unimportant",
     "goresan": 12,
     "radikal": "車",
@@ -5191,20 +5726,23 @@
       {
         "kata": "軽い",
         "baca": "かるい",
-        "arti": "",
-        "artiEn": "light (i.e. not heavy), feeling light (i.e. offering little resistance, moving easily)"
-      },
-      {
-        "kata": "軽減",
-        "baca": "けいげん",
-        "arti": "",
-        "artiEn": "abatement, reduction"
+        "arti": "Ringan",
+        "kosakataId": "n5-0508",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "気軽",
         "baca": "きがる",
-        "arti": "",
-        "artiEn": "carefree, buoyant, lighthearted"
+        "arti": "Santai tanpa sungkan, ringan hati",
+        "kosakataId": "n1-0685",
+        "kosakataLevel": "N1"
+      },
+      {
+        "kata": "軽減",
+        "baca": "けいげん",
+        "arti": "Peringanan beban/gejala",
+        "kosakataId": "n1-1777",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -5218,7 +5756,7 @@
     "kunyomi": [
       "おく.る"
     ],
-    "arti": "",
+    "arti": "mengirim, mengantar",
     "artiEn": "escort, send",
     "goresan": 9,
     "radikal": "辵",
@@ -5226,14 +5764,23 @@
       {
         "kata": "送る",
         "baca": "おくる",
-        "arti": "",
-        "artiEn": "to send (a thing), to dispatch, to despatch"
+        "arti": "Mengirim",
+        "kosakataId": "n4-0194",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "放送",
         "baca": "ほうそう",
-        "arti": "",
-        "artiEn": "broadcast, broadcasting"
+        "arti": "Siaran, penyiaran",
+        "kosakataId": "n3-0179",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "見送り",
+        "baca": "みおくり",
+        "arti": "Mengantar kepergian",
+        "kosakataId": "n3-0598",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5248,7 +5795,7 @@
       "すす.む",
       "すす.める"
     ],
-    "arti": "",
+    "arti": "maju, berkembang, melangkah",
     "artiEn": "advance, proceed, progress, promote",
     "goresan": 11,
     "radikal": "辵",
@@ -5256,20 +5803,23 @@
       {
         "kata": "進む",
         "baca": "すすむ",
-        "arti": "",
-        "artiEn": "to advance, to go forward, to precede"
+        "arti": "Maju",
+        "kosakataId": "n4-0223",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "進学",
         "baca": "しんがく",
-        "arti": "",
-        "artiEn": "entering a higher-level school, esp. going on to university"
+        "arti": "Melanjutkan sekolah ke jenjang lebih tinggi",
+        "kosakataId": "n3-0940",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "精進",
-        "baca": "しょうじん",
-        "arti": "",
-        "artiEn": "concentration, diligence, devotion"
+        "kata": "進歩",
+        "baca": "しんぽ",
+        "arti": "Kemajuan, perkembangan",
+        "kosakataId": "n3-0394",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5283,28 +5833,31 @@
     "kunyomi": [
       "はこ.ぶ"
     ],
-    "arti": "",
+    "arti": "mengangkut, keberuntungan, nasib",
     "artiEn": "carry, luck, destiny, fate, lot, transport, progress, advance",
     "goresan": 12,
     "radikal": "辵",
     "contoh": [
       {
-        "kata": "運動",
-        "baca": "うんどう",
-        "arti": "",
-        "artiEn": "exercise, physical training, work-out"
-      },
-      {
         "kata": "運ぶ",
         "baca": "はこぶ",
-        "arti": "",
-        "artiEn": "to carry, to transport, to move"
+        "arti": "Membawa, mengangkut",
+        "kosakataId": "n4-0238",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "運転",
-        "baca": "うんてん",
-        "arti": "",
-        "artiEn": "operation (of a machine, etc.), operating"
+        "kata": "運転手",
+        "baca": "うんてんしゅ",
+        "arti": "Sopir",
+        "kosakataId": "n4-0490",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "運動",
+        "baca": "うんどう",
+        "arti": "Olahraga, gerakan",
+        "kosakataId": "n3-0347",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5319,28 +5872,31 @@
     "kunyomi": [
       "みやこ"
     ],
-    "arti": "",
+    "arti": "ibu kota, kota metropolitan",
     "artiEn": "metropolis, capital",
     "goresan": 11,
     "radikal": "邑",
     "contoh": [
       {
-        "kata": "都合",
-        "baca": "つごう",
-        "arti": "",
-        "artiEn": "circumstances, condition, convenience"
+        "kata": "都",
+        "baca": "と",
+        "arti": "Metropolitan (Tokyo)",
+        "kosakataId": "n4-0526",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "都",
-        "baca": "みやこ",
-        "arti": "",
-        "artiEn": "capital, metropolis, seat of government"
+        "kata": "都合",
+        "baca": "つごう",
+        "arti": "Kondisi, kenyamanan waktu",
+        "kosakataId": "n4-0342",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "首都",
         "baca": "しゅと",
-        "arti": "",
-        "artiEn": "capital city, metropolis"
+        "arti": "Ibu kota",
+        "kosakataId": "n3-0206",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5361,7 +5917,7 @@
       "かさ.なる",
       "おも"
     ],
-    "arti": "",
+    "arti": "berat, menumpuk, penting, rangkap",
     "artiEn": "heavy, heap up, pile up, nest of boxes, -fold",
     "goresan": 9,
     "radikal": "里",
@@ -5369,20 +5925,23 @@
       {
         "kata": "重い",
         "baca": "おもい",
-        "arti": "",
-        "artiEn": "heavy, weighty, massive"
+        "arti": "Berat",
+        "kosakataId": "n5-0491",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "重要",
         "baca": "じゅうよう",
-        "arti": "",
-        "artiEn": "important, momentous, essential"
+        "arti": "Penting, utama",
+        "kosakataId": "n3-0710",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "重ねる",
         "baca": "かさねる",
-        "arti": "",
-        "artiEn": "to pile up, to put something on top of another, to stack up"
+        "arti": "Menumpuk, mengulang berkali-kali",
+        "kosakataId": "n2-0570",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -5396,7 +5955,7 @@
     "kunyomi": [
       "しろがね"
     ],
-    "arti": "",
+    "arti": "perak",
     "artiEn": "silver",
     "goresan": 14,
     "radikal": "金",
@@ -5404,8 +5963,16 @@
       {
         "kata": "銀行",
         "baca": "ぎんこう",
-        "arti": "",
-        "artiEn": "bank"
+        "arti": "Bank",
+        "kosakataId": "n5-0142",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "銀",
+        "baca": "ぎん",
+        "arti": "Perak",
+        "kosakataId": "n3-0293",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5424,28 +5991,31 @@
       "あ.く",
       "あ.ける"
     ],
-    "arti": "",
+    "arti": "membuka, terbuka",
     "artiEn": "open, unfold, unseal",
     "goresan": 12,
     "radikal": "門",
     "contoh": [
       {
-        "kata": "開ける",
-        "baca": "あける",
-        "arti": "",
-        "artiEn": "to open (a door, etc.), to unwrap (e.g. parcel"
+        "kata": "開く",
+        "baca": "あく",
+        "arti": "Terbuka",
+        "kosakataId": "n5-0624",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "開く",
-        "baca": "ひらく",
-        "arti": "",
-        "artiEn": "to open, to undo, to unseal"
+        "kata": "開ける",
+        "baca": "あける",
+        "arti": "Membuka",
+        "kosakataId": "n5-0472",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "開始",
         "baca": "かいし",
-        "arti": "",
-        "artiEn": "start, commencement, beginning"
+        "arti": "Memulai, permulaan",
+        "kosakataId": "n3-1265",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5457,7 +6027,7 @@
       "イン"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "lembaga, institusi, rumah sakit, kuil",
     "artiEn": "Inst., institution, temple, mansion, school",
     "goresan": 10,
     "radikal": "阜",
@@ -5465,14 +6035,23 @@
       {
         "kata": "病院",
         "baca": "びょういん",
-        "arti": "",
-        "artiEn": "hospital"
+        "arti": "Rumah sakit",
+        "kosakataId": "n5-0149",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "寺院",
-        "baca": "じいん",
-        "arti": "",
-        "artiEn": "temple"
+        "kata": "入院",
+        "baca": "にゅういん",
+        "arti": "Rawat inap",
+        "kosakataId": "n4-0295",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "退院",
+        "baca": "たいいん",
+        "arti": "Keluar dari rumah sakit",
+        "kosakataId": "n4-0362",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -5488,7 +6067,7 @@
       "あつ.める",
       "つど.う"
     ],
-    "arti": "",
+    "arti": "berkumpul, mengumpulkan",
     "artiEn": "gather, meet, congregate, swarm, flock",
     "goresan": 12,
     "radikal": "隹",
@@ -5496,20 +6075,23 @@
       {
         "kata": "集める",
         "baca": "あつめる",
-        "arti": "",
-        "artiEn": "to collect, to assemble, to gather"
+        "arti": "Mengumpulkan",
+        "kosakataId": "n4-0269",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "集まる",
+        "baca": "あつまる",
+        "arti": "Berkumpul",
+        "kosakataId": "n4-0273",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "募集",
         "baca": "ぼしゅう",
-        "arti": "",
-        "artiEn": "recruiting, selection, taking applications"
-      },
-      {
-        "kata": "集う",
-        "baca": "つどう",
-        "arti": "",
-        "artiEn": "to meet, to assemble, to congregate"
+        "arti": "Perekrutan, pembukaan pendaftaran",
+        "kosakataId": "n2-0682",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -5521,7 +6103,7 @@
       "ダイ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "topik, judul, soal",
     "artiEn": "topic, subject",
     "goresan": 18,
     "radikal": "頁",
@@ -5529,20 +6111,23 @@
       {
         "kata": "問題",
         "baca": "もんだい",
-        "arti": "",
-        "artiEn": "question (e.g. on a test), problem, problem (e.g. societal"
+        "arti": "Soal, masalah",
+        "kosakataId": "n5-0089",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "宿題",
         "baca": "しゅくだい",
-        "arti": "",
-        "artiEn": "homework"
+        "arti": "PR (pekerjaan rumah)",
+        "kosakataId": "n5-0118",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "課題",
         "baca": "かだい",
-        "arti": "",
-        "artiEn": "subject, theme, issue"
+        "arti": "Topik tugas, tantangan pekerjaan rumah",
+        "kosakataId": "n1-0652",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -5557,7 +6142,7 @@
       "やかた",
       "たて"
     ],
-    "arti": "",
+    "arti": "gedung, balai, bangunan besar",
     "artiEn": "building, mansion, large building, palace",
     "goresan": 16,
     "radikal": "食",
@@ -5565,20 +6150,23 @@
       {
         "kata": "旅館",
         "baca": "りょかん",
-        "arti": "",
-        "artiEn": "ryokan, Japanese-style lodging, usu. professionally-run"
+        "arti": "Penginapan tradisional (ryokan)",
+        "kosakataId": "n4-0149",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "図書館",
         "baca": "としょかん",
-        "arti": "",
-        "artiEn": "library"
+        "arti": "Perpustakaan",
+        "kosakataId": "n5-0150",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "館",
-        "baca": "やかた",
-        "arti": "",
-        "artiEn": "mansion, small castle, nobleman"
+        "kata": "美術館",
+        "baca": "びじゅつかん",
+        "arti": "Museum seni",
+        "kosakataId": "n4-0055",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -5591,28 +6179,31 @@
       "ブ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "tidak, bukan, negatif",
     "artiEn": "negative, non-, bad, ugly, clumsy",
     "goresan": 4,
     "radikal": "一",
     "contoh": [
       {
-        "kata": "不足",
-        "baca": "ふそく",
-        "arti": "",
-        "artiEn": "insufficiency, shortage, deficiency"
-      },
-      {
-        "kata": "不気味",
-        "baca": "ぶきみ",
-        "arti": "",
-        "artiEn": "weird, ominous, eerie"
+        "kata": "不便",
+        "baca": "ふべん",
+        "arti": "Tidak praktis",
+        "kosakataId": "n4-0369",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "不安",
         "baca": "ふあん",
-        "arti": "",
-        "artiEn": "anxiety, uneasiness, insecurity"
+        "arti": "Rasa cemas, gelisah",
+        "kosakataId": "n3-0416",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "不足",
+        "baca": "ふそく",
+        "arti": "Kekurangan, defisit",
+        "kosakataId": "n3-0482",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5626,7 +6217,7 @@
     "kunyomi": [
       "もっ.て"
     ],
-    "arti": "",
+    "arti": "dengan, karena, sejak, dibanding",
     "artiEn": "by means of, because, in view of, compared with",
     "goresan": 5,
     "radikal": "人",
@@ -5634,20 +6225,23 @@
       {
         "kata": "以上",
         "baca": "いじょう",
-        "arti": "",
-        "artiEn": "not less than, ... and more, ... and upwards"
+        "arti": "Lebih dari, di atas",
+        "kosakataId": "n4-0184",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "以下",
         "baca": "いか",
-        "arti": "",
-        "artiEn": "not exceeding, and downward, ... and below"
+        "arti": "Ke bawah, di bawah",
+        "kosakataId": "n4-0314",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "以降",
-        "baca": "いこう",
-        "arti": "",
-        "artiEn": "on and after, as from, hereafter"
+        "kata": "以内",
+        "baca": "いない",
+        "arti": "Dalam, kurang dari",
+        "kosakataId": "n4-0302",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -5663,7 +6257,7 @@
       "ひく.める",
       "ひく.まる"
     ],
-    "arti": "",
+    "arti": "rendah, pendek",
     "artiEn": "lower, short, humble",
     "goresan": 7,
     "radikal": "人",
@@ -5671,14 +6265,23 @@
       {
         "kata": "低い",
         "baca": "ひくい",
-        "arti": "",
-        "artiEn": "low (rank, degree, value"
+        "arti": "Rendah, pendek",
+        "kosakataId": "n5-0405",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "最低",
         "baca": "さいてい",
-        "arti": "",
-        "artiEn": "least, lowest, minimum"
+        "arti": "Terendah, paling buruk, minimal",
+        "kosakataId": "n3-0943",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "低下",
+        "baca": "ていか",
+        "arti": "Penurunan mutu/tingkat",
+        "kosakataId": "n2-1656",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -5693,7 +6296,7 @@
     "kunyomi": [
       "たよ.り"
     ],
-    "arti": "",
+    "arti": "praktis, nyaman, pos, surat",
     "artiEn": "convenience",
     "goresan": 9,
     "radikal": "人",
@@ -5701,20 +6304,23 @@
       {
         "kata": "便利",
         "baca": "べんり",
-        "arti": "",
-        "artiEn": "convenient, handy, useful"
+        "arti": "Praktis",
+        "kosakataId": "n5-0413",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "不便",
+        "baca": "ふべん",
+        "arti": "Tidak praktis",
+        "kosakataId": "n4-0369",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "郵便",
         "baca": "ゆうびん",
-        "arti": "",
-        "artiEn": "mail service, postal service, mail"
-      },
-      {
-        "kata": "便り",
-        "baca": "たより",
-        "arti": "",
-        "artiEn": "news, tidings, information"
+        "arti": "Pos, layanan surat",
+        "kosakataId": "n3-0191",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5728,7 +6334,7 @@
     "kunyomi": [
       "か.りる"
     ],
-    "arti": "",
+    "arti": "meminjam, menyewa",
     "artiEn": "borrow, rent",
     "goresan": 10,
     "radikal": "人",
@@ -5736,20 +6342,23 @@
       {
         "kata": "借りる",
         "baca": "かりる",
-        "arti": "",
-        "artiEn": "to borrow, to have a loan, to rent"
+        "arti": "Meminjam",
+        "kosakataId": "n5-0323",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "借金",
         "baca": "しゃっきん",
-        "arti": "",
-        "artiEn": "debt, loan, liabilities"
+        "arti": "Utang",
+        "kosakataId": "n3-0516",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "借入金",
-        "baca": "かりいれきん",
-        "arti": "",
-        "artiEn": "loan, loan payable, debt"
+        "kata": "借り",
+        "baca": "かり",
+        "arti": "Pinjaman, utang budi/uang",
+        "kosakataId": "n1-1222",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -5767,7 +6376,7 @@
     "kunyomi": [
       "はたら.く"
     ],
-    "arti": "",
+    "arti": "bekerja",
     "artiEn": "work",
     "goresan": 13,
     "radikal": "人",
@@ -5775,20 +6384,23 @@
       {
         "kata": "労働",
         "baca": "ろうどう",
-        "arti": "",
-        "artiEn": "manual labor, manual labour, toil"
+        "arti": "Kerja, tenaga kerja",
+        "kosakataId": "n3-0194",
+        "kosakataLevel": "N3"
       },
       {
         "kata": "働き",
         "baca": "はたらき",
-        "arti": "",
-        "artiEn": "work, labor, labour"
+        "arti": "Kerja, fungsi, kontribusi",
+        "kosakataId": "n3-1072",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "共働き",
-        "baca": "ともばたらき",
-        "arti": "",
-        "artiEn": "(husband and wife) both working, dual income"
+        "kata": "働く",
+        "baca": "はたらく",
+        "arti": "Bekerja",
+        "kosakataId": "n5-0454",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -5803,7 +6415,7 @@
       "わか.れる",
       "わ.ける"
     ],
-    "arti": "",
+    "arti": "terpisah, lain, berbeda, khusus",
     "artiEn": "separate, branch off, diverge, fork, another, extra, specially",
     "goresan": 7,
     "radikal": "刀",
@@ -5811,20 +6423,23 @@
       {
         "kata": "特別",
         "baca": "とくべつ",
-        "arti": "",
-        "artiEn": "special"
+        "arti": "Khusus",
+        "kosakataId": "n4-0110",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "別れ",
-        "baca": "わかれ",
-        "arti": "",
-        "artiEn": "parting, separation, farewell"
+        "kata": "別",
+        "baca": "べつ",
+        "arti": "Lain, terpisah",
+        "kosakataId": "n4-0401",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "別荘",
-        "baca": "べっそう",
-        "arti": "",
-        "artiEn": "holiday house, villa"
+        "kata": "別れる",
+        "baca": "わかれる",
+        "arti": "Berpisah",
+        "kosakataId": "n4-0305",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -5836,7 +6451,7 @@
       "ドウ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "aula, balai, ruang besar",
     "artiEn": "public chamber, hall",
     "goresan": 11,
     "radikal": "土",
@@ -5844,8 +6459,23 @@
       {
         "kata": "食堂",
         "baca": "しょくどう",
-        "arti": "",
-        "artiEn": "dining room, dining hall, cafeteria"
+        "arti": "Ruang makan, kantin",
+        "kosakataId": "n5-0206",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "講堂",
+        "baca": "こうどう",
+        "arti": "Aula",
+        "kosakataId": "n4-0367",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "堂々",
+        "baca": "どうどう",
+        "arti": "Dengan gagah berani, penuh wibawa",
+        "kosakataId": "n1-0476",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -5862,28 +6492,31 @@
       "よ.い",
       "い.い"
     ],
-    "arti": "",
+    "arti": "suka, gemar, baik",
     "artiEn": "fond, pleasing, like something",
     "goresan": 6,
     "radikal": "女",
     "contoh": [
       {
-        "kata": "格好",
-        "baca": "かっこう",
-        "arti": "",
-        "artiEn": "shape, form, figure"
-      },
-      {
         "kata": "大好き",
         "baca": "だいすき",
-        "arti": "",
-        "artiEn": "loveable, very likeable, like very much"
+        "arti": "Sangat suka",
+        "kosakataId": "n5-0358",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "好む",
         "baca": "このむ",
-        "arti": "",
-        "artiEn": "to like, to prefer"
+        "arti": "Menyukai, menggemari",
+        "kosakataId": "n3-0481",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "格好",
+        "baca": "かっこう",
+        "arti": "Bentuk, rupa, penampilan",
+        "kosakataId": "n3-0928",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5901,7 +6534,7 @@
       "-だ.て",
       "た.つ"
     ],
-    "arti": "",
+    "arti": "membangun, mendirikan",
     "artiEn": "build",
     "goresan": 9,
     "radikal": "廴",
@@ -5909,20 +6542,23 @@
       {
         "kata": "建物",
         "baca": "たてもの",
-        "arti": "",
-        "artiEn": "building"
+        "arti": "Gedung",
+        "kosakataId": "n5-0341",
+        "kosakataLevel": "N5"
       },
       {
-        "kata": "建設",
-        "baca": "けんせつ",
-        "arti": "",
-        "artiEn": "construction, establishment"
+        "kata": "建てる",
+        "baca": "たてる",
+        "arti": "Membangun",
+        "kosakataId": "n4-0427",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "建つ",
-        "baca": "たつ",
-        "arti": "",
-        "artiEn": "to be erected, to be built"
+        "kata": "二階建て",
+        "baca": "にかいだて",
+        "arti": "Bangunan dua lantai",
+        "kosakataId": "n4-0561",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -5934,7 +6570,7 @@
       "リョウ"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "biaya, ongkos, bahan",
     "artiEn": "fee, materials",
     "goresan": 10,
     "radikal": "斗",
@@ -5942,20 +6578,23 @@
       {
         "kata": "料理",
         "baca": "りょうり",
-        "arti": "",
-        "artiEn": "cooking, cookery, cuisine"
+        "arti": "Masakan, memasak",
+        "kosakataId": "n5-0124",
+        "kosakataLevel": "N5"
+      },
+      {
+        "kata": "食料品",
+        "baca": "しょくりょうひん",
+        "arti": "Bahan makanan",
+        "kosakataId": "n4-0364",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "料金",
         "baca": "りょうきん",
-        "arti": "",
-        "artiEn": "fee, charge, fare"
-      },
-      {
-        "kata": "料亭",
-        "baca": "りょうてい",
-        "arti": "",
-        "artiEn": "ryotei, traditional Japanese restaurant (esp. a luxurious one)"
+        "arti": "Biaya, tarif, ongkos",
+        "kosakataId": "n3-1008",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -5969,7 +6608,7 @@
     "kunyomi": [
       "たみ"
     ],
-    "arti": "",
+    "arti": "rakyat, bangsa, warga",
     "artiEn": "people, nation, subjects",
     "goresan": 5,
     "radikal": "氏",
@@ -5977,20 +6616,23 @@
       {
         "kata": "市民",
         "baca": "しみん",
-        "arti": "",
-        "artiEn": "citizen, citizenry, public"
+        "arti": "Warga kota",
+        "kosakataId": "n4-0133",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "民",
-        "baca": "たみ",
-        "arti": "",
-        "artiEn": "nation, people"
+        "kata": "国民",
+        "baca": "こくみん",
+        "arti": "Rakyat, warga negara",
+        "kosakataId": "n3-0380",
+        "kosakataLevel": "N3"
       },
       {
-        "kata": "民放",
-        "baca": "みんぽう",
-        "arti": "",
-        "artiEn": "commercial broadcast"
+        "kata": "住民",
+        "baca": "じゅうみん",
+        "arti": "Penduduk, warga",
+        "kosakataId": "n3-0858",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -6002,7 +6644,7 @@
       "トク"
     ],
     "kunyomi": [],
-    "arti": "",
+    "arti": "khusus, istimewa",
     "artiEn": "special",
     "goresan": 10,
     "radikal": "牛",
@@ -6010,20 +6652,23 @@
       {
         "kata": "特別",
         "baca": "とくべつ",
-        "arti": "",
-        "artiEn": "special"
-      },
-      {
-        "kata": "特急",
-        "baca": "とっきゅう",
-        "arti": "",
-        "artiEn": "limited express (train, faster than an express), great hurry"
+        "arti": "Khusus",
+        "kosakataId": "n4-0110",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "特に",
         "baca": "とくに",
-        "arti": "",
-        "artiEn": "particularly, especially"
+        "arti": "Terutama",
+        "kosakataId": "n4-0272",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "特急",
+        "baca": "とっきゅう",
+        "arti": "Kereta ekspres terbatas",
+        "kosakataId": "n4-0380",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -6040,7 +6685,7 @@
       "うぶ-",
       "む.す"
     ],
-    "arti": "",
+    "arti": "menghasilkan, produk, melahirkan, harta",
     "artiEn": "products, bear, give birth, yield, childbirth, native, property",
     "goresan": 11,
     "radikal": "生",
@@ -6048,20 +6693,23 @@
       {
         "kata": "産業",
         "baca": "さんぎょう",
-        "arti": "",
-        "artiEn": "industry, livelihood, occupation"
+        "arti": "Industri",
+        "kosakataId": "n4-0053",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "財産",
-        "baca": "ざいさん",
-        "arti": "",
-        "artiEn": "property, fortune, assets"
+        "kata": "生産",
+        "baca": "せいさん",
+        "arti": "Produksi",
+        "kosakataId": "n4-0114",
+        "kosakataLevel": "N4"
       },
       {
-        "kata": "産む",
-        "baca": "うむ",
-        "arti": "",
-        "artiEn": "to give birth, to bear (child), to lay (eggs)"
+        "kata": "お土産",
+        "baca": "おみやげ",
+        "arti": "Oleh-oleh",
+        "kosakataId": "n4-0469",
+        "kosakataLevel": "N4"
       }
     ]
   },
@@ -6075,7 +6723,7 @@
     "kunyomi": [
       "はなぶさ"
     ],
-    "arti": "",
+    "arti": "Inggris, unggul",
     "artiEn": "England, English",
     "goresan": 8,
     "radikal": "艸",
@@ -6083,20 +6731,23 @@
       {
         "kata": "英語",
         "baca": "えいご",
-        "arti": "",
-        "artiEn": "English (language)"
+        "arti": "Bahasa Inggris",
+        "kosakataId": "n5-0088",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "英雄",
         "baca": "えいゆう",
-        "arti": "",
-        "artiEn": "hero, heroine, great person"
+        "arti": "Pahlawan besar",
+        "kosakataId": "n1-0907",
+        "kosakataLevel": "N1"
       },
       {
-        "kata": "俊英",
-        "baca": "しゅんえい",
-        "arti": "",
-        "artiEn": "excellence, genius"
+        "kata": "英文",
+        "baca": "えいぶん",
+        "arti": "Kalimat/tulisan bahasa Inggris",
+        "kosakataId": "n2-0582",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -6110,7 +6761,7 @@
     "kunyomi": [
       "な"
     ],
-    "arti": "",
+    "arti": "sayuran, lauk",
     "artiEn": "vegetable, side dish, greens",
     "goresan": 11,
     "radikal": "艸",
@@ -6118,13 +6769,14 @@
       {
         "kata": "野菜",
         "baca": "やさい",
-        "arti": "",
-        "artiEn": "vegetable"
+        "arti": "Sayuran",
+        "kosakataId": "n5-0182",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "菜",
         "baca": "な",
-        "arti": "",
+        "arti": "sayuran hijau; sayur-mayur",
         "artiEn": "greens, vegetables, rape (Brassica napus)"
       }
     ]
@@ -6140,7 +6792,7 @@
       "こころ.みる",
       "ため.す"
     ],
-    "arti": "",
+    "arti": "mencoba, menguji, ujian",
     "artiEn": "test, try, attempt, experiment, ordeal",
     "goresan": 13,
     "radikal": "言",
@@ -6148,20 +6800,23 @@
       {
         "kata": "試験",
         "baca": "しけん",
-        "arti": "",
-        "artiEn": "examination, exam, test"
+        "arti": "Ujian",
+        "kosakataId": "n4-0181",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "試合",
+        "baca": "しあい",
+        "arti": "Pertandingan",
+        "kosakataId": "n4-0188",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "試す",
         "baca": "ためす",
-        "arti": "",
-        "artiEn": "to attempt, to test, to try out"
-      },
-      {
-        "kata": "試み",
-        "baca": "こころみ",
-        "arti": "",
-        "artiEn": "attempt, trial, experiment"
+        "arti": "Mencoba, menguji",
+        "kosakataId": "n3-1168",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -6176,28 +6831,31 @@
     "kunyomi": [
       "と.く"
     ],
-    "arti": "",
+    "arti": "teori, pendapat, menjelaskan, rumor",
     "artiEn": "rumor, opinion, theory",
     "goresan": 14,
     "radikal": "言",
     "contoh": [
       {
-        "kata": "小説",
-        "baca": "しょうせつ",
-        "arti": "",
-        "artiEn": "novel, (short) story"
-      },
-      {
         "kata": "説明",
         "baca": "せつめい",
-        "arti": "",
-        "artiEn": "explanation, exposition"
+        "arti": "Penjelasan",
+        "kosakataId": "n4-0065",
+        "kosakataLevel": "N4"
+      },
+      {
+        "kata": "小説",
+        "baca": "しょうせつ",
+        "arti": "Novel",
+        "kosakataId": "n4-0070",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "説得",
         "baca": "せっとく",
-        "arti": "",
-        "artiEn": "persuasion"
+        "arti": "Bujukan meyakinkan, persuasi",
+        "kosakataId": "n1-0179",
+        "kosakataLevel": "N1"
       }
     ]
   },
@@ -6211,7 +6869,7 @@
     "kunyomi": [
       "めし"
     ],
-    "arti": "",
+    "arti": "nasi, makanan",
     "artiEn": "meal, boiled rice",
     "goresan": 12,
     "radikal": "食",
@@ -6219,14 +6877,23 @@
       {
         "kata": "夕飯",
         "baca": "ゆうはん",
-        "arti": "",
-        "artiEn": "evening meal"
+        "arti": "Makan malam",
+        "kosakataId": "n5-0531",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "飯",
         "baca": "めし",
-        "arti": "",
-        "artiEn": "cooked rice, meal, food"
+        "arti": "Nasi, makanan",
+        "kosakataId": "n3-0661",
+        "kosakataLevel": "N3"
+      },
+      {
+        "kata": "ご飯",
+        "baca": "ごはん",
+        "arti": "Nasi",
+        "kosakataId": "n5-0525",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -6244,7 +6911,7 @@
       "ため.す",
       "ためし"
     ],
-    "arti": "",
+    "arti": "ujian, verifikasi, pengujian, efek",
     "artiEn": "verification, effect, testing",
     "goresan": 18,
     "radikal": "馬",
@@ -6252,14 +6919,23 @@
       {
         "kata": "試験",
         "baca": "しけん",
-        "arti": "",
-        "artiEn": "examination, exam, test"
+        "arti": "Ujian",
+        "kosakataId": "n4-0181",
+        "kosakataLevel": "N4"
       },
       {
         "kata": "受験",
         "baca": "じゅけん",
-        "arti": "",
-        "artiEn": "taking an examination (esp. school and university entrance)"
+        "arti": "Mengikuti ujian (masuk sekolah/sertifikasi)",
+        "kosakataId": "n2-0540",
+        "kosakataLevel": "N2"
+      },
+      {
+        "kata": "経験",
+        "baca": "けいけん",
+        "arti": "Pengalaman",
+        "kosakataId": "n3-0332",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -6275,7 +6951,7 @@
       "か.し-",
       "かし-"
     ],
-    "arti": "",
+    "arti": "meminjamkan, menyewakan",
     "artiEn": "lend",
     "goresan": 12,
     "radikal": "貝",
@@ -6283,20 +6959,23 @@
       {
         "kata": "貸す",
         "baca": "かす",
-        "arti": "",
-        "artiEn": "to lend, to loan, to rent out"
+        "arti": "Meminjamkan",
+        "kosakataId": "n5-0484",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "貸家",
         "baca": "かしや",
-        "arti": "",
-        "artiEn": "house for rent"
+        "arti": "Rumah kontrakan, rumah sewaan",
+        "kosakataId": "n2-0960",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "貸与",
-        "baca": "たいよ",
-        "arti": "",
-        "artiEn": "loan, lending"
+        "kata": "貸間",
+        "baca": "かしま",
+        "arti": "Kamar sewaan, kamar kos",
+        "kosakataId": "n2-0992",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -6315,7 +6994,7 @@
       "もと",
       "わりふ"
     ],
-    "arti": "",
+    "arti": "kualitas, mutu, bahan, sifat",
     "artiEn": "substance, quality, matter, temperament",
     "goresan": 15,
     "radikal": "貝",
@@ -6323,20 +7002,23 @@
       {
         "kata": "質問",
         "baca": "しつもん",
-        "arti": "",
-        "artiEn": "question, inquiry, enquiry"
+        "arti": "Pertanyaan",
+        "kosakataId": "n5-0307",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "人質",
         "baca": "ひとじち",
-        "arti": "",
-        "artiEn": "hostage"
+        "arti": "Sandera",
+        "kosakataId": "n1-0322",
+        "kosakataLevel": "N1"
       },
       {
-        "kata": "言質",
-        "baca": "げんち",
-        "arti": "",
-        "artiEn": "commitment, pledge, promise"
+        "kata": "質",
+        "baca": "しつ",
+        "arti": "Kualitas, mutu",
+        "kosakataId": "n3-0794",
+        "kosakataLevel": "N3"
       }
     ]
   },
@@ -6353,7 +7035,7 @@
       "は.える",
       "-ば.え"
     ],
-    "arti": "",
+    "arti": "memantul, menayangkan, tercermin",
     "artiEn": "reflect, reflection, projection",
     "goresan": 9,
     "radikal": "日",
@@ -6361,20 +7043,23 @@
       {
         "kata": "映画",
         "baca": "えいが",
-        "arti": "",
-        "artiEn": "movie, film"
+        "arti": "Film",
+        "kosakataId": "n5-0109",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "映る",
         "baca": "うつる",
-        "arti": "",
-        "artiEn": "to be reflected, to harmonize with (harmonise), to come out (photo)"
+        "arti": "Terpantul (di cermin/air), tampak serasi",
+        "kosakataId": "n2-0881",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "映える",
-        "baca": "はえる",
-        "arti": "",
-        "artiEn": "to shine, to glow, to look attractive"
+        "kata": "映画館",
+        "baca": "えいがかん",
+        "arti": "Bioskop",
+        "kosakataId": "n5-0204",
+        "kosakataLevel": "N5"
       }
     ]
   },
@@ -6388,7 +7073,7 @@
     "kunyomi": [
       "あら.う"
     ],
-    "arti": "",
+    "arti": "mencuci, menyelidiki",
     "artiEn": "wash, inquire into, probe",
     "goresan": 9,
     "radikal": "水",
@@ -6396,20 +7081,23 @@
       {
         "kata": "洗濯",
         "baca": "せんたく",
-        "arti": "",
-        "artiEn": "washing, laundry"
+        "arti": "Mencuci (pakaian)",
+        "kosakataId": "n5-0191",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "洗う",
         "baca": "あらう",
-        "arti": "",
-        "artiEn": "to wash, to cleanse, to rinse"
+        "arti": "Mencuci",
+        "kosakataId": "n5-0351",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "洗剤",
         "baca": "せんざい",
-        "arti": "",
-        "artiEn": "detergent, washing material"
+        "arti": "Deterjen, sabun cuci",
+        "kosakataId": "n2-0264",
+        "kosakataLevel": "N2"
       }
     ]
   },
@@ -6424,7 +7112,7 @@
       "わたくし",
       "わたし"
     ],
-    "arti": "",
+    "arti": "saya, pribadi, swasta",
     "artiEn": "private, I, me",
     "goresan": 7,
     "radikal": "禾",
@@ -6432,20 +7120,23 @@
       {
         "kata": "私",
         "baca": "わたし",
-        "arti": "",
-        "artiEn": "I, me"
+        "arti": "Saya",
+        "kosakataId": "n5-0234",
+        "kosakataLevel": "N5"
       },
       {
         "kata": "私立",
         "baca": "しりつ",
-        "arti": "",
-        "artiEn": "private (establishment)"
+        "arti": "Swasta (sekolah/instansi)",
+        "kosakataId": "n2-0688",
+        "kosakataLevel": "N2"
       },
       {
-        "kata": "私淑",
-        "baca": "ししゅく",
-        "arti": "",
-        "artiEn": "looking up to a person as one's own master or model, being influenced by a person through his works, idolizing"
+        "kata": "私鉄",
+        "baca": "してつ",
+        "arti": "Kereta api swasta",
+        "kosakataId": "n2-1231",
+        "kosakataLevel": "N2"
       }
     ]
   }

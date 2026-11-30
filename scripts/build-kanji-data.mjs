@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Build pipeline: converts an Anki-exported Kanji .txt file into per-level lazy JSON files:
- *   public/data/kanji/kanji-n5.json ... kanji-n1.json
+ *   public/data/kanji/kanji-n5.json ... kanji-n1.json, kanji-n0.json (non-JLPT)
  *
  * Rules:
  * - Auto-detects file encoding (UTF-8 / UTF-8 BOM / UTF-16LE / UTF-16BE) and field separator.
@@ -15,15 +15,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const ASSETS_DIR = path.resolve(process.cwd(), 'public/assets/aistudio');
 const DEFAULT_INPUTS = [
   'public/assets/aistudio/kanji_n5-n1_0246fcb5.txt',
   'public/assets/aistudio/1_fef64a2f.txt',
   'public/assets/aistudio/2_86eb2cbf.txt',
   'public/assets/aistudio/3_5920b986.txt',
+  'public/assets/aistudio/4_2d2d97b6.txt',
+  'public/assets/aistudio/5_1d37aaa6.txt',
+  'public/assets/aistudio/6_cd07eb30.txt',
+  'public/assets/aistudio/7_a0289264.txt',
 ];
 const DEFAULT_OUT_DIR = path.resolve(process.cwd(), 'public/data/kanji');
 
-const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1', 'N0'];
 
 export function detectEncodingAndDecode(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
@@ -162,11 +167,11 @@ export function countKanjiVgStrokes(col24) {
 
 export function parseJlptLevel(colLevel, colTags) {
   const num = stripHtml(colLevel);
-  if (/^[1-5]$/.test(num)) return `N${num}`;
-  if (/^N[1-5]$/i.test(num)) return num.toUpperCase();
+  if (/^[0-5]$/.test(num)) return `N${num}`;
+  if (/^N[0-5]$/i.test(num)) return num.toUpperCase();
 
   const tags = stripHtml(colTags);
-  const tagMatch = tags.match(/\bJLPT[._-]?N?([1-5])\b/i);
+  const tagMatch = tags.match(/\bJLPT[._-]?N?([0-5])\b/i);
   if (tagMatch) return `N${tagMatch[1]}`;
   return null;
 }
@@ -233,7 +238,8 @@ export function parseExamples(col22, kanjiLevel) {
     .map((line) => line.trim())
     .filter(Boolean);
 
-  const targetNum = Number(kanjiLevel.replace('N', '')) || 5;
+  const parsedTarget = Number(kanjiLevel.replace('N', ''));
+  const targetNum = Number.isFinite(parsedTarget) ? parsedTarget : 5;
   const parsed = [];
   const seenKata = new Set();
 
@@ -250,16 +256,20 @@ export function parseExamples(col22, kanjiLevel) {
     const exLevelNum = Number(stripHtml(parts[2] ?? ''));
     seenKata.add(kata);
 
+    const levelScore =
+      targetNum === 0
+        ? exLevelNum >= 1 && exLevelNum <= 5
+          ? 15
+          : 0
+        : (exLevelNum === targetNum ? 30 : 0) +
+          (exLevelNum >= targetNum && exLevelNum <= 5 ? 20 : 0);
+
     parsed.push({
       kata,
       baca,
       arti: '',
       ...(artiEn ? { artiEn } : {}),
-      _score:
-        (exLevelNum === targetNum ? 30 : 0) +
-        (exLevelNum >= targetNum && exLevelNum <= 5 ? 20 : 0) +
-        (isStarred ? 10 : 0) -
-        idx * 0.01,
+      _score: levelScore + (isStarred ? 10 : 0) - idx * 0.01,
     });
   }
 
@@ -267,8 +277,169 @@ export function parseExamples(col22, kanjiLevel) {
   return parsed.slice(0, 3).map(({ _score, ...rest }) => rest);
 }
 
-export function buildKanjiDatasetsFromTexts(sources) {
-  const buckets = { N5: [], N4: [], N3: [], N2: [], N1: [] };
+const DEFAULT_KANJI_ID_DIR = path.resolve(process.cwd(), 'scripts/kanji-id');
+const DEFAULT_KOSAKATA_DIR = path.resolve(process.cwd(), 'public/data/kosakata');
+const KOSAKATA_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'];
+const CJK_CHAR_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{323AF}]/u;
+
+function levelToNum(level) {
+  const n = Number(String(level ?? '').replace(/^N/i, ''));
+  return Number.isFinite(n) ? n : 0;
+}
+
+export function loadIndonesianDictionaries(idDir = DEFAULT_KANJI_ID_DIR) {
+  const kanjiArtiMap = {};
+  const contohArtiMap = {};
+  if (!fs.existsSync(idDir)) {
+    return { kanjiArtiMap, contohArtiMap };
+  }
+  const files = fs
+    .readdirSync(idDir)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
+  for (const file of files) {
+    const parsed = JSON.parse(fs.readFileSync(path.join(idDir, file), 'utf8'));
+    if (file.startsWith('contoh')) {
+      Object.assign(contohArtiMap, parsed);
+    } else {
+      Object.assign(kanjiArtiMap, parsed);
+    }
+  }
+  return { kanjiArtiMap, contohArtiMap };
+}
+
+export function loadKosakataIndex(kosakataDir = DEFAULT_KOSAKATA_DIR) {
+  const vocabByKanji = new Map();
+  const vocabByKata = new Map();
+  if (!fs.existsSync(kosakataDir)) {
+    return { vocabByKanji, vocabByKata, totalVocab: 0 };
+  }
+  let totalVocab = 0;
+  for (const lv of KOSAKATA_LEVELS) {
+    const filePath = path.join(kosakataDir, `kosakata-${lv.toLowerCase()}.json`);
+    if (!fs.existsSync(filePath)) continue;
+    const list = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (!item || !item.kata || !item.baca || !item.arti) continue;
+      totalVocab += 1;
+      if (!vocabByKata.has(item.kata)) {
+        vocabByKata.set(item.kata, item);
+      }
+      const seen = new Set();
+      for (const ch of Array.from(item.kata)) {
+        if (CJK_CHAR_RE.test(ch) && !seen.has(ch)) {
+          seen.add(ch);
+          if (!vocabByKanji.has(ch)) vocabByKanji.set(ch, []);
+          vocabByKanji.get(ch).push(item);
+        }
+      }
+    }
+  }
+  return { vocabByKanji, vocabByKata, totalVocab };
+}
+
+function selectIntegratedExamples(kanjiChar, kanjiLevel, txtExamples, options) {
+  const { vocabByKanji, vocabByKata, kanjiArtiMap, contohArtiMap } = options;
+  const kLevelNum = levelToNum(kanjiLevel);
+  const txtKataSet = new Set(txtExamples.map((ex) => ex.kata));
+
+  const out = [];
+  const usedKata = new Set();
+
+  // 1. Prioritize matching words from Materi Kosakata (N5..N1)
+  const candidates = vocabByKanji?.get(kanjiChar) ?? [];
+  if (candidates.length > 0) {
+    const dedupByKata = new Map();
+    for (const v of candidates) {
+      const vLevelNum = levelToNum(v.level);
+      const kataLen = Array.from(v.kata).length;
+
+      let score = 0;
+      if (kLevelNum >= 1) {
+        if (vLevelNum === kLevelNum) score += 50;
+        else if (vLevelNum > kLevelNum) score += 25;
+        score -= Math.abs(vLevelNum - kLevelNum) * 6;
+      } else {
+        score += vLevelNum * 4;
+      }
+      if (txtKataSet.has(v.kata)) score += 35;
+      if (kataLen <= 4) score += 12;
+      else if (kataLen <= 6) score += 4;
+      else score -= 6;
+
+      const existing = dedupByKata.get(v.kata);
+      if (!existing || score > existing._score) {
+        dedupByKata.set(v.kata, { vocab: v, _score: score });
+      }
+    }
+
+    const ranked = Array.from(dedupByKata.values()).sort((a, b) => {
+      if (b._score !== a._score) return b._score - a._score;
+      return Array.from(a.vocab.kata).length - Array.from(b.vocab.kata).length;
+    });
+
+    for (const { vocab } of ranked) {
+      if (out.length >= 3) break;
+      usedKata.add(vocab.kata);
+      out.push({
+        kata: vocab.kata,
+        baca: vocab.baca,
+        arti: vocab.arti,
+        kosakataId: vocab.id,
+        kosakataLevel: vocab.level,
+      });
+    }
+  }
+
+  // 2. Fill remaining slots (up to 3) from curated .txt examples with Indonesian translations
+  for (const ex of txtExamples) {
+    if (out.length >= 3) break;
+    if (usedKata.has(ex.kata)) continue;
+    usedKata.add(ex.kata);
+
+    const exactVocab = vocabByKata?.get(ex.kata);
+    if (exactVocab) {
+      out.push({
+        kata: exactVocab.kata,
+        baca: exactVocab.baca,
+        arti: exactVocab.arti,
+        kosakataId: exactVocab.id,
+        kosakataLevel: exactVocab.level,
+      });
+      continue;
+    }
+
+    let artiId = '';
+    if (contohArtiMap && contohArtiMap[ex.kata]) {
+      artiId = contohArtiMap[ex.kata];
+    } else if (
+      kanjiArtiMap &&
+      Array.from(ex.kata).length === 1 &&
+      kanjiArtiMap[ex.kata]
+    ) {
+      artiId = kanjiArtiMap[ex.kata];
+    }
+
+    out.push({
+      kata: ex.kata,
+      baca: ex.baca,
+      arti: artiId,
+      ...(ex.artiEn ? { artiEn: ex.artiEn } : {}),
+    });
+  }
+
+  return out;
+}
+
+export function buildKanjiDatasetsFromTexts(sources, options = {}) {
+  const {
+    kanjiArtiMap = null,
+    contohArtiMap = null,
+    vocabByKanji = null,
+    vocabByKata = null,
+  } = options;
+  const buckets = { N5: [], N4: [], N3: [], N2: [], N1: [], N0: [] };
   const skippedRows = [];
   const seenKanji = new Set();
   const duplicateKanji = [];
@@ -279,6 +450,9 @@ export function buildKanjiDatasetsFromTexts(sources) {
     missingRadikal: 0,
     missingContoh: 0,
     missingArtiId: 0,
+    kosakataLinkedExamples: 0,
+    totalExamples: 0,
+    kanjiWithKosakataLink: 0,
   };
   const sourceReports = [];
 
@@ -348,6 +522,8 @@ export function buildKanjiDatasetsFromTexts(sources) {
       }
 
       const artiEn = stripHtml(cols[5] ?? '');
+      const artiId = (kanjiArtiMap && kanjiArtiMap[firstChar]) ? String(kanjiArtiMap[firstChar]).trim() : '';
+
       const parsedGoresan = Number.parseInt(stripHtml(cols[10] ?? ''), 10);
       let goresan =
         Number.isFinite(parsedGoresan) && parsedGoresan > 0 ? parsedGoresan : 0;
@@ -360,11 +536,29 @@ export function buildKanjiDatasetsFromTexts(sources) {
       }
 
       const radikal = stripHtml(cols[11] ?? '');
-      const contoh = parseExamples(cols[22] ?? '', level);
+      const txtExamples = parseExamples(cols[22] ?? '', level);
+      const contoh =
+        vocabByKanji || contohArtiMap || kanjiArtiMap
+          ? selectIntegratedExamples(firstChar, level, txtExamples, {
+              vocabByKanji,
+              vocabByKata,
+              kanjiArtiMap,
+              contohArtiMap,
+            })
+          : txtExamples;
 
       if (!radikal) stats.missingRadikal += 1;
       if (contoh.length === 0) stats.missingContoh += 1;
-      stats.missingArtiId += 1;
+      if (!artiId) stats.missingArtiId += 1;
+      let hasLink = false;
+      for (const ex of contoh) {
+        stats.totalExamples += 1;
+        if (ex.kosakataId) {
+          stats.kosakataLinkedExamples += 1;
+          hasLink = true;
+        }
+      }
+      if (hasLink) stats.kanjiWithKosakataLink += 1;
 
       seenKanji.add(firstChar);
       addedFromSource += 1;
@@ -375,8 +569,7 @@ export function buildKanjiDatasetsFromTexts(sources) {
         level,
         onyomi,
         kunyomi,
-        // Indonesian meaning is absent in the source .txt; kept empty per no-fabrication rule
-        arti: '',
+        arti: artiId,
         ...(artiEn ? { artiEn } : {}),
         goresan,
         ...(radikal ? { radikal } : {}),
@@ -406,10 +599,11 @@ export function buildKanjiDatasetsFromTexts(sources) {
   };
 }
 
-export function buildKanjiDatasetsFromText(text) {
-  return buildKanjiDatasetsFromTexts([
-    { label: '<inline>', encoding: 'utf-8', text },
-  ]);
+export function buildKanjiDatasetsFromText(text, options = {}) {
+  return buildKanjiDatasetsFromTexts(
+    [{ label: '<inline>', encoding: 'utf-8', text }],
+    options,
+  );
 }
 
 function parseCliArgs(argv) {
@@ -430,10 +624,25 @@ function parseCliArgs(argv) {
   }
 
   if (inputs.length === 0) {
+    const seenAbs = new Set();
     for (const rel of DEFAULT_INPUTS) {
       const abs = path.resolve(process.cwd(), rel);
-      if (fs.existsSync(abs)) {
+      if (fs.existsSync(abs) && !seenAbs.has(abs)) {
+        seenAbs.add(abs);
         inputs.push(abs);
+      }
+    }
+    if (fs.existsSync(ASSETS_DIR)) {
+      const extraNumbered = fs
+        .readdirSync(ASSETS_DIR)
+        .filter((name) => /^\d+_[0-9a-f]+\.txt$/i.test(name))
+        .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
+      for (const name of extraNumbered) {
+        const abs = path.join(ASSETS_DIR, name);
+        if (!seenAbs.has(abs)) {
+          seenAbs.add(abs);
+          inputs.push(abs);
+        }
       }
     }
   }
@@ -464,8 +673,16 @@ function main() {
     });
   }
 
+  const { kanjiArtiMap, contohArtiMap } = loadIndonesianDictionaries();
+  const { vocabByKanji, vocabByKata, totalVocab } = loadKosakataIndex();
+
   const { sourceReports, buckets, skippedRows, duplicateKanji, stats } =
-    buildKanjiDatasetsFromTexts(sources);
+    buildKanjiDatasetsFromTexts(sources, {
+      kanjiArtiMap,
+      contohArtiMap,
+      vocabByKanji,
+      vocabByKata,
+    });
 
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -491,13 +708,19 @@ function main() {
   );
   console.log(`Duplicates  : ${duplicateKanji.length} (digabung otomatis lintas berkas)`);
   console.log(
-    `Skipped rows: ${skippedRows.length} (baris non-JLPT tanpa level N5-N1 di sumber)`,
+    `Skipped rows: ${skippedRows.length} (baris tanpa level N5-N1/N0 di sumber)`,
+  );
+  console.log(
+    `Indonesian  : kanjiArti=${Object.keys(kanjiArtiMap).length}, contohArti=${Object.keys(contohArtiMap).length}, missingArtiId=${stats.missingArtiId}/${total}`,
+  );
+  console.log(
+    `Kosakata    : loaded=${totalVocab}, kanjiLinked=${stats.kanjiWithKosakataLink}/${total}, examplesLinked=${stats.kosakataLinkedExamples}/${stats.totalExamples}`,
   );
   console.log(
     `Fallbacks   : goresan dari KanjiVG col[24]=${stats.goresanFromKanjiVg}, onyomi dari col[25]=${stats.onyomiFromCol25}, kunyomi dari col[26]=${stats.kunyomiFromCol26}`,
   );
   console.log(
-    `Missing cols: arti(ID)=${stats.missingArtiId}/${total} ("" + artiEn), radikal=${stats.missingRadikal}/${total}, contoh=${stats.missingContoh}/${total}`,
+    `Missing cols: arti(ID)=${stats.missingArtiId}/${total}, radikal=${stats.missingRadikal}/${total}, contoh=${stats.missingContoh}/${total}`,
   );
 }
 
