@@ -307,11 +307,11 @@ export function ProfileScreen({
         </div>
       </section>
 
-      <div className="space-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0">
       {/* 3. Data Diri & Level Belajar */}
       <section
         aria-label={t('Data Diri dan Level Belajar', 'Profile and Study Level')}
-        className="w-full min-w-0 space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:col-span-7"
+        className="w-full min-w-0 space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 lg:col-span-7"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -330,7 +330,7 @@ export function ProfileScreen({
           <div
             role="radiogroup"
             aria-label={t('Pilih bahasa aplikasi', 'Switch app language')}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-outline-variant bg-surface p-1"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-surface-container p-1"
           >
             <Globe
               className="ml-1.5 h-3.5 w-3.5 text-on-surface-variant"
@@ -350,7 +350,7 @@ export function ProfileScreen({
                   }}
                   className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
                     active
-                      ? 'bg-primary text-on-primary'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >

@@ -39,15 +39,14 @@ function wrapBareJapaneseInBrackets(line: string): string {
         return segment;
       }
 
-      // Match Japanese phrases (optionally starting with ~ or 〜, or digits attached to JP counters like 4円, 100円)
+      // Match Japanese phrases (optionally starting with ~ or 〜, ~(kana), or digits attached to JP counters like 4円, 100円)
       // Allows internal Japanese punctuation (、。！？・ー々()〜~) ONLY when bridged to more Japanese characters.
       const jpPhraseRe =
-        /(?:[~〜]|\d+)?[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF](?:[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBFー々・…~〜、。！？\d]|(?:\s+(?=[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF]))|(?:\([^\u0029]*[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF][^\u0029]*\)))*/g;
+        /(?:[~〜]\([\u3040-\u309F\u30A0-\u30FF]+\)|[~〜]|\d+)?[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF](?:[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBFー々・…~〜、。！？\d]|(?:\s+(?=[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF]))|(?:\([^\u0029]*[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF][^\u0029]*\)))*/g;
 
       return segment.replace(jpPhraseRe, (match) => {
         const trimmed = match.trim();
         if (!trimmed || !JP_CHAR_RE.test(trimmed)) return match;
-        // Keep trailing sentence-ending period outside if followed by space/end only when it's not a full JP sentence
         const leadingSpace = match.startsWith(' ') ? ' ' : '';
         const trailingSpace = match.endsWith(' ') ? ' ' : '';
         return `${leadingSpace}「${trimmed}」${trailingSpace}`;
@@ -66,6 +65,14 @@ function formatBulletLine(rawBody: string): string {
   // Already has bold label like **Perkenalan:** ...
   if (/^\*\*[^*]+\*\*/.test(cleaned)) {
     return `- ${wrapBareJapaneseInBrackets(cleaned)}`;
+  }
+
+  // Enumerated usage marker: `A) ...`, `1) ...`, `(1) ...`
+  const enumMatch = cleaned.match(/^(?:\(([1-9])\)|([A-F]|[1-9])\))\s+(.+)$/);
+  if (enumMatch) {
+    const marker = enumMatch[1] ?? enumMatch[2];
+    const body = wrapBareJapaneseInBrackets(enumMatch[3].trim());
+    return `- **${marker})** ${body}`;
   }
 
   // Pattern: `「すみません」: ...` or `「間」 = ...`
@@ -103,6 +110,10 @@ function formatBulletLine(rawBody: string): string {
  */
 function inferSentenceLabel(sentence: string): string {
   const lower = sentence.toLowerCase();
+
+  if (/^lihat\s+juga\b/.test(lower)) {
+    return 'Referensi';
+  }
 
   if (
     /^(?:tidak\s+(?:bisa|dapat|diikuti|dipakai|digunakan|boleh)|jangan|bukan\s+untuk|jarang|umumnya\s+tidak|biasanya\s+tidak|hindari)/.test(
@@ -153,14 +164,15 @@ function inferSentenceLabel(sentence: string): string {
 }
 
 /**
- * Splits a prose paragraph into sentences while protecting abbreviations (dsb., dll., No.)
- * and text inside parentheses or `「...」`.
+ * Splits a prose paragraph into sentences while protecting abbreviations (dsb., dll., mis., No.),
+ * ellipses (`...`), quotes (`"..."`), and text inside parentheses or `「...」`.
  */
 function splitSentencesSafely(text: string): string[] {
   const sentences: string[] = [];
   let current = '';
   let parenDepth = 0;
   let jpBracketDepth = 0;
+  let inDoubleQuote = false;
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
@@ -168,19 +180,26 @@ function splitSentencesSafely(text: string): string[] {
     else if (ch === ')' || ch === '）') parenDepth = Math.max(0, parenDepth - 1);
     else if (ch === '「') jpBracketDepth += 1;
     else if (ch === '」') jpBracketDepth = Math.max(0, jpBracketDepth - 1);
+    else if (ch === '"') inDoubleQuote = !inDoubleQuote;
 
     current += ch;
 
     if (
       parenDepth === 0 &&
       jpBracketDepth === 0 &&
+      !inDoubleQuote &&
       (ch === '.' || ch === '!' || ch === '?')
     ) {
+      // Never split inside or at the end of an ellipsis (`..` or `...`)
+      if (ch === '.' && (text[i - 1] === '.' || text[i + 1] === '.')) {
+        continue;
+      }
       const next = text[i + 1] ?? '';
       const isEndOrSpace = next === '' || /\s/.test(next);
-      const isAbbrev = /(?:dsb|dll|dst|dkk|no|dr|mr|mrs|ms|vs|hal|bab|hlm)\.$/i.test(
-        current.trim(),
-      );
+      const isAbbrev =
+        /(?:dsb|dll|dst|dkk|mis|cth|no|dr|mr|mrs|ms|vs|hal|bab|hlm)\.$/i.test(
+          current.trim(),
+        );
       if (isEndOrSpace && !isAbbrev) {
         const trimmed = current.trim();
         if (trimmed) sentences.push(trimmed);
@@ -192,6 +211,59 @@ function splitSentencesSafely(text: string): string[] {
   const tail = current.trim();
   if (tail) sentences.push(tail);
   return sentences;
+}
+
+/**
+ * Detects and formats enumerated usage lists such as:
+ *   - `A) ... B) ... C) ...`
+ *   - `1) ... 2) ... 3) ...`
+ *   - `(1) ... (2) ... (3) ...`
+ * Returns null if the text does not contain a sequential enumerated list.
+ */
+function tryFormatEnumeratedList(collapsed: string): string | null {
+  const patterns: Array<{
+    detect: RegExp;
+    splitRe: RegExp;
+    lineRe: RegExp;
+  }> = [
+    {
+      detect: /(?:^|\s)A\)\s+[\s\S]+?\s+B\)\s+/,
+      splitRe: /\s+(?=[A-F]\)\s+)/g,
+      lineRe: /^[A-F]\)\s+/,
+    },
+    {
+      detect: /(?:^|\s)1\)\s+[\s\S]+?\s+2\)\s+/,
+      splitRe: /\s+(?=[1-9]\)\s+)/g,
+      lineRe: /^[1-9]\)\s+/,
+    },
+    {
+      detect: /(?:^|\s)\(1\)\s+[\s\S]+?\s+\(2\)\s+/,
+      splitRe: /\s+(?=\([1-9]\)\s+)/g,
+      lineRe: /^\([1-9]\)\s+/,
+    },
+  ];
+
+  for (const { detect, splitRe, lineRe } of patterns) {
+    if (!detect.test(collapsed)) continue;
+    const rawParts = collapsed
+      .replace(splitRe, '\n')
+      .split('\n')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    if (rawParts.length < 2) continue;
+
+    return rawParts
+      .map((part) => {
+        if (lineRe.test(part)) {
+          return formatBulletLine(part);
+        }
+        return wrapBareJapaneseInBrackets(normalizeArrows(part));
+      })
+      .join('\n');
+  }
+
+  return null;
 }
 
 /**
@@ -217,7 +289,7 @@ export function formatBunpouExplanation(rawText: string): string {
       .filter(Boolean);
     return lines
       .map((line) =>
-        /^[-•]\s+/.test(line)
+        /^[-•]\s+/.test(line) || /^(?:\([1-9]\)|[A-F]\)|[1-9]\))\s+/.test(line)
           ? formatBulletLine(line)
           : wrapBareJapaneseInBrackets(normalizeArrows(line)),
       )
@@ -248,6 +320,12 @@ export function formatBunpouExplanation(rawText: string): string {
           : formatBulletLine(cleanedIntro);
       })
       .join('\n');
+  }
+
+  // Case 2b: Enumerated usage lists (`A) ... B) ...`, `1) ... 2) ...`, `(1) ... (2) ...`)
+  const enumerated = tryFormatEnumeratedList(collapsed);
+  if (enumerated) {
+    return enumerated;
   }
 
   // Case 3: Inline `Pemakaian A: ... Pemakaian B: ...` or `Pola A: ... Pola B: ...`

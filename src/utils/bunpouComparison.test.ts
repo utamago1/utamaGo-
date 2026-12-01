@@ -235,3 +235,28 @@ test('formatBunpouExplanation converts wall-of-text notes into scannable 3-layer
   assert.ok(lines[3].includes(' → '), 'Arrows must be normalized to spaced →');
   assert.ok(lines[3].includes('「4円」') && lines[3].includes('「よえん」'));
 });
+
+test('formatBunpouExplanation formats enumerated A)/B), 1)/2), and (1)/(2) lists cleanly without Catatan Nuansa prefix', () => {
+  const sampleAB =
+    'A) Menyatakan tindakan yang sedang berlangsung saat ini. B) Menyatakan kebiasaan rutin atau pekerjaan/tempat tinggal saat ini.';
+  const formattedAB = formatBunpouExplanation(sampleAB);
+  const linesAB = formattedAB.split('\n');
+  assert.equal(linesAB.length, 2);
+  assert.equal(
+    linesAB[0],
+    '- **A)** Menyatakan tindakan yang sedang berlangsung saat ini.',
+  );
+  assert.equal(
+    linesAB[1],
+    '- **B)** Menyatakan kebiasaan rutin atau pekerjaan/tempat tinggal saat ini.',
+  );
+  assert.ok(!formattedAB.includes('Catatan Nuansa'));
+
+  const sampleParens =
+    '(1) Di satu sisi ... tetapi sebagai gantinya ... (2) Sebagai imbalan dari ... lakukan ...';
+  const formattedParens = formatBunpouExplanation(sampleParens);
+  const linesParens = formattedParens.split('\n');
+  assert.equal(linesParens.length, 2);
+  assert.ok(linesParens[0].startsWith('- **1)** Di satu sisi ... tetapi'));
+  assert.ok(linesParens[1].startsWith('- **2)** Sebagai imbalan dari ... lakukan'));
+});

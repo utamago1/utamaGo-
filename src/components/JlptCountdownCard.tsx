@@ -13,6 +13,7 @@ interface JlptCountdownCardProps {
   dailyMinutes: number;
   sessionPreference: JlptExamSessionPreference;
   onChangeSessionPreference: (next: JlptExamSessionPreference) => void;
+  embedded?: boolean;
 }
 
 const SESSION_OPTIONS: ReadonlyArray<{
@@ -29,6 +30,7 @@ export function JlptCountdownCard({
   dailyMinutes,
   sessionPreference,
   onChangeSessionPreference,
+  embedded = false,
 }: JlptCountdownCardProps) {
   const { lang, t } = useLanguage();
   const countdown = useMemo(
@@ -48,13 +50,17 @@ export function JlptCountdownCard({
   return (
     <section
       aria-label={t('Hitung Mundur Ujian JLPT', 'JLPT Exam Countdown')}
-      className="w-full min-w-0 space-y-3.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+      className={
+        embedded
+          ? 'w-full min-w-0 space-y-3.5'
+          : 'w-full min-w-0 space-y-3.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4'
+      }
     >
       {/* Row 1: Single-line title & target level */}
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-on-surface">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold text-on-surface">
           <CalendarDays
-            className="h-4 w-4 shrink-0 text-primary"
+            className="h-3.5 w-3.5 shrink-0 text-primary"
             aria-hidden="true"
           />
           <span className="truncate">{t('Hitung mundur JLPT', 'JLPT countdown')}</span>

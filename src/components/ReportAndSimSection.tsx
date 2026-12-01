@@ -1275,7 +1275,7 @@ export function ReportAndSimSection({
           </div>
         ) : (
           <div className="w-full min-w-0 space-y-4">
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               {[
                 {
                   level: 'N3' as const,
@@ -1310,30 +1310,36 @@ export function ReportAndSimSection({
                     setPacketFeedback(null);
                     onSelectedLevelChange(card.level);
                   }}
-                  className="m3-tactile group flex w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-primary sm:p-5"
+                  className="m3-tactile group flex w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-5 text-left transition-colors hover:border-outline sm:p-6"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-lg font-extrabold text-on-primary">
-                      {card.level}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-lg font-extrabold text-on-surface">
-                        Try Out {card.level}
-                      </h3>
-                      <p className="mt-0.5 text-xs font-semibold text-primary tabular-nums">
-                        {card.unlocked} paket siap · {card.completed} selesai
-                      </p>
-                      <p className="mt-1 text-xs text-on-surface-variant">
-                        {card.questions}/paket · Soal asli {card.range} &amp; audio
-                      </p>
+                  <div className="space-y-2.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-2xl font-extrabold tracking-tight text-on-surface">
+                        JLPT {card.level}
+                      </span>
+                      <span className="font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
+                        {card.completed}/{card.unlocked} selesai
+                      </span>
                     </div>
+
+                    <p className="text-xs leading-relaxed text-on-surface-variant">
+                      <span className="font-mono font-semibold text-on-surface">
+                        {card.unlocked}
+                      </span>{' '}
+                      paket siap · {card.questions}/paket · Soal asli {card.range}
+                    </p>
                   </div>
 
-                  <span className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary group-hover:bg-primary-hover">
-                    <FileText className="h-4 w-4" aria-hidden="true" />
-                    <span>Buka Paket {card.level}</span>
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </span>
+                  <div className="mt-5 flex min-h-[44px] w-full items-center justify-between border-t border-outline-variant pt-3.5 text-xs font-bold text-primary">
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Buka Paket {card.level}</span>
+                    </span>
+                    <ChevronRight
+                      className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </button>
               ))}
             </div>

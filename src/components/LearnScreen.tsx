@@ -105,21 +105,6 @@ const MATERI_TAB_ITEMS: ReadonlyArray<{
   { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar' },
 ];
 
-const HEADER_SUBTITLE_MAP: Record<MateriTab, { id: string; en: string }> = {
-  kanji: {
-    id: 'Belajar kanji per bab',
-    en: 'Study kanji by chapter',
-  },
-  kosakata: {
-    id: 'Kosakata inti per bab',
-    en: 'Core vocabulary by chapter',
-  },
-  bunpou: {
-    id: 'Tata bahasa & contoh kalimat',
-    en: 'Grammar patterns & examples',
-  },
-};
-
 export function LearnScreen({
   unlockedLevel,
   bunpouN5Items,
@@ -621,19 +606,11 @@ export function LearnScreen({
 
   return (
     <div className="w-full min-w-0 space-y-4 pb-8 font-sans lg:space-y-5 lg:pb-10">
-      {/* Compact Header: Clear beginner title + Mode Pemula/Mahir toggle + Kamus icon */}
+      {/* Row 1: Editorial Header + Mode toggle + Kamus */}
       <header className="flex w-full min-w-0 items-center justify-between gap-2.5">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-            {t('Materi Belajar', 'Study Materials')}
-          </h2>
-          <p className="mt-0.5 truncate text-xs text-on-surface-variant sm:text-sm">
-            {t(
-              HEADER_SUBTITLE_MAP[subTab].id,
-              HEADER_SUBTITLE_MAP[subTab].en,
-            )}
-          </p>
-        </div>
+        <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+          {t('Materi Belajar', 'Study Materials')}
+        </h2>
 
         <div className="flex shrink-0 items-center gap-1.5">
           <button
@@ -652,7 +629,7 @@ export function LearnScreen({
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
           >
             <SlidersHorizontal
-              className="h-3.5 w-3.5 text-primary"
+              className="h-3.5 w-3.5 text-on-surface-variant"
               aria-hidden="true"
             />
             <span>{modeMahir ? 'Mahir' : 'Pemula'}</span>
@@ -665,17 +642,23 @@ export function LearnScreen({
                 vibrateTap();
                 onOpenDictionary();
               }}
-              aria-label={t('Kamus N5–N1', 'N5–N1 Dictionary')}
-              title={t('Kamus N5–N1', 'N5–N1 Dictionary')}
+              aria-label={t(
+                'Cari Kanji, Kosakata & Bunpou',
+                'Search Kanji, Vocab & Grammar',
+              )}
+              title={t(
+                'Cari Kanji, Kosakata & Bunpou',
+                'Search Kanji, Vocab & Grammar',
+              )}
               className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
             >
-              <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Search className="h-4.5 w-4.5 text-on-surface-variant" aria-hidden="true" />
             </button>
           )}
         </div>
       </header>
 
-      {/* Compact Sticky Category Tabs ONLY (keeps mobile sticky surface <= 15%) */}
+      {/* Sticky Category Tabs (single hairline bar, mobile sticky <= 15%) */}
       <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] z-30 -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
         <nav
           role="tablist"
@@ -693,7 +676,7 @@ export function LearnScreen({
                 onClick={() => handleSelectTab(tab.id)}
                 className={`-mb-px inline-flex min-h-[46px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-2 py-2.5 text-sm transition-colors ${
                   active
-                    ? 'border-primary font-bold text-primary'
+                    ? 'border-primary font-bold text-on-surface'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
                 }`}
               >
@@ -704,17 +687,17 @@ export function LearnScreen({
         </nav>
       </div>
 
-      {/* Scrollable Level Selector (hidden on mobile detail view to maximize reading space) */}
+      {/* Row 2: Calm Segmented Level Selector + 1-Line Editorial Progress Strip */}
       <div
         className={
-          mobileDetailOpen ? 'hidden space-y-2 lg:block' : 'space-y-2'
+          mobileDetailOpen ? 'hidden space-y-3 lg:block' : 'space-y-3'
         }
       >
         {subTab === 'kanji' ? (
           <div
             role="tablist"
             aria-label={t('Pilih Level Kanji', 'Select Kanji Level')}
-            className="grid w-full grid-cols-6 gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+            className="grid w-full grid-cols-6 gap-1 rounded-xl bg-surface-container p-1"
           >
             {KANJI_LEVELS.map((lvl) => {
               const selected = kanjiLevel === lvl;
@@ -728,10 +711,10 @@ export function LearnScreen({
                     lvl === 'N0' ? 'Kanji Non-JLPT (N0)' : `JLPT ${lvl}`
                   }
                   onClick={() => handleSelectKanjiLevel(lvl)}
-                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center whitespace-nowrap rounded-lg px-1 py-2 font-mono text-xs font-bold tabular-nums transition-colors sm:text-[13px] ${
                     selected
-                      ? 'bg-primary text-on-primary shadow-xs'
-                      : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
                   <span>{lvl}</span>
@@ -743,7 +726,7 @@ export function LearnScreen({
           <div
             role="tablist"
             aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
-            className="grid w-full grid-cols-5 gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+            className="grid w-full grid-cols-5 gap-1 rounded-xl bg-surface-container p-1"
           >
             {JLPT_LEVELS_ASC.map((lvl) => {
               const selected = selectedLevel === lvl;
@@ -761,14 +744,14 @@ export function LearnScreen({
                       : `JLPT ${lvl}`
                   }
                   onClick={() => handleSelectLevel(lvl)}
-                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 text-sm font-semibold tabular-nums transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 font-mono text-xs font-bold tabular-nums transition-colors sm:text-[13px] ${
                     selected
-                      ? 'bg-primary text-on-primary shadow-xs'
-                      : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
                   {showLock && (
-                    <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
                   )}
                   <span>{lvl}</span>
                 </button>
@@ -776,82 +759,58 @@ export function LearnScreen({
             })}
           </div>
         )}
-      </div>
 
-      {/* Jalur Belajar Bab (Compact beginner 4-step bar) */}
-      {subTab === 'kanji' && kanjiLevel === 'N0' ? (
-        <section
-          aria-label="Info Kanji Non-JLPT N0"
-          className={
-            mobileDetailOpen
-              ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 lg:block'
-              : 'rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5'
-          }
-        >
-          <p className="text-xs font-semibold text-on-surface">
-            <span className="font-bold text-primary">Kanji N0</span> · Kanji tambahan di luar JLPT N5–N1
+        {/* Slim 1-Line Editorial Chapter Path Strip (replaces boxed card) */}
+        {subTab === 'kanji' && kanjiLevel === 'N0' ? (
+          <p className="border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
+            <span className="font-mono font-bold text-on-surface">N0</span> · Kanji tambahan di luar JLPT N5–N1
           </p>
-        </section>
-      ) : (
-        <section
-          aria-label="Jalur belajar bab"
-          className={
-            mobileDetailOpen
-              ? 'hidden rounded-2xl border border-outline-variant bg-surface-container-low p-3 lg:block'
-              : 'rounded-2xl border border-outline-variant bg-surface-container-low p-3'
-          }
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-primary">
-              Urutan {selectedLevel} Bab{' '}
-              <span className="tabular-nums">
-                {chapterRecommendation.chapterNumber}
+        ) : (
+          <div
+            aria-label="Jalur belajar bab"
+            className="border-b border-outline-variant pb-2.5"
+          >
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+              <span className="mr-1 shrink-0 font-mono text-xs font-bold tabular-nums text-on-surface-variant">
+                {selectedLevel} Bab {chapterRecommendation.chapterNumber}:
               </span>
-            </p>
-            <p className="hidden text-xs text-on-surface-variant sm:block">
-              Semua bab tetap bebas dibuka
-            </p>
-          </div>
-
-          <div className="mt-2 grid grid-cols-4 gap-1.5">
-            {pathSteps.map((step, index) => {
-              const isNext = chapterRecommendation.nextStep === step.id;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  onClick={() => handleTapPathStep(step.id)}
-                  className={`m3-tactile flex min-h-[44px] min-w-0 items-center justify-center rounded-xl border px-1.5 py-1.5 text-center transition-colors ${
-                    isNext
-                      ? 'border-primary bg-primary text-on-primary shadow-xs'
-                      : step.done
-                        ? 'border-success/40 bg-success-container/60 text-on-success-container'
-                        : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1 text-xs font-bold leading-tight">
+              {pathSteps.map((step, index) => {
+                const isNext = chapterRecommendation.nextStep === step.id;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    onClick={() => handleTapPathStep(step.id)}
+                    className={`m3-tactile inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
+                      isNext
+                        ? 'bg-primary-container font-bold text-primary'
+                        : step.done
+                          ? 'font-semibold text-success hover:bg-surface-container'
+                          : 'font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                    }`}
+                  >
                     {step.done ? (
                       <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     ) : (
-                      <span className="tabular-nums">{index + 1}.</span>
+                      <span className="font-mono tabular-nums">{index + 1}.</span>
                     )}
-                    <span className="truncate">{step.label}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <span>{step.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {quizNotice && (
-            <p
-              role="status"
-              className="mt-2 text-xs font-medium text-on-surface-variant"
-            >
-              {quizNotice}
-            </p>
-          )}
-        </section>
-      )}
+            {quizNotice && (
+              <p
+                role="status"
+                className="mt-1.5 text-xs font-medium text-on-surface-variant"
+              >
+                {quizNotice}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* 1. KANJI */}
       {subTab === 'kanji' && (

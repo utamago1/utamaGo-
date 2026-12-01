@@ -44,6 +44,8 @@ export interface HomeGreetingCardProps {
   src?: string;
   /** Optional hour override (0-23) for testing time-of-day dialog lines */
   hourOverride?: number;
+  /** Render seamlessly inside a parent surface without outer border/padding */
+  embedded?: boolean;
 }
 
 const TAP_COOLDOWN_MS = 280;
@@ -90,6 +92,7 @@ export function HomeGreetingCard({
   inactivitySleepMs = DEFAULT_INACTIVITY_SLEEP_MS,
   src,
   hourOverride,
+  embedded = false,
 }: HomeGreetingCardProps) {
   const { t } = useLanguage();
   const [tapReaction, setTapReaction] = useState<'tap_kaget' | 'happy' | null>(
@@ -368,16 +371,20 @@ export function HomeGreetingCard({
   return (
     <section
       aria-label={t('Sapaan dan Level Belajar', 'Greeting and Study Level')}
-      className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 sm:p-4"
+      className={
+        embedded
+          ? 'w-full min-w-0'
+          : 'w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5'
+      }
     >
       {/* Top row: prominent interactive animated GIF mascot on left + greeting, badge & speech bubble on right */}
-      <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+      <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
         <MascotAvatar
           stage={levelProgress.rank.stage}
           gender={gender}
           expression={activeExpression}
-          size={120}
-          sizeClassName="h-[84px] w-[84px] shrink-0 sm:h-[120px] sm:w-[120px]"
+          size={112}
+          sizeClassName="h-[78px] w-[78px] shrink-0 sm:h-[104px] sm:w-[104px]"
           fallbackSrc={src ?? levelProgress.rank.illustrationPath}
           fallbackLabel={shortRankName}
           ariaLabel={t(
@@ -390,16 +397,16 @@ export function HomeGreetingCard({
         />
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-base font-bold leading-snug tracking-tight text-on-surface sm:text-[17px]">
+          <h2 className="truncate font-display text-base font-bold leading-snug tracking-tight text-on-surface sm:text-lg">
             {learnerName
               ? `${t('Halo', 'Hello')}, ${learnerName}!`
               : t('Halo, Pelajar!', 'Hello, Learner!')}
           </h2>
 
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-            <span className="max-w-full truncate font-bold leading-tight text-primary">
-              Level{' '}
-              <span className="font-mono tabular-nums">
+            <span className="max-w-full truncate font-semibold leading-tight text-on-surface-variant">
+              Lv.{' '}
+              <span className="font-mono font-bold tabular-nums text-on-surface">
                 {levelProgress.level}
               </span>{' '}
               · {shortRankName}
@@ -428,13 +435,13 @@ export function HomeGreetingCard({
             <div
               aria-live="polite"
               aria-atomic="true"
-              className="relative rounded-xl border border-outline-variant bg-surface-container px-3 py-1.5 sm:py-2"
+              className="relative rounded-xl bg-surface-container px-3 py-1.5 sm:py-2"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-3 -left-[5.5px] z-10 h-2.5 w-2.5 rotate-45 border-b border-l border-outline-variant bg-surface-container"
+                className="pointer-events-none absolute top-3 -left-[5px] z-10 h-2.5 w-2.5 rotate-45 bg-surface-container"
               />
-              <p className="font-sans text-[13px] font-medium leading-snug text-on-surface break-words sm:text-[14px]">
+              <p className="font-sans text-[13px] font-medium leading-snug text-on-surface break-words sm:text-sm">
                 {bubbleLine}
               </p>
             </div>
@@ -442,10 +449,10 @@ export function HomeGreetingCard({
         </div>
       </div>
 
-      {/* Bottom full-width XP progress bar */}
-      <div className="mt-2.5 space-y-1">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-on-surface-variant">
+      {/* Slim editorial XP bar */}
+      <div className="mt-3 space-y-1">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+          <span>
             {t('Menuju Level', 'To Level')}{' '}
             <span className="font-mono tabular-nums">
               {levelProgress.level + 1}
@@ -456,7 +463,7 @@ export function HomeGreetingCard({
           </span>
         </div>
         <div
-          className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+          className="h-1 w-full overflow-hidden rounded-full bg-surface-container-high"
           role="progressbar"
           aria-valuenow={levelProgress.progressPercent}
           aria-valuemin={0}

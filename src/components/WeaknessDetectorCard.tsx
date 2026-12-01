@@ -15,6 +15,7 @@ import type {
 interface WeaknessDetectorCardProps {
   report: JlptWeaknessReport;
   onExecuteAction: (action: WeaknessActionTarget) => void;
+  embedded?: boolean;
 }
 
 function getSeverityMeta(
@@ -45,6 +46,7 @@ function getSeverityMeta(
 export function WeaknessDetectorCard({
   report,
   onExecuteAction,
+  embedded = false,
 }: WeaknessDetectorCardProps) {
   const { t } = useLanguage();
   if (report.insights.length === 0) return null;
@@ -57,11 +59,15 @@ export function WeaknessDetectorCard({
         'Fokus Latihan dan Rekomendasi',
         'Focus Practice and Recommendations',
       )}
-      className="w-full min-w-0 space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+      className={
+        embedded
+          ? 'w-full min-w-0 space-y-3'
+          : 'w-full min-w-0 space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4'
+      }
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-sm font-bold text-on-surface">
-          <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+        <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-tight text-on-surface">
+          <Target className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span>{t('Fokus Latihan', 'Focus Practice')}</span>
         </p>
         <span className="truncate text-xs font-semibold text-primary">

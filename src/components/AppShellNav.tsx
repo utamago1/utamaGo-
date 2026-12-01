@@ -360,11 +360,8 @@ export function DesktopNavigationRail({
               onClick={() => onSelectTab('home')}
               className="m3-tactile min-w-0 flex-1 rounded-xl px-1 py-1 text-left hover:bg-surface-container"
             >
-              <p className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
+              <p className="truncate font-display text-[17px] font-extrabold tracking-tight text-on-surface whitespace-nowrap">
                 Utama<span className="text-primary">Go!</span>
-              </p>
-              <p className="truncate text-[11px] font-medium text-on-surface-variant">
-                Beta · JLPT N5–N1
               </p>
             </button>
           </div>
@@ -424,15 +421,15 @@ export function DesktopNavigationRail({
                 aria-current={isActive ? 'page' : undefined}
                 className={`m3-tactile flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-sm whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'bg-primary-container/70 font-bold text-on-primary-container'
-                    : 'font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                    ? 'bg-surface-container font-bold text-on-surface'
+                    : 'font-medium text-on-surface-variant hover:bg-surface-container/60 hover:text-on-surface'
                 }`}
               >
                 <span className="flex items-center gap-3">
                   <Icon
                     className={`h-4 w-4 ${
                       isActive
-                        ? 'text-on-primary-container'
+                        ? 'text-primary'
                         : 'text-on-surface-variant'
                     }`}
                     aria-hidden="true"
@@ -440,7 +437,13 @@ export function DesktopNavigationRail({
                   <span>{t(item.titleId, item.titleEn)}</span>
                 </span>
                 {item.id === 'anki' && (
-                  <span className="font-mono text-xs tabular-nums text-on-surface-variant">
+                  <span
+                    className={`font-mono text-xs tabular-nums ${
+                      dueAnkiCount > 0
+                        ? 'font-semibold text-primary'
+                        : 'text-on-surface-variant'
+                    }`}
+                  >
                     {dueAnkiCount > 0 ? dueAnkiCount : totalDeckCards}
                   </span>
                 )}
@@ -455,31 +458,28 @@ export function DesktopNavigationRail({
         </nav>
       </div>
 
-      <div className="space-y-2.5 border-t border-outline-variant pt-4">
-        <div className="space-y-2 px-1">
+      <div className="space-y-2 border-t border-outline-variant pt-4">
+        <div className="space-y-1.5 px-1">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-on-surface">
-              Lv.{levelProgress.level} · {levelProgress.rank.stage}
+            <span className="font-semibold text-on-surface">
+              Lv.{levelProgress.level}{' '}
+              <span className="font-mono text-on-surface-variant tabular-nums">
+                · {levelProgress.totalXp} XP
+              </span>
             </span>
-            <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-on-surface-variant">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-on-surface-variant">
               <Star
-                className="h-3.5 w-3.5 fill-amber-400 text-amber-500"
+                className="h-3 w-3 fill-amber-400 text-amber-500"
                 aria-hidden="true"
               />
               {totalStars}/{maxStars}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-high">
             <div
               className="h-full rounded-full bg-primary transition-all duration-300"
               style={{ width: `${levelProgress.progressPercent}%` }}
             />
-          </div>
-          <div className="flex items-baseline justify-between font-mono text-[11px] tabular-nums text-on-surface-variant">
-            <span>{levelProgress.totalXp} XP</span>
-            <span>
-              {levelProgress.currentLevelXp}/{levelProgress.xpForNextLevel}
-            </span>
           </div>
         </div>
 

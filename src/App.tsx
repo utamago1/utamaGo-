@@ -3465,8 +3465,8 @@ export default function App() {
         <main
           className={
             activeTab === 'home'
-              ? 'w-full min-w-0 flex-1 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:py-6'
-              : 'mx-auto w-full max-w-[480px] min-w-0 flex-1 px-4 pt-4 pb-[calc(3.5rem+1.5rem+env(safe-area-inset-bottom,0px))] lg:max-w-5xl lg:px-8 lg:py-6'
+              ? 'w-full min-w-0 flex-1 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:py-8'
+              : 'mx-auto w-full max-w-[520px] min-w-0 flex-1 px-4 pt-5 pb-[calc(3.5rem+2rem+env(safe-area-inset-bottom,0px))] lg:max-w-5xl lg:px-10 lg:py-8'
           }
         >
           <AnimatePresence mode="wait">
@@ -3929,6 +3929,7 @@ export default function App() {
       <VocabDictionaryModal
         open={dictionaryOpen}
         cards={allVocabCards}
+        bunpouItems={allBunpouItems}
         ankiSrs={appState.ankiSrs}
         againIds={appState.ankiProgress.againIds}
         onToggleDifficultCard={handleToggleDifficultCard}
@@ -3938,6 +3939,16 @@ export default function App() {
             open: true,
             mode: 'kanji',
             seedText: word,
+          });
+        }}
+        onOpenKanjiWriting={(entries, startIndex, label) => {
+          setDictionaryOpen(false);
+          setWritingStudioState({
+            open: true,
+            mode: 'kanji',
+            kanjiEntries: entries,
+            initialIndex: startIndex ?? 0,
+            contextLabel: label,
           });
         }}
         onClose={() => setDictionaryOpen(false)}

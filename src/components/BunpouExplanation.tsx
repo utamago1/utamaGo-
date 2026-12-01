@@ -111,20 +111,45 @@ export function BunpouExplanation({ text, className }: BunpouExplanationProps) {
 
         return (
           <ul key={`ul-${bIdx}`} className="space-y-2">
-            {block.items.map((item, iIdx) => (
-              <li
-                key={`li-${bIdx}-${iIdx}`}
-                className="flex items-start gap-2.5 leading-relaxed"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/80"
-                />
-                <span className="min-w-0 flex-1">
-                  {renderInlineTokens(item, `li-${bIdx}-${iIdx}`)}
-                </span>
-              </li>
-            ))}
+            {block.items.map((item, iIdx) => {
+              const enumMarkerMatch = item.match(
+                /^\*\*([A-F]|[1-9])\)\*\*\s+(.+)$/,
+              );
+              if (enumMarkerMatch) {
+                const marker = enumMarkerMatch[1];
+                const body = enumMarkerMatch[2];
+                return (
+                  <li
+                    key={`li-${bIdx}-${iIdx}`}
+                    className="flex items-start gap-2.5 leading-relaxed"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-container font-mono text-[11px] font-bold text-primary"
+                    >
+                      {marker}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {renderInlineTokens(body, `li-${bIdx}-${iIdx}`)}
+                    </span>
+                  </li>
+                );
+              }
+              return (
+                <li
+                  key={`li-${bIdx}-${iIdx}`}
+                  className="flex items-start gap-2.5 leading-relaxed"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/80"
+                  />
+                  <span className="min-w-0 flex-1">
+                    {renderInlineTokens(item, `li-${bIdx}-${iIdx}`)}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         );
       })}

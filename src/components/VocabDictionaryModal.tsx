@@ -5,6 +5,7 @@ import {
   BookmarkCheck,
   BookmarkPlus,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   PenTool,
   Search,
@@ -13,12 +14,26 @@ import {
 } from 'lucide-react';
 import type { AnkiCard } from '../utils/ankiParser';
 import type { AnkiSrsMap } from '../utils/ankiSrs';
+import {
+  formatBunpouLessonLabel,
+  type BunpouN2Item,
+} from '../utils/bunpouN2Parser';
 import { vibrateTap } from '../utils/haptics';
 import {
   isJapaneseSpeechSupported,
   resolveAnkiCardSpeechText,
+  resolveBunpouSpeechText,
+  resolveWordSpeechText,
   speakJapanese,
 } from '../utils/japaneseSpeech';
+import {
+  filterKanjiEntries,
+  getCachedAllKanjiLevels,
+  getKanjiDisplayMeaning,
+  loadAllKanjiLevels,
+  type KanjiEntry,
+  type KanjiLevel,
+} from '../utils/kanjiData';
 import {
   searchDictionaryCards,
   type DictionaryCardStatus,
@@ -36,6 +51,8 @@ import {
   type StudyNotesStore,
 } from '../utils/studyNotes';
 import { extractKanjiCharacters } from '../utils/writingPractice';
+import { BunpouExplanation } from './BunpouExplanation';
+import { BunpouFormula } from './BunpouFormula';
 import { HighlightedJapaneseText } from './HighlightedJapaneseText';
 import { SpeechControlBar } from './SpeechControlBar';
 import { StudyNotePanel } from './StudyNotePanel';
@@ -43,14 +60,33 @@ import { StudyNotePanel } from './StudyNotePanel';
 interface VocabDictionaryModalProps {
   open: boolean;
   cards: readonly AnkiCard[];
+  bunpouItems?: readonly BunpouN2Item[];
   ankiSrs: AnkiSrsMap;
   againIds: readonly string[];
   onToggleDifficultCard: (cardId: string) => void;
   onOpenWritingForWord?: (word: string) => void;
+  onOpenKanjiWriting?: (
+    entries: KanjiEntry[],
+    startIndex?: number,
+    label?: string,
+  ) => void;
   onClose: () => void;
 }
 
-const LEVEL_FILTERS: ReadonlyArray<{ id: DictionaryLevelFilter; label: string }> = [
+type SearchCategoryTab = 'all' | 'kanji' | 'kosakata' | 'bunpou';
+type ExtendedLevelFilter = DictionaryLevelFilter | 'N0';
+
+const CATEGORY_TABS: ReadonlyArray<{ id: SearchCategoryTab; label: string }> = [
+  { id: 'all', label: 'Semua' },
+  { id: 'kanji', label: 'Kanji' },
+  { id: 'kosakata', label: 'Kosakata' },
+  { id: 'bunpou', label: 'Bunpou' },
+];
+
+const LEVEL_FILTERS: ReadonlyArray<{
+  id: ExtendedLevelFilter;
+  label: string;
+}> = [
   { id: 'ALL', label: 'Semua' },
   { id: 'N5', label: 'N5' },
   { id: 'N4', label: 'N4' },
@@ -58,6 +94,11 @@ const LEVEL_FILTERS: ReadonlyArray<{ id: DictionaryLevelFilter; label: string }>
   { id: 'N2', label: 'N2' },
   { id: 'N1', label: 'N1' },
 ];
+
+const KANJI_LEVEL_FILTERS: ReadonlyArray<{
+  id: ExtendedLevelFilter;
+  label: string;
+}> = [...LEVEL_FILTERS, { id: 'N0', label: 'N0' }];
 
 const STATUS_FILTERS: ReadonlyArray<{
   id: DictionaryStatusFilter;
@@ -69,7 +110,17 @@ const STATUS_FILTERS: ReadonlyArray<{
   { id: 'LEARNED', label: 'Sudah Dipelajari' },
 ];
 
+const LEVEL_RANK: Record<string, number> = {
+  N5: 1,
+  N4: 2,
+  N3: 3,
+  N2: 4,
+  N1: 5,
+  N0: 6,
+};
+
 const PAGE_SIZE = 30;
+const ALL_PREVIEW_LIMIT = 6;
 
 function formatStatusLabel(status: DictionaryCardStatus): {
   text: string;
@@ -88,28 +139,129 @@ function formatStatusLabel(status: DictionaryCardStatus): {
   }
 }
 
+function searchBunpouList(params: {
+  items: readonly BunpouN2Item[];
+  query: string;
+  level: ExtendedLevelFilter;
+  favoritesOnly: boolean;
+  savedIds: ReadonlySet<string>;
+  notesById: Record<string, string>;
+}): BunpouN2Item[] {
+  const { items, query, level, favoritesOnly, savedIds, notesById } = params;
+  if (level === 'N0') return [];
+
+  const rawQuery = query.trim();
+  const qLower = rawQuery.toLowerCase();
+
+  const scored: Array<{ item: BunpouN2Item; score: number }> = [];
+
+  for (const item of items) {
+    if (level !== 'ALL' && item.level !== level) continue;
+    if (favoritesOnly && !savedIds.has(item.id)) continue;
+
+    if (!qLower) {
+      scored.push({ item, score: 100 });
+      continue;
+    }
+
+    const patternLower = item.pattern.toLowerCase();
+    const romajiLower = item.romaji.toLowerCase();
+    const meaningLower = item.meaning.toLowerCase();
+    const formulaLower = item.formula.toLowerCase();
+    const noteLower = item.note.toLowerCase();
+    const lessonLower = item.lessonTitle.toLowerCase();
+    const userNoteLower = (notesById[item.id] ?? '').toLowerCase();
+
+    let score = 0;
+    if (patternLower === qLower || romajiLower === qLower) score = 500;
+    else if (patternLower.includes(qLower) || romajiLower.includes(qLower)) {
+      score = 400;
+    } else if (meaningLower.includes(qLower)) {
+      score = 320;
+    } else if (formulaLower.includes(qLower) || lessonLower.includes(qLower)) {
+      score = 240;
+    } else if (noteLower.includes(qLower) || userNoteLower.includes(qLower)) {
+      score = 180;
+    } else if (
+      item.examples.some(
+        (ex) =>
+          ex.jp.toLowerCase().includes(qLower) ||
+          ex.id.toLowerCase().includes(qLower),
+      )
+    ) {
+      score = 120;
+    }
+
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const rankDiff =
+      (LEVEL_RANK[a.item.level] ?? 9) - (LEVEL_RANK[b.item.level] ?? 9);
+    if (rankDiff !== 0) return rankDiff;
+    return a.item.index - b.item.index;
+  });
+
+  return scored.map((entry) => entry.item);
+}
+
 export function VocabDictionaryModal({
   open,
   cards,
+  bunpouItems = [],
   ankiSrs,
   againIds,
   onToggleDifficultCard,
   onOpenWritingForWord,
+  onOpenKanjiWriting,
   onClose,
 }: VocabDictionaryModalProps) {
+  const [activeCategory, setActiveCategory] =
+    useState<SearchCategoryTab>('all');
   const [query, setQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState<DictionaryLevelFilter>('ALL');
+  const [levelFilter, setLevelFilter] = useState<ExtendedLevelFilter>('ALL');
   const [statusFilter, setStatusFilter] =
     useState<DictionaryStatusFilter>('ALL');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
     loadStudyNotes(),
   );
+  const [allKanjiEntries, setAllKanjiEntries] = useState<KanjiEntry[]>(
+    () => getCachedAllKanjiLevels() ?? [],
+  );
+  const [kanjiLoading, setKanjiLoading] = useState(false);
 
   useEffect(() => {
     return subscribeStudyNotes(setStudyNotes);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const cached = getCachedAllKanjiLevels();
+    if (cached) {
+      setAllKanjiEntries(cached);
+      return;
+    }
+    let cancelled = false;
+    setKanjiLoading(true);
+    void loadAllKanjiLevels()
+      .then((entries) => {
+        if (!cancelled) {
+          setAllKanjiEntries(entries);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setKanjiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   const speechSupported = useMemo(() => isJapaneseSpeechSupported(), []);
 
@@ -121,54 +273,799 @@ export function VocabDictionaryModal({
     () => extractNotesMapById(studyNotes, 'vocab'),
     [studyNotes],
   );
+  const savedKanjiIds = useMemo(
+    () => extractSavedItemIdSet(studyNotes, 'kanji'),
+    [studyNotes],
+  );
+  const savedBunpouIds = useMemo(
+    () => extractSavedItemIdSet(studyNotes, 'bunpou'),
+    [studyNotes],
+  );
+  const bunpouNotesById = useMemo(
+    () => extractNotesMapById(studyNotes, 'bunpou'),
+    [studyNotes],
+  );
 
-  const results = useMemo(
-    () =>
-      searchDictionaryCards({
-        cards,
-        query,
-        level: levelFilter,
-        status: statusFilter,
-        ankiSrs,
-        againIds,
-        savedIds: savedVocabIds,
-        notesById: vocabNotesById,
-      }),
-    [
+  const effectiveVocabLevel: DictionaryLevelFilter =
+    levelFilter === 'N0' ? 'ALL' : levelFilter;
+  const effectiveVocabStatus: DictionaryStatusFilter =
+    activeCategory === 'kosakata'
+      ? statusFilter
+      : favoritesOnly
+        ? 'SAVED'
+        : 'ALL';
+
+  const vocabResults = useMemo(() => {
+    if (levelFilter === 'N0') return [];
+    return searchDictionaryCards({
       cards,
       query,
-      levelFilter,
-      statusFilter,
+      level: effectiveVocabLevel,
+      status: effectiveVocabStatus,
       ankiSrs,
       againIds,
-      savedVocabIds,
-      vocabNotesById,
+      savedIds: savedVocabIds,
+      notesById: vocabNotesById,
+    });
+  }, [
+    cards,
+    query,
+    levelFilter,
+    effectiveVocabLevel,
+    effectiveVocabStatus,
+    ankiSrs,
+    againIds,
+    savedVocabIds,
+    vocabNotesById,
+  ]);
+
+  const kanjiResults = useMemo(() => {
+    const filtered = filterKanjiEntries(allKanjiEntries, {
+      query,
+      levelFilter: levelFilter as 'ALL' | KanjiLevel,
+      favoritesOnly:
+        activeCategory === 'kosakata' ? false : favoritesOnly,
+      favoriteIds: savedKanjiIds,
+    });
+
+    const trimmed = query.trim();
+    const qLower = trimmed.toLowerCase();
+    if (!trimmed) return filtered;
+
+    return [...filtered].sort((a, b) => {
+      const scoreKanji = (entry: KanjiEntry) => {
+        if (entry.kanji === trimmed) return 500;
+        const meaning = getKanjiDisplayMeaning(entry).toLowerCase();
+        if (meaning === qLower) return 420;
+        if (meaning.startsWith(qLower)) return 340;
+        if (meaning.includes(qLower)) return 260;
+        return 150;
+      };
+      const diff = scoreKanji(b) - scoreKanji(a);
+      if (diff !== 0) return diff;
+      return (LEVEL_RANK[a.level] ?? 9) - (LEVEL_RANK[b.level] ?? 9);
+    });
+  }, [allKanjiEntries, query, levelFilter, activeCategory, favoritesOnly, savedKanjiIds]);
+
+  const bunpouResults = useMemo(
+    () =>
+      searchBunpouList({
+        items: bunpouItems,
+        query,
+        level: levelFilter,
+        favoritesOnly: activeCategory === 'kosakata' ? false : favoritesOnly,
+        savedIds: savedBunpouIds,
+        notesById: bunpouNotesById,
+      }),
+    [
+      bunpouItems,
+      query,
+      levelFilter,
+      activeCategory,
+      favoritesOnly,
+      savedBunpouIds,
+      bunpouNotesById,
     ],
   );
 
   if (!open) return null;
 
-  const displayedResults = results.slice(0, visibleCount);
-  const remainingCount = Math.max(0, results.length - displayedResults.length);
+  const totalMatchesAll =
+    kanjiResults.length + vocabResults.length + bunpouResults.length;
+
+  const activeLevelOptions =
+    activeCategory === 'kanji' ? KANJI_LEVEL_FILTERS : LEVEL_FILTERS;
+
+  const handleSelectCategory = (tab: SearchCategoryTab) => {
+    vibrateTap();
+    setActiveCategory(tab);
+    setVisibleCount(PAGE_SIZE);
+    if (tab !== 'kanji' && levelFilter === 'N0') {
+      setLevelFilter('ALL');
+    }
+  };
 
   const handleResetFilters = () => {
     vibrateTap();
     setQuery('');
     setLevelFilter('ALL');
     setStatusFilter('ALL');
+    setFavoritesOnly(false);
     setVisibleCount(PAGE_SIZE);
   };
+
+  const renderKanjiRow = (entry: KanjiEntry) => {
+    const rowKey = `kanji:${entry.id}`;
+    const isExpanded = expandedKey === rowKey;
+    const noteEntry = getStudyNoteEntry(studyNotes, 'kanji', entry.id);
+    const meaning = getKanjiDisplayMeaning(entry);
+    const readingsPreview = [...entry.onyomi.slice(0, 2), ...entry.kunyomi.slice(0, 2)]
+      .filter(Boolean)
+      .join(' · ');
+
+    return (
+      <li key={rowKey} className="min-w-0">
+        <div className="flex items-start justify-between gap-2.5 px-4 py-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              setExpandedKey(isExpanded ? null : rowKey);
+            }}
+            aria-expanded={isExpanded}
+            className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          >
+            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface font-display text-2xl font-bold text-on-surface">
+              {entry.kanji}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="text-sm font-bold text-on-surface break-words">
+                  {meaning}
+                </span>
+              </div>
+              {readingsPreview && (
+                <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                  {readingsPreview}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-on-surface-variant">
+                <span className="font-mono font-semibold text-primary">
+                  {entry.level}
+                </span>
+                {' · '}
+                <span className="font-mono tabular-nums">
+                  {entry.goresan} goresan
+                </span>
+                {entry.radikal ? ` · Radikal ${entry.radikal}` : ''}
+              </p>
+              {!isExpanded && noteEntry.note.length > 0 && (
+                <p className="mt-1 truncate text-xs font-medium text-warning">
+                  Catatan: {noteEntry.note}
+                </p>
+              )}
+            </div>
+          </button>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                toggleStudyBookmark('kanji', entry.id);
+              }}
+              aria-pressed={noteEntry.bookmarked}
+              aria-label={
+                noteEntry.bookmarked
+                  ? `Hapus bookmark kanji ${entry.kanji}`
+                  : `Simpan bookmark kanji ${entry.kanji}`
+              }
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+                noteEntry.bookmarked
+                  ? 'bg-warning-container text-warning'
+                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+              }`}
+            >
+              <Bookmark
+                className={`h-4 w-4 ${
+                  noteEntry.bookmarked ? 'fill-warning' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setExpandedKey(isExpanded ? null : rowKey);
+              }}
+              aria-label={
+                isExpanded
+                  ? `Tutup detail kanji ${entry.kanji}`
+                  : `Buka detail kanji ${entry.kanji}`
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="space-y-3 border-t border-outline-variant/70 bg-surface px-4 py-3.5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2">
+                <p className="text-[11px] font-semibold text-on-surface-variant">
+                  Onyomi
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-on-surface">
+                  {entry.onyomi.length > 0 ? entry.onyomi.join('、') : '—'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2">
+                <p className="text-[11px] font-semibold text-on-surface-variant">
+                  Kunyomi
+                </p>
+                <p className="mt-0.5 text-sm font-medium text-on-surface">
+                  {entry.kunyomi.length > 0 ? entry.kunyomi.join('、') : '—'}
+                </p>
+              </div>
+            </div>
+
+            {entry.contoh && entry.contoh.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Contoh Kosakata
+                </p>
+                <ul className="divide-y divide-outline-variant overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low">
+                  {entry.contoh.slice(0, 4).map((ex, idx) => (
+                    <li
+                      key={`${entry.id}-ex-${idx}`}
+                      className="flex items-center justify-between gap-2 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-on-surface">
+                          {ex.kata}{' '}
+                          {ex.baca && ex.baca !== ex.kata && (
+                            <span className="font-normal text-on-surface-variant">
+                              ({ex.baca})
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs text-on-surface-variant">
+                          {ex.arti || ex.artiEn || '—'}
+                        </p>
+                      </div>
+                      {speechSupported && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrateTap();
+                            speakJapanese(
+                              resolveWordSpeechText(ex.kata, ex.baca),
+                            );
+                          }}
+                          aria-label={`Dengarkan pelafalan ${ex.kata}`}
+                          className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+                        >
+                          <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <StudyNotePanel
+              itemId={entry.id}
+              entry={noteEntry}
+              compact
+              onToggleBookmark={() => toggleStudyBookmark('kanji', entry.id)}
+              onSaveNote={(noteText) =>
+                saveStudyNoteText('kanji', entry.id, noteText)
+              }
+              placeholder="Tulis catatan mnemonik atau cara mengingat kanji ini..."
+            />
+
+            {(onOpenKanjiWriting || onOpenWritingForWord) && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    if (onOpenKanjiWriting) {
+                      onOpenKanjiWriting(
+                        [entry],
+                        0,
+                        `Kanji ${entry.kanji} (${entry.level})`,
+                      );
+                    } else if (onOpenWritingForWord) {
+                      onOpenWritingForWord(entry.kanji);
+                    }
+                  }}
+                  className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline bg-surface-container-low px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
+                >
+                  <PenTool className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>Latih Tulis Kanji</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const renderVocabRow = (item: (typeof vocabResults)[number]) => {
+    const { card, level, status, isDifficult } = item;
+    const rowKey = `vocab:${card.id}`;
+    const isExpanded = expandedKey === rowKey;
+    const statusMeta = formatStatusLabel(status);
+    const noteEntry = getStudyNoteEntry(studyNotes, 'vocab', card.id);
+
+    return (
+      <li key={rowKey} className="min-w-0">
+        <div className="flex items-start justify-between gap-2 px-4 py-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              setExpandedKey(isExpanded ? null : rowKey);
+            }}
+            aria-expanded={isExpanded}
+            className="min-w-0 flex-1 text-left"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-display text-base font-bold text-on-surface break-words">
+                {card.word}
+              </span>
+              {card.furigana && card.furigana !== card.word && (
+                <span className="text-[13px] text-on-surface-variant">
+                  {card.furigana}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
+              {card.meaning}
+            </p>
+            <p className="mt-1 text-xs text-on-surface-variant">
+              <span className="font-mono font-semibold text-primary">
+                {level}
+              </span>
+              {card.partOfSpeech ? ` · ${card.partOfSpeech}` : ''}
+              {' · '}
+              <span className={statusMeta.toneClass}>{statusMeta.text}</span>
+            </p>
+            {!isExpanded && noteEntry.note.length > 0 && (
+              <p className="mt-1.5 truncate text-xs font-medium text-warning">
+                Catatan: {noteEntry.note}
+              </p>
+            )}
+          </button>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                toggleStudyBookmark('vocab', card.id);
+              }}
+              aria-pressed={noteEntry.bookmarked}
+              aria-label={
+                noteEntry.bookmarked
+                  ? `Hapus bookmark ${card.word}`
+                  : `Simpan bookmark ${card.word}`
+              }
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+                noteEntry.bookmarked
+                  ? 'bg-warning-container text-warning'
+                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+              }`}
+            >
+              <Bookmark
+                className={`h-4 w-4 ${
+                  noteEntry.bookmarked ? 'fill-warning' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(resolveAnkiCardSpeechText(card));
+                }}
+                aria-label={`Dengarkan pelafalan ${card.word}`}
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setExpandedKey(isExpanded ? null : rowKey);
+              }}
+              aria-label={
+                isExpanded
+                  ? `Tutup detail ${card.word}`
+                  : `Buka detail ${card.word}`
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="space-y-3 border-t border-outline-variant/70 bg-surface px-4 py-3.5">
+            {card.romaji && (
+              <p className="text-xs text-on-surface-variant">
+                Romaji:{' '}
+                <span className="font-mono font-medium text-on-surface">
+                  {card.romaji}
+                </span>
+              </p>
+            )}
+
+            {card.examples.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Contoh Kalimat
+                </p>
+                {card.examples.slice(0, 2).map((ex, idx) => (
+                  <div
+                    key={`${card.id}-ex-${idx}`}
+                    className="rounded-xl border border-outline-variant bg-surface-container-low p-3"
+                  >
+                    <div className="text-sm leading-relaxed text-on-surface">
+                      <HighlightedJapaneseText
+                        sentence={ex.jp}
+                        target={card.word}
+                        readingTerm={card.readingTerm}
+                        kind="vocab"
+                        showSpeakButton
+                      />
+                    </div>
+                    {ex.id && (
+                      <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                        {ex.id}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <SpeechControlBar
+              text={resolveAnkiCardSpeechText(card)}
+              compact
+              showQuickSettings
+            />
+
+            <StudyNotePanel
+              itemId={card.id}
+              entry={noteEntry}
+              compact
+              onToggleBookmark={() => toggleStudyBookmark('vocab', card.id)}
+              onSaveNote={(noteText) =>
+                saveStudyNoteText('vocab', card.id, noteText)
+              }
+              placeholder="Tulis catatan arti, pasangan kata, atau cara mengingat kanji ini..."
+            />
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onToggleDifficultCard(card.id);
+                }}
+                className={`m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:flex-none ${
+                  isDifficult
+                    ? 'border-primary/40 bg-primary-container text-on-primary-container hover:opacity-90'
+                    : 'border-outline bg-surface-container-low text-on-surface hover:bg-surface-container'
+                }`}
+              >
+                {isDifficult ? (
+                  <>
+                    <BookmarkCheck
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>Hapus dari Kata Sulit</span>
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>Tandai ke Kata Sulit</span>
+                  </>
+                )}
+              </button>
+
+              {onOpenWritingForWord &&
+                extractKanjiCharacters(card.word).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      onOpenWritingForWord(card.word);
+                    }}
+                    className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-outline bg-surface-container-low px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container sm:flex-none"
+                  >
+                    <PenTool
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>Latih Tulis Kanji</span>
+                  </button>
+                )}
+            </div>
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const renderBunpouRow = (item: BunpouN2Item) => {
+    const rowKey = `bunpou:${item.id}`;
+    const isExpanded = expandedKey === rowKey;
+    const noteEntry = getStudyNoteEntry(studyNotes, 'bunpou', item.id);
+
+    return (
+      <li key={rowKey} className="min-w-0">
+        <div className="flex items-start justify-between gap-2 px-4 py-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              setExpandedKey(isExpanded ? null : rowKey);
+            }}
+            aria-expanded={isExpanded}
+            className="min-w-0 flex-1 text-left"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-display text-base font-bold text-on-surface break-words">
+                {item.pattern}
+              </span>
+              {item.romaji && (
+                <span className="font-mono text-xs text-on-surface-variant">
+                  {item.romaji}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
+              {item.meaning}
+            </p>
+            <p className="mt-1 text-xs text-on-surface-variant">
+              <span className="font-mono font-semibold text-primary">
+                {item.level}
+              </span>
+              {' · '}
+              <span>{formatBunpouLessonLabel(item)}</span>
+              {item.lessonTitleId ? ` · ${item.lessonTitleId}` : ''}
+            </p>
+            {!isExpanded && noteEntry.note.length > 0 && (
+              <p className="mt-1 truncate text-xs font-medium text-warning">
+                Catatan: {noteEntry.note}
+              </p>
+            )}
+          </button>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                toggleStudyBookmark('bunpou', item.id);
+              }}
+              aria-pressed={noteEntry.bookmarked}
+              aria-label={
+                noteEntry.bookmarked
+                  ? `Hapus bookmark bunpou ${item.pattern}`
+                  : `Simpan bookmark bunpou ${item.pattern}`
+              }
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+                noteEntry.bookmarked
+                  ? 'bg-warning-container text-warning'
+                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+              }`}
+            >
+              <Bookmark
+                className={`h-4 w-4 ${
+                  noteEntry.bookmarked ? 'fill-warning' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(
+                    resolveBunpouSpeechText({
+                      pattern: item.pattern,
+                      romaji: item.romaji,
+                    }),
+                  );
+                }}
+                aria-label={`Dengarkan pelafalan pola ${item.pattern}`}
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setExpandedKey(isExpanded ? null : rowKey);
+              }}
+              aria-label={
+                isExpanded
+                  ? `Tutup detail bunpou ${item.pattern}`
+                  : `Buka detail bunpou ${item.pattern}`
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="space-y-3 border-t border-outline-variant/70 bg-surface px-4 py-3.5">
+            {item.formula && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Rumus Sambungan
+                </p>
+                <BunpouFormula formula={item.formula} compact />
+              </div>
+            )}
+
+            {item.note && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Penjelasan &amp; Nuansa
+                </p>
+                <BunpouExplanation text={item.note} />
+              </div>
+            )}
+
+            {item.examples.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Contoh Kalimat
+                </p>
+                {item.examples.slice(0, 2).map((ex, idx) => (
+                  <div
+                    key={`${item.id}-ex-${idx}`}
+                    className="rounded-xl border border-outline-variant bg-surface-container-low p-3"
+                  >
+                    <div className="text-sm leading-relaxed text-on-surface">
+                      <HighlightedJapaneseText
+                        sentence={ex.jp}
+                        target={item.pattern}
+                        kind="bunpou"
+                        showSpeakButton
+                      />
+                    </div>
+                    {ex.id && (
+                      <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                        {ex.id}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <StudyNotePanel
+              itemId={item.id}
+              entry={noteEntry}
+              compact
+              onToggleBookmark={() => toggleStudyBookmark('bunpou', item.id)}
+              onSaveNote={(noteText) =>
+                saveStudyNoteText('bunpou', item.id, noteText)
+              }
+              placeholder="Tulis catatan pembeda pola atau contoh buatanmu..."
+            />
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const renderPaginatedList = <T,>(
+    items: readonly T[],
+    renderRow: (item: T) => React.ReactNode,
+    emptyTitle: string,
+  ) => {
+    if (items.length === 0) {
+      return (
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center">
+          <p className="font-display text-base font-bold text-on-surface">
+            {emptyTitle}
+          </p>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Coba kata kunci lain atau ubah filter level/status.
+          </p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="m3-tactile mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-sm font-bold text-on-surface hover:bg-surface-container"
+          >
+            Reset Filter
+          </button>
+        </div>
+      );
+    }
+
+    const displayed = items.slice(0, visibleCount);
+    const remaining = Math.max(0, items.length - displayed.length);
+
+    return (
+      <>
+        <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+          {displayed.map(renderRow)}
+        </ul>
+        {remaining > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              setVisibleCount((prev) => prev + PAGE_SIZE);
+            }}
+            className="m3-tactile flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-outline bg-surface-container-low px-4 py-3 text-sm font-bold text-on-surface hover:bg-surface-container"
+          >
+            Muat {Math.min(PAGE_SIZE, remaining)} Berikutnya (
+            {remaining.toLocaleString('id-ID')} tersisa)
+          </button>
+        )}
+      </>
+    );
+  };
+
+  const tabCountFor = (tab: SearchCategoryTab): number => {
+    if (tab === 'kanji') return kanjiResults.length;
+    if (tab === 'kosakata') return vocabResults.length;
+    if (tab === 'bunpou') return bunpouResults.length;
+    return totalMatchesAll;
+  };
+
+  const activeTotalCount = tabCountFor(activeCategory);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kamus Kosakata JLPT N5 sampai N1"
+      aria-label="Kamus dan Pencarian Kanji, Kosakata, dan Bunpou"
       className="fixed inset-0 z-50 flex flex-col bg-surface text-on-surface"
     >
       {/* Sticky top search & filter header */}
       <header className="shrink-0 border-b border-outline-variant bg-surface-container-low pt-safe pl-safe pr-safe">
-        <div className="mx-auto w-full max-w-3xl space-y-3 px-4 py-3">
+        <div className="mx-auto w-full max-w-3xl space-y-2.5 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <button
@@ -177,24 +1074,20 @@ export function VocabDictionaryModal({
                   vibrateTap();
                   onClose();
                 }}
-                aria-label="Tutup kamus kosakata"
+                aria-label="Tutup pencarian materi"
                 className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface text-on-surface hover:bg-surface-container"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <div className="min-w-0">
                 <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-on-surface">
-                  Kamus Kosakata N5–N1
+                  Cari Materi &amp; Kamus
                 </h2>
                 <p className="text-xs text-on-surface-variant">
                   <span className="font-mono font-semibold tabular-nums text-on-surface">
-                    {results.length.toLocaleString('id-ID')}
+                    {activeTotalCount.toLocaleString('id-ID')}
                   </span>{' '}
-                  dari{' '}
-                  <span className="font-mono tabular-nums">
-                    {cards.length.toLocaleString('id-ID')}
-                  </span>{' '}
-                  kosakata
+                  hasil · Kanji, Kosakata &amp; Bunpou
                 </p>
               </div>
             </div>
@@ -213,8 +1106,8 @@ export function VocabDictionaryModal({
                 setQuery(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder="Cari Kanji, Hiragana, Romaji, atau arti..."
-              aria-label="Cari kosakata"
+              placeholder="Cari Kanji, Kosakata, Bunpou, kana, romaji, atau arti..."
+              aria-label="Cari Kanji, Kosakata, dan Bunpou"
               className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-10 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:outline-none"
             />
             {query && (
@@ -232,14 +1125,47 @@ export function VocabDictionaryModal({
             )}
           </div>
 
+          {/* Category segmented tabs: Semua | Kanji | Kosakata | Bunpou */}
+          <div
+            role="tablist"
+            aria-label="Kategori pencarian"
+            className="grid w-full grid-cols-4 gap-1 rounded-xl bg-surface-container p-1"
+          >
+            {CATEGORY_TABS.map((tab) => {
+              const active = activeCategory === tab.id;
+              const count = tabCountFor(tab.id);
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectCategory(tab.id)}
+                  className={`m3-tactile inline-flex min-h-[38px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  {query.trim().length > 0 && (
+                    <span className="hidden font-mono text-[11px] font-semibold tabular-nums opacity-75 sm:inline">
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Compact Level + Status filters */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div
               role="group"
               aria-label="Filter level JLPT"
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
             >
-              {LEVEL_FILTERS.map((lv) => {
+              {activeLevelOptions.map((lv) => {
                 const active = levelFilter === lv.id;
                 return (
                   <button
@@ -251,7 +1177,7 @@ export function VocabDictionaryModal({
                       setLevelFilter(lv.id);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className={`min-h-[40px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                    className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
                       active
                         ? 'border-primary bg-primary text-on-primary'
                         : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
@@ -263,312 +1189,226 @@ export function VocabDictionaryModal({
               })}
             </div>
 
-            <div
-              role="group"
-              aria-label="Filter status belajar"
-              className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
-            >
-              {STATUS_FILTERS.map((st) => {
-                const active = statusFilter === st.id;
-                const savedSuffix =
-                  st.id === 'SAVED' && savedVocabIds.size > 0
-                    ? ` (${savedVocabIds.size})`
-                    : '';
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      vibrateTap();
-                      setStatusFilter(st.id);
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    className={`min-h-[40px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-primary bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+            {activeCategory === 'kosakata' ? (
+              <div
+                role="group"
+                aria-label="Filter status belajar kosakata"
+                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+              >
+                {STATUS_FILTERS.map((st) => {
+                  const active = statusFilter === st.id;
+                  const savedSuffix =
+                    st.id === 'SAVED' && savedVocabIds.size > 0
+                      ? ` (${savedVocabIds.size})`
+                      : '';
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        vibrateTap();
+                        setStatusFilter(st.id);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        active
+                          ? 'border-primary bg-primary-container text-on-primary-container'
+                          : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                      }`}
+                    >
+                      {st.label}
+                      {savedSuffix}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={favoritesOnly}
+                  onClick={() => {
+                    vibrateTap();
+                    setFavoritesOnly((prev) => !prev);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+                    favoritesOnly
+                      ? 'border-warning/60 bg-warning-container text-on-warning-container'
+                      : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-3.5 w-3.5 ${
+                      favoritesOnly ? 'fill-warning text-warning' : ''
                     }`}
-                  >
-                    {st.label}
-                    {savedSuffix}
-                  </button>
-                );
-              })}
-            </div>
+                    aria-hidden="true"
+                  />
+                  <span>Favorit</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Scrollable Results List */}
+      {/* Scrollable Results */}
       <div className="flex-1 overflow-y-auto px-4 py-4 pb-safe">
-        <div className="mx-auto w-full max-w-3xl space-y-4">
-          {results.length === 0 ? (
-            <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center">
-              <p className="font-display text-base font-bold text-on-surface">
-                Kosakata tidak ditemukan
-              </p>
-              <p className="mt-1 text-sm text-on-surface-variant">
-                Coba kata kunci lain atau ubah filter level/status.
-              </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="m3-tactile mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-sm font-bold text-on-surface hover:bg-surface-container"
-              >
-                Reset Filter
-              </button>
-            </div>
-          ) : (
+        <div className="mx-auto w-full max-w-3xl space-y-5">
+          {activeCategory === 'all' && (
             <>
-              <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-                {displayedResults.map((item) => {
-                  const { card, level, status, isDifficult } = item;
-                  const isExpanded = expandedId === card.id;
-                  const statusMeta = formatStatusLabel(status);
-                  const noteEntry = getStudyNoteEntry(
-                    studyNotes,
-                    'vocab',
-                    card.id,
-                  );
-
-                  return (
-                    <li key={card.id} className="min-w-0">
-                      <div className="flex items-start justify-between gap-2 px-4 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            vibrateTap();
-                            setExpandedId(isExpanded ? null : card.id);
-                          }}
-                          aria-expanded={isExpanded}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="font-display text-base font-bold text-on-surface break-words">
-                              {card.word}
-                            </span>
-                            {card.furigana && card.furigana !== card.word && (
-                              <span className="text-[13px] text-on-surface-variant">
-                                {card.furigana}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
-                            {card.meaning}
-                          </p>
-                          <p className="mt-1 text-xs text-on-surface-variant">
-                            <span className="font-mono font-semibold text-primary">
-                              {level}
-                            </span>
-                            {card.partOfSpeech ? ` · ${card.partOfSpeech}` : ''}
-                            {' · '}
-                            <span className={statusMeta.toneClass}>
-                              {statusMeta.text}
-                            </span>
-                          </p>
-                          {!isExpanded && noteEntry.note.length > 0 && (
-                            <p className="mt-1.5 truncate text-xs font-medium text-warning">
-                              Catatan: {noteEntry.note}
-                            </p>
-                          )}
-                        </button>
-
-                        <div className="flex shrink-0 items-center gap-1">
+              {totalMatchesAll === 0 && !kanjiLoading ? (
+                <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center">
+                  <p className="font-display text-base font-bold text-on-surface">
+                    Materi tidak ditemukan
+                  </p>
+                  <p className="mt-1 text-sm text-on-surface-variant">
+                    Coba kata kunci lain dalam kanji, hiragana, romaji, atau
+                    bahasa Indonesia.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="m3-tactile mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-sm font-bold text-on-surface hover:bg-surface-container"
+                  >
+                    Reset Filter
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Section 1: Kanji */}
+                  {(kanjiResults.length > 0 || kanjiLoading) && (
+                    <section className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold tracking-wide text-on-surface-variant uppercase">
+                          Kanji{' '}
+                          <span className="font-mono tabular-nums text-on-surface">
+                            ({kanjiResults.length.toLocaleString('id-ID')})
+                          </span>
+                        </h3>
+                        {kanjiResults.length > ALL_PREVIEW_LIMIT && (
                           <button
                             type="button"
-                            onClick={() => {
-                              vibrateTap();
-                              toggleStudyBookmark('vocab', card.id);
-                            }}
-                            aria-pressed={noteEntry.bookmarked}
-                            aria-label={
-                              noteEntry.bookmarked
-                                ? `Hapus bookmark ${card.word}`
-                                : `Simpan bookmark ${card.word}`
-                            }
-                            className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
-                              noteEntry.bookmarked
-                                ? 'bg-warning-container text-warning'
-                                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                            }`}
+                            onClick={() => handleSelectCategory('kanji')}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
                           >
-                            <Bookmark
-                              className={`h-4 w-4 ${
-                                noteEntry.bookmarked ? 'fill-warning' : ''
-                              }`}
+                            <span>Lihat semua</span>
+                            <ChevronRight
+                              className="h-3.5 w-3.5"
                               aria-hidden="true"
                             />
                           </button>
-                          {speechSupported && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                vibrateTap();
-                                speakJapanese(resolveAnkiCardSpeechText(card));
-                              }}
-                              aria-label={`Dengarkan pelafalan ${card.word}`}
-                              className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
-                            >
-                              <Volume2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          )}
+                        )}
+                      </div>
+                      {kanjiLoading && kanjiResults.length === 0 ? (
+                        <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-5 text-center text-xs text-on-surface-variant">
+                          Memuat indeks Kanji N5–N1...
+                        </div>
+                      ) : (
+                        <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+                          {kanjiResults
+                            .slice(0, ALL_PREVIEW_LIMIT)
+                            .map(renderKanjiRow)}
+                        </ul>
+                      )}
+                    </section>
+                  )}
+
+                  {/* Section 2: Kosakata */}
+                  {vocabResults.length > 0 && (
+                    <section className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold tracking-wide text-on-surface-variant uppercase">
+                          Kosakata{' '}
+                          <span className="font-mono tabular-nums text-on-surface">
+                            ({vocabResults.length.toLocaleString('id-ID')})
+                          </span>
+                        </h3>
+                        {vocabResults.length > ALL_PREVIEW_LIMIT && (
                           <button
                             type="button"
-                            onClick={() => {
-                              vibrateTap();
-                              setExpandedId(isExpanded ? null : card.id);
-                            }}
-                            aria-label={
-                              isExpanded
-                                ? `Tutup detail ${card.word}`
-                                : `Buka detail ${card.word}`
-                            }
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                            onClick={() => handleSelectCategory('kosakata')}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
                           >
-                            {isExpanded ? (
-                              <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                              <ChevronDown
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            )}
+                            <span>Lihat semua</span>
+                            <ChevronRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
                           </button>
-                        </div>
+                        )}
                       </div>
+                      <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+                        {vocabResults
+                          .slice(0, ALL_PREVIEW_LIMIT)
+                          .map(renderVocabRow)}
+                      </ul>
+                    </section>
+                  )}
 
-                      {isExpanded && (
-                        <div className="space-y-3 border-t border-outline-variant/70 bg-surface px-4 py-3.5">
-                          {card.romaji && (
-                            <p className="text-xs text-on-surface-variant">
-                              Romaji:{' '}
-                              <span className="font-mono font-medium text-on-surface">
-                                {card.romaji}
-                              </span>
-                            </p>
-                          )}
-
-                          {card.examples.length > 0 && (
-                            <div className="space-y-2">
-                              <p className="text-xs font-semibold text-on-surface-variant">
-                                Contoh Kalimat
-                              </p>
-                              {card.examples.slice(0, 2).map((ex, idx) => (
-                                <div
-                                  key={`${card.id}-ex-${idx}`}
-                                  className="rounded-xl border border-outline-variant bg-surface-container-low p-3"
-                                >
-                                  <div className="text-sm leading-relaxed text-on-surface">
-                                    <HighlightedJapaneseText
-                                      sentence={ex.jp}
-                                      target={card.word}
-                                      readingTerm={card.readingTerm}
-                                      kind="vocab"
-                                      showSpeakButton
-                                    />
-                                  </div>
-                                  {ex.id && (
-                                    <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                                      {ex.id}
-                                    </p>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          <SpeechControlBar
-                            text={resolveAnkiCardSpeechText(card)}
-                            compact
-                            showQuickSettings
-                          />
-
-                          <StudyNotePanel
-                            itemId={card.id}
-                            entry={noteEntry}
-                            compact
-                            onToggleBookmark={() =>
-                              toggleStudyBookmark('vocab', card.id)
-                            }
-                            onSaveNote={(noteText) =>
-                              saveStudyNoteText('vocab', card.id, noteText)
-                            }
-                            placeholder="Tulis catatan arti, pasangan kata, atau cara mengingat kanji ini..."
-                          />
-
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                vibrateTap();
-                                onToggleDifficultCard(card.id);
-                              }}
-                              className={`m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition-colors sm:flex-none ${
-                                isDifficult
-                                  ? 'border-primary/40 bg-primary-container text-on-primary-container hover:opacity-90'
-                                  : 'border-outline bg-surface-container-low text-on-surface hover:bg-surface-container'
-                              }`}
-                            >
-                              {isDifficult ? (
-                                <>
-                                  <BookmarkCheck
-                                    className="h-4 w-4 text-primary"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Hapus dari Kata Sulit</span>
-                                </>
-                              ) : (
-                                <>
-                                  <BookmarkPlus
-                                    className="h-4 w-4 text-primary"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Tandai ke Kata Sulit</span>
-                                </>
-                              )}
-                            </button>
-
-                            {onOpenWritingForWord &&
-                              extractKanjiCharacters(card.word).length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    vibrateTap();
-                                    onOpenWritingForWord(card.word);
-                                  }}
-                                  className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-outline bg-surface-container-low px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container sm:flex-none"
-                                >
-                                  <PenTool
-                                    className="h-4 w-4 text-primary"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Latih Tulis Kanji</span>
-                                </button>
-                              )}
-                          </div>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {remainingCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    setVisibleCount((prev) => prev + PAGE_SIZE);
-                  }}
-                  className="m3-tactile flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-outline bg-surface-container-low px-4 py-3 text-sm font-bold text-on-surface hover:bg-surface-container"
-                >
-                  Muat {Math.min(PAGE_SIZE, remainingCount)} Berikutnya (
-                  {remainingCount.toLocaleString('id-ID')} tersisa)
-                </button>
+                  {/* Section 3: Bunpou */}
+                  {bunpouResults.length > 0 && (
+                    <section className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold tracking-wide text-on-surface-variant uppercase">
+                          Bunpou{' '}
+                          <span className="font-mono tabular-nums text-on-surface">
+                            ({bunpouResults.length.toLocaleString('id-ID')})
+                          </span>
+                        </h3>
+                        {bunpouResults.length > ALL_PREVIEW_LIMIT && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectCategory('bunpou')}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
+                          >
+                            <span>Lihat semua</span>
+                            <ChevronRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+                      <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+                        {bunpouResults
+                          .slice(0, ALL_PREVIEW_LIMIT)
+                          .map(renderBunpouRow)}
+                      </ul>
+                    </section>
+                  )}
+                </>
               )}
             </>
           )}
+
+          {activeCategory === 'kanji' &&
+            (kanjiLoading && kanjiResults.length === 0 ? (
+              <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center text-sm text-on-surface-variant">
+                Memuat indeks Kanji N5–N1...
+              </div>
+            ) : (
+              renderPaginatedList(
+                kanjiResults,
+                renderKanjiRow,
+                'Kanji tidak ditemukan',
+              )
+            ))}
+
+          {activeCategory === 'kosakata' &&
+            renderPaginatedList(
+              vocabResults,
+              renderVocabRow,
+              'Kosakata tidak ditemukan',
+            )}
+
+          {activeCategory === 'bunpou' &&
+            renderPaginatedList(
+              bunpouResults,
+              renderBunpouRow,
+              'Pola Bunpou tidak ditemukan',
+            )}
         </div>
       </div>
     </div>
