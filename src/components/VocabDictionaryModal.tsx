@@ -20,6 +20,11 @@ import {
 } from '../utils/bunpouN2Parser';
 import { vibrateTap } from '../utils/haptics';
 import {
+  buildJapaneseSearchVariants,
+  isExactJapaneseVariantMatch,
+  matchesJapaneseVariant,
+} from '../utils/japaneseRomajiSearch';
+import {
   isJapaneseSpeechSupported,
   resolveAnkiCardSpeechText,
   resolveBunpouSpeechText,
@@ -150,8 +155,8 @@ function searchBunpouList(params: {
   const { items, query, level, favoritesOnly, savedIds, notesById } = params;
   if (level === 'N0') return [];
 
-  const rawQuery = query.trim();
-  const qLower = rawQuery.toLowerCase();
+  const variants = buildJapaneseSearchVariants(query);
+  const qLower = variants.lower;
 
   const scored: Array<{ item: BunpouN2Item; score: number }> = [];
 
@@ -164,28 +169,36 @@ function searchBunpouList(params: {
       continue;
     }
 
-    const patternLower = item.pattern.toLowerCase();
-    const romajiLower = item.romaji.toLowerCase();
     const meaningLower = item.meaning.toLowerCase();
-    const formulaLower = item.formula.toLowerCase();
-    const noteLower = item.note.toLowerCase();
-    const lessonLower = item.lessonTitle.toLowerCase();
     const userNoteLower = (notesById[item.id] ?? '').toLowerCase();
 
     let score = 0;
-    if (patternLower === qLower || romajiLower === qLower) score = 500;
-    else if (patternLower.includes(qLower) || romajiLower.includes(qLower)) {
+    if (
+      isExactJapaneseVariantMatch(item.pattern, variants) ||
+      isExactJapaneseVariantMatch(item.romaji, variants)
+    ) {
+      score = 500;
+    } else if (
+      matchesJapaneseVariant(item.pattern, variants) ||
+      matchesJapaneseVariant(item.romaji, variants)
+    ) {
       score = 400;
     } else if (meaningLower.includes(qLower)) {
       score = 320;
-    } else if (formulaLower.includes(qLower) || lessonLower.includes(qLower)) {
+    } else if (
+      matchesJapaneseVariant(item.formula, variants) ||
+      item.lessonTitle.toLowerCase().includes(qLower)
+    ) {
       score = 240;
-    } else if (noteLower.includes(qLower) || userNoteLower.includes(qLower)) {
+    } else if (
+      matchesJapaneseVariant(item.note, variants) ||
+      userNoteLower.includes(qLower)
+    ) {
       score = 180;
     } else if (
       item.examples.some(
         (ex) =>
-          ex.jp.toLowerCase().includes(qLower) ||
+          matchesJapaneseVariant(ex.jp, variants) ||
           ex.id.toLowerCase().includes(qLower),
       )
     ) {
@@ -319,6 +332,11 @@ export function VocabDictionaryModal({
     vocabNotesById,
   ]);
 
+  const queryVariants = useMemo(
+    () => buildJapaneseSearchVariants(query),
+    [query],
+  );
+
   const kanjiResults = useMemo(() => {
     const filtered = filterKanjiEntries(allKanjiEntries, {
       query,
@@ -335,9 +353,20 @@ export function VocabDictionaryModal({
     return [...filtered].sort((a, b) => {
       const scoreKanji = (entry: KanjiEntry) => {
         if (entry.kanji === trimmed) return 500;
+        const allReadings = [...entry.onyomi, ...entry.kunyomi];
+        if (
+          allReadings.some((r) => isExactJapaneseVariantMatch(r, queryVariants))
+        ) {
+          return 460;
+        }
         const meaning = getKanjiDisplayMeaning(entry).toLowerCase();
         if (meaning === qLower) return 420;
         if (meaning.startsWith(qLower)) return 340;
+        if (
+          allReadings.some((r) => matchesJapaneseVariant(r, queryVariants))
+        ) {
+          return 300;
+        }
         if (meaning.includes(qLower)) return 260;
         return 150;
       };
@@ -345,7 +374,15 @@ export function VocabDictionaryModal({
       if (diff !== 0) return diff;
       return (LEVEL_RANK[a.level] ?? 9) - (LEVEL_RANK[b.level] ?? 9);
     });
-  }, [allKanjiEntries, query, levelFilter, activeCategory, favoritesOnly, savedKanjiIds]);
+  }, [
+    allKanjiEntries,
+    query,
+    queryVariants,
+    levelFilter,
+    activeCategory,
+    favoritesOnly,
+    savedKanjiIds,
+  ]);
 
   const bunpouResults = useMemo(
     () =>
@@ -1094,34 +1131,53 @@ export function VocabDictionaryModal({
           </div>
 
           {/* Search input */}
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              placeholder="Cari Kanji, Kosakata, Bunpou, kana, romaji, atau arti..."
-              aria-label="Cari Kanji, Kosakata, dan Bunpou"
-              className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-10 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
+          <div className="space-y-1.5">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
                   setVisibleCount(PAGE_SIZE);
                 }}
-                aria-label="Hapus kata pencarian"
-                className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                placeholder="Cari Kanji, Kosakata, Bunpou, kana, romaji, atau arti..."
+                aria-label="Cari Kanji, Kosakata, dan Bunpou"
+                className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-10 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  aria-label="Hapus kata pencarian"
+                  className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {queryVariants.isRomajiQuery && queryVariants.hiragana && (
+              <p className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-on-surface-variant">
+                <span>Otomatis mencari:</span>
+                <span className="rounded-md bg-surface-container px-1.5 py-0.5 font-medium text-on-surface">
+                  {queryVariants.hiragana}
+                </span>
+                <span className="rounded-md bg-surface-container px-1.5 py-0.5 font-medium text-on-surface">
+                  {queryVariants.katakana}
+                </span>
+                {queryVariants.katakanaLong && (
+                  <span className="rounded-md bg-surface-container px-1.5 py-0.5 font-medium text-on-surface">
+                    {queryVariants.katakanaLong}
+                  </span>
+                )}
+              </p>
             )}
           </div>
 

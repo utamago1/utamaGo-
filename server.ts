@@ -965,11 +965,11 @@ async function handleTranslateBatch(req: Request, res: Response): Promise<void> 
     };
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-4-hydrogen',
         contents: promptContent,
         config: {
           ...schemaConfig,
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       });
       const parsed = JSON.parse((response.text ?? '').trim()) as { translations?: unknown };
@@ -3391,6 +3391,261 @@ async function startServer() {
   app.head('/promo/utamago-beta-30s.mp4', servePromoVideo30s);
   app.get('/promo/utamago-promo-45s.mp4', servePromoVideo45s);
   app.head('/promo/utamago-promo-45s.mp4', servePromoVideo45s);
+
+  // Public standalone legal & compliance pages required by Google Play Console
+  const renderLegalDocumentHtml = (opts: {
+    title: string;
+    description: string;
+    heading: string;
+    updatedLabel: string;
+    bodyHtml: string;
+    alternateHref: string;
+    alternateLabel: string;
+  }) => `<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${opts.title} — UtamaGo!</title>
+    <meta name="description" content="${opts.description}" />
+    <meta name="robots" content="index,follow" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #faf9f6;
+        --card: #ffffff;
+        --border: #e4e2dc;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #bc002d;
+        --accent-soft: rgba(188, 0, 45, 0.08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121215;
+          --card: #1a1a1f;
+          --border: #2c2c34;
+          --text: #f4f4f5;
+          --muted: #a1a1aa;
+          --accent: #f43f5e;
+          --accent-soft: rgba(244, 63, 94, 0.14);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.65;
+        padding: 24px 16px 56px;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 28px 24px;
+      }
+      @media (min-width: 640px) {
+        main { padding: 40px 42px; }
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--text);
+        text-decoration: none;
+      }
+      .brand span { color: var(--accent); }
+      .version {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      h1 {
+        margin: 14px 0 4px;
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+      .meta {
+        margin: 0 0 24px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      h2 {
+        margin: 26px 0 8px;
+        font-size: 1.08rem;
+        line-height: 1.35;
+      }
+      p, li {
+        font-size: 14.5px;
+        color: var(--muted);
+      }
+      strong { color: var(--text); }
+      ul, ol { padding-left: 20px; margin: 8px 0 12px; }
+      li { margin-bottom: 6px; }
+      .callout {
+        margin: 18px 0;
+        padding: 14px 16px;
+        border-radius: 14px;
+        border: 1px solid var(--accent);
+        background: var(--accent-soft);
+      }
+      .callout p { margin: 0; color: var(--text); font-size: 13.5px; }
+      .nav {
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+      a { color: var(--accent); }
+      footer {
+        max-width: 760px;
+        margin: 16px auto 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="/">Utama<span>Go!</span> <span class="version">v1.0.0</span></a>
+      <h1>${opts.heading}</h1>
+      <p class="meta">${opts.updatedLabel}</p>
+      ${opts.bodyHtml}
+      <div class="nav">
+        <a class="btn btn-primary" href="/">Buka Aplikasi UtamaGo!</a>
+        <a class="btn" href="${opts.alternateHref}">${opts.alternateLabel}</a>
+        <a class="btn" href="mailto:utamaryan1@gmail.com">Hubungi: utamaryan1@gmail.com</a>
+      </div>
+    </main>
+    <footer>
+      UtamaGo! adalah aplikasi belajar mandiri bahasa Jepang dan bukan penyelenggara resmi JLPT (tidak berafiliasi dengan The Japan Foundation maupun JEES). © 2026 UtamaGo!
+    </footer>
+  </body>
+</html>`;
+
+  app.get('/privacy-policy', (_req, res) => {
+    res
+      .status(200)
+      .type('text/html; charset=utf-8')
+      .setHeader('Cache-Control', 'public, max-age=300')
+      .send(
+        renderLegalDocumentHtml({
+          title: 'Kebijakan Privasi (Privacy Policy)',
+          description:
+            'Kebijakan Privasi resmi aplikasi belajar bahasa Jepang dan persiapan JLPT UtamaGo!.',
+          heading: 'Kebijakan Privasi UtamaGo! (Privacy Policy)',
+          updatedLabel: 'Berlaku sejak 2 Desember 2026 · Pengembang: UtamaGo! (Ryan Alief Utama)',
+          alternateHref: '/delete-account',
+          alternateLabel: 'Panduan Hapus Akun Permanen',
+          bodyHtml: `
+            <p>Kebijakan Privasi ini menjelaskan bagaimana <strong>UtamaGo!</strong> mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pengguna saat kamu menggunakan aplikasi web maupun aplikasi Android UtamaGo!.</p>
+
+            <h2>1. Data yang Kami Kumpulkan</h2>
+            <ul>
+              <li><strong>Informasi Akun:</strong> Alamat email, username, nama panggilan (opsional), preferensi avatar, level JLPT saat ini &amp; target, serta target durasi belajar harian.</li>
+              <li><strong>Progres Pembelajaran:</strong> Jadwal dan status kartu flashcard Anki (SRS), XP, streak harian, riwayat tantangan, dan catatan belajar yang disimpan secara lokal di perangkat (<code>localStorage</code>) serta disinkronkan ke Google Firebase Cloud Firestore saat kamu masuk ke akun.</li>
+              <li><strong>Laporan Bug &amp; Masukan (Opsional):</strong> Kategori laporan, isi pesan, dan konteks halaman aktif yang hanya dikirim apabila pengguna secara sukarela mengisi formulir Lapor Bug &amp; Saran.</li>
+            </ul>
+
+            <h2>2. Tujuan Penggunaan Data</h2>
+            <ul>
+              <li>Menyediakan autentikasi akun (masuk, daftar, dan reset kata sandi).</li>
+              <li>Menyinkronkan progres belajar dan deck Anki lintas perangkat.</li>
+              <li>Menyimpan preferensi tampilan (bahasa ID/EN, tema terang/gelap, kecepatan suara Jepang).</li>
+              <li>Menanggapi laporan kesalahan materi atau bug teknis dari pengguna.</li>
+            </ul>
+
+            <h2>3. Keamanan Data &amp; Layanan Pihak Ketiga</h2>
+            <p>UtamaGo! <strong>tidak menjual data pribadi</strong> pengguna kepada pihak mana pun dan <strong>tidak memasang pelacak iklan pihak ketiga</strong>. Seluruh pengiriman data dienkripsi menggunakan HTTPS/TLS. Penyimpanan akun dan progres cloud dikelola melalui <strong>Google Firebase (Authentication &amp; Cloud Firestore)</strong> dengan aturan akses berbasis pemilik akun (owner-only security rules).</p>
+
+            <h2>4. Hak Pengguna &amp; Penghapusan Akun</h2>
+            <p>Kamu dapat menghapus akun beserta seluruh data belajar secara permanen kapan saja langsung dari dalam aplikasi melalui <strong>Profil / Pengaturan &rarr; Hapus Akun Permanen</strong>, atau mengikuti panduan di halaman <a href="/delete-account">/delete-account</a>. Data yang dihapus melalui fitur aplikasi akan dihapus segera (retensi 0 hari).</p>
+
+            <div class="callout">
+              <p><strong>Disclaimer Non-Afiliasi JLPT:</strong> UtamaGo! adalah aplikasi belajar mandiri independen dan bukan penyelenggara resmi ujian JLPT. UtamaGo! tidak berafiliasi dengan The Japan Foundation maupun Japan Educational Exchanges and Services (JEES).</p>
+            </div>
+
+            <h2>5. Kontak Pengembang (Privacy Contact)</h2>
+            <p>Jika ada pertanyaan terkait privasi atau permintaan penghapusan data, hubungi kami melalui email: <a href="mailto:utamaryan1@gmail.com">utamaryan1@gmail.com</a>.</p>
+          `,
+        }),
+      );
+  });
+
+  app.get('/delete-account', (_req, res) => {
+    res
+      .status(200)
+      .type('text/html; charset=utf-8')
+      .setHeader('Cache-Control', 'public, max-age=300')
+      .send(
+        renderLegalDocumentHtml({
+          title: 'Hapus Akun & Data (Delete Account)',
+          description:
+            'Langkah penghapusan akun dan data permanen untuk pengguna aplikasi UtamaGo!.',
+          heading: 'Penghapusan Akun & Data UtamaGo! (Account Deletion)',
+          updatedLabel: 'Berlaku sejak 2 Desember 2026 · Pengembang: UtamaGo! (Ryan Alief Utama)',
+          alternateHref: '/privacy-policy',
+          alternateLabel: 'Baca Kebijakan Privasi',
+          bodyHtml: `
+            <p>Pengguna <strong>UtamaGo!</strong> memiliki kendali penuh untuk menghapus akun beserta seluruh data pribadi dan progres belajar secara permanen kapan saja.</p>
+
+            <h2>Cara 1 — Hapus Langsung di Dalam Aplikasi (Otomatis &amp; Instan)</h2>
+            <ol>
+              <li>Buka aplikasi <strong>UtamaGo!</strong> dan masuk (login) ke akun yang ingin dihapus.</li>
+              <li>Buka tab <strong>Profil</strong> (atau ikon <strong>Pengaturan</strong> di pojok kanan atas).</li>
+              <li>Pilih menu <strong>Hapus Akun Permanen</strong>.</li>
+              <li>Masukkan kata sandi saat ini untuk verifikasi keamanan, ketik <strong>HAPUS</strong>, lalu konfirmasi.</li>
+            </ol>
+
+            <h2>Cara 2 — Permintaan via Email (Jika Tidak Bisa Mengakses Aplikasi)</h2>
+            <p>Kirim email dari alamat email yang terdaftar di akun UtamaGo! ke <a href="mailto:utamaryan1@gmail.com">utamaryan1@gmail.com</a> dengan subjek <strong>"Permintaan Hapus Akun UtamaGo!"</strong> serta sertakan username akunmu. Permintaan akan diproses maksimal dalam <strong>7 hari kerja</strong>.</p>
+
+            <h2>Data yang Dihapus Secara Permanen</h2>
+            <ul>
+              <li>Kredensial akun dan alamat email pada <strong>Firebase Authentication</strong>.</li>
+              <li>Dokumen profil pengguna (<code>users/{uid}</code>) dan reservasi username (<code>usernames/{username}</code>) di Cloud Firestore.</li>
+              <li>Seluruh deck dan progres kartu Anki tersinkronisasi (<code>ankiDecks</code> &amp; <code>ankiCards</code>).</li>
+              <li>Laporan bug dan saran yang dikirim menggunakan akun tersebut.</li>
+              <li>Data progres belajar lokal yang tersimpan di perangkat saat penghapusan dilakukan dari aplikasi.</li>
+            </ul>
+
+            <div class="callout">
+              <p><strong>Kebijakan Retensi Data:</strong> Penghapusan melalui menu dalam aplikasi berlangsung langsung dan permanen (<strong>retensi 0 hari</strong>). Data tidak dapat dipulihkan kembali setelah akun dihapus.</p>
+            </div>
+          `,
+        }),
+      );
+  });
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

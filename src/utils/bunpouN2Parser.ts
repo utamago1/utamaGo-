@@ -1,6 +1,10 @@
 import type { AnkiCard } from './ankiParser';
 import { formatBunpouExplanation } from './bunpouExplanationFormatter';
 import { normalizeFormulaLines } from './bunpouFormulaFormatter';
+import {
+  buildJapaneseSearchVariants,
+  matchesJapaneseVariant,
+} from './japaneseRomajiSearch';
 
 export const BUNPOU_N5_TEXT_URL =
   '/assets/aistudio/Bunpou_N5_Try_0fefe20b.txt';
@@ -852,6 +856,7 @@ export function filterBunpouN2Items(
   lessonFilter: number | 'all' = 'all',
 ): BunpouN2Item[] {
   const q = query.trim().toLowerCase();
+  const variants = buildJapaneseSearchVariants(query);
   return items.filter((item) => {
     if (groupFilter !== 'Semua' && item.groupId !== groupFilter) {
       return false;
@@ -869,10 +874,8 @@ export function filterBunpouN2Items(
       item.note,
       item.lessonFullTitle,
       ...item.examples.map((ex) => `${ex.jp} ${ex.id}`),
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(q);
+    ].join(' ');
+    return matchesJapaneseVariant(haystack, variants);
   });
 }
 

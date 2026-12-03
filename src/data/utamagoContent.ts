@@ -343,9 +343,9 @@ export const FAQS: FaqItem[] = [
   },
   {
     id: 'faq-6',
-    question: 'Kenapa ada label Beta Tester & bagaimana cara menghubungi pengajar?',
+    question: 'Bagaimana cara menghubungi pengajar atau melaporkan kendala?',
     answer:
-      'UtamaGo! sedang dalam tahap Beta Tester sambil terus menyempurnakan materi serta memverifikasi paket Try Out seri tahun berikutnya dan modul Kosakata/Dokkai/Choukai. Jika kamu menemukan kesalahan soal, bug, atau ingin bertanya seputar belajar JLPT, hubungi pengajar langsung melalui Instagram @ryan_lief di menu Pengaturan atau halaman Tentang.',
+      'Jika kamu menemukan kesalahan soal, bug, atau ingin bertanya seputar belajar JLPT, kamu bisa mengirim laporan lewat menu Lapor Bug & Saran, menghubungi pengajar melalui Instagram @ryan_lief, atau mengirim email ke utamaryan1@gmail.com. Kamu juga dapat mengelola privasi dan menghapus akun kapan saja melalui menu Profil atau Pengaturan.',
   },
   {
     id: 'faq-7',

@@ -55,9 +55,12 @@ import {
   saveMateriTab,
   type MateriTab,
 } from '../utils/materiPrefs';
+import type { KanaScript } from '../data/kanaCompleteData';
 import type { AppTab } from './AppShellNav';
 import { BunpouSection } from './BunpouSection';
 import { ChapterMiniQuizModal } from './ChapterMiniQuizModal';
+import { FondasiSection } from './FondasiSection';
+import { KanaSection } from './KanaSection';
 import { KanjiSection, type ExternalKanjiTarget } from './KanjiSection';
 import {
   KosakataSection,
@@ -90,6 +93,7 @@ interface LearnScreenProps {
     startIndex?: number,
     label?: string,
   ) => void;
+  onOpenKanaWriting?: (mode: KanaScript) => void;
   onNavigateProfile: () => void;
   onOpenTryOut: () => void;
   onNavigate?: (tab: AppTab) => void;
@@ -100,9 +104,11 @@ const MATERI_TAB_ITEMS: ReadonlyArray<{
   labelId: string;
   labelEn: string;
 }> = [
+  { id: 'kana', labelId: 'Kana', labelEn: 'Kana' },
   { id: 'kanji', labelId: 'Kanji', labelEn: 'Kanji' },
   { id: 'kosakata', labelId: 'Kosakata', labelEn: 'Vocab' },
   { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar' },
+  { id: 'fondasi', labelId: 'Fondasi', labelEn: 'Basics' },
 ];
 
 export function LearnScreen({
@@ -120,6 +126,7 @@ export function LearnScreen({
   onAwardPracticeXp,
   onOpenDictionary,
   onOpenKanjiWriting,
+  onOpenKanaWriting,
   onNavigateProfile,
 }: LearnScreenProps) {
   const { t } = useLanguage();
@@ -663,7 +670,7 @@ export function LearnScreen({
         <nav
           role="tablist"
           aria-label={t('Kategori Materi', 'Study Categories')}
-          className="grid w-full grid-cols-3"
+          className="grid w-full grid-cols-5"
         >
           {MATERI_TAB_ITEMS.map((tab) => {
             const active = subTab === tab.id;
@@ -674,7 +681,7 @@ export function LearnScreen({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`-mb-px inline-flex min-h-[46px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-2 py-2.5 text-sm transition-colors ${
+                className={`-mb-px inline-flex min-h-[46px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-1 py-2.5 text-xs transition-colors sm:px-2 sm:text-sm ${
                   active
                     ? 'border-primary font-bold text-on-surface'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
@@ -688,12 +695,13 @@ export function LearnScreen({
       </div>
 
       {/* Row 2: Calm Segmented Level Selector + 1-Line Editorial Progress Strip */}
-      <div
-        className={
-          mobileDetailOpen ? 'hidden space-y-3 lg:block' : 'space-y-3'
-        }
-      >
-        {subTab === 'kanji' ? (
+      {subTab !== 'kana' && (
+        <div
+          className={
+            mobileDetailOpen ? 'hidden space-y-3 lg:block' : 'space-y-3'
+          }
+        >
+          {subTab === 'kanji' ? (
           <div
             role="tablist"
             aria-label={t('Pilih Level Kanji', 'Select Kanji Level')}
@@ -761,7 +769,7 @@ export function LearnScreen({
         )}
 
         {/* Slim 1-Line Editorial Chapter Path Strip (replaces boxed card) */}
-        {subTab === 'kanji' && kanjiLevel === 'N0' ? (
+        {subTab === 'fondasi' ? null : subTab === 'kanji' && kanjiLevel === 'N0' ? (
           <p className="border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
             <span className="font-mono font-bold text-on-surface">N0</span> · Kanji tambahan di luar JLPT N5–N1
           </p>
@@ -810,7 +818,16 @@ export function LearnScreen({
             )}
           </div>
         )}
-      </div>
+        </div>
+      )}
+
+      {/* 0. KANA */}
+      {subTab === 'kana' && (
+        <KanaSection
+          onAwardPracticeXp={onAwardPracticeXp}
+          onOpenKanaWriting={onOpenKanaWriting}
+        />
+      )}
 
       {/* 1. KANJI */}
       {subTab === 'kanji' && (
@@ -878,6 +895,14 @@ export function LearnScreen({
           recommendedChapterNumber={chapterRecommendation.chapterNumber}
           ankiSrs={ankiSrs}
           externalOpenChapter={pendingChapterOpen}
+        />
+      )}
+
+      {/* 4. FONDASI */}
+      {subTab === 'fondasi' && (
+        <FondasiSection
+          selectedLevel={selectedLevel}
+          onAwardPracticeXp={onAwardPracticeXp}
         />
       )}
 

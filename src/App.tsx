@@ -26,13 +26,15 @@ import {
 } from './components/AppShellNav';
 import { BeginnerOnboardingModal } from './components/BeginnerOnboardingModal';
 import { BetaFeedbackModal } from './components/BetaFeedbackModal';
-import { BetaWelcomeModal } from './components/BetaWelcomeModal';
 import { ChallengeRunnerModal } from './components/ChallengeRunnerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { DeleteAccountModal } from './components/DeleteAccountModal';
 import { DifficultDrillModal } from './components/DifficultDrillModal';
 import { HomeScreen } from './components/HomeScreen';
 import { LearnScreen, type ExternalLessonTarget } from './components/LearnScreen';
+import { LegalPrivacyModal } from './components/LegalPrivacyModal';
 import { LoginScreen } from './components/LoginScreen';
+import { OfflineStatusBanner } from './components/OfflineStatusBanner';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { ProfileScreen } from './components/ProfileScreen';
 import type { ReportTab } from './components/ReportAndSimSection';
@@ -40,6 +42,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { TryOutSectionSkeleton } from './components/SkeletonLoaders';
 import { VocabDictionaryModal } from './components/VocabDictionaryModal';
 import { WritingStudioModal } from './components/WritingStudioModal';
+import type { LegalModalTab } from './utils/appLegal';
 import {
   BEGINNER_PROGRESS_STORAGE_KEY,
   completeBeginnerOnboarding,
@@ -197,6 +200,7 @@ import {
 } from './utils/notifications';
 import {
   clearAllAppStorage,
+  clearDeletedAccountLocalData,
   createDefaultAppState,
   createDefaultPacketState,
   EMPTY_FLAGGED_BY_PART,
@@ -327,7 +331,11 @@ export default function App() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
-  const [betaWelcomeOpen, setBetaWelcomeOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
+  const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
+  const [accountDeletedNotice, setAccountDeletedNotice] = useState<string | null>(
+    null,
+  );
   // Hidden admin Pesan inbox state — strictly in React memory (never persisted to localStorage)
   const [adminLoginModalOpen, setAdminLoginModalOpen] = useState(false);
   const [adminSessionToken, setAdminSessionToken] = useState<string | null>(null);
@@ -478,26 +486,6 @@ export default function App() {
   useEffect(() => {
     saveUnifiedAppState(appState, activeUserIdRef.current);
   }, [appState]);
-
-  const betaWelcomeShownForUidRef = useRef<string | null>(null);
-
-  // Show Beta Tester welcome popup every time user logs in OR auto-enters from a saved session
-  useEffect(() => {
-    if (
-      autostartMode ||
-      needsAuth ||
-      !authProfile ||
-      isLocalOnlyUid(authProfile.uid) ||
-      !appState.onboarding.completed
-    ) {
-      return;
-    }
-    if (betaWelcomeShownForUidRef.current === authProfile.uid) {
-      return;
-    }
-    betaWelcomeShownForUidRef.current = authProfile.uid;
-    setBetaWelcomeOpen(true);
-  }, [autostartMode, needsAuth, authProfile, appState.onboarding.completed]);
 
   // Global tactile haptic feedback on all interactive buttons, tabs, and controls
   useEffect(() => {
@@ -1020,7 +1008,8 @@ export default function App() {
     exitConfirm,
     settingsOpen,
     feedbackModalOpen,
-    betaWelcomeOpen,
+    legalModalTab,
+    deleteAccountModalOpen,
     adminLoginModalOpen,
     adminMessagesTabActive,
     tryoutSheetOpen,
@@ -1040,7 +1029,8 @@ export default function App() {
     exitConfirm,
     settingsOpen,
     feedbackModalOpen,
-    betaWelcomeOpen,
+    legalModalTab,
+    deleteAccountModalOpen,
     adminLoginModalOpen,
     adminMessagesTabActive,
     tryoutSheetOpen,
@@ -1188,9 +1178,15 @@ export default function App() {
         return;
       }
 
-      // 1a-2. Close Beta Welcome popup if open
-      if (snap.betaWelcomeOpen) {
-        setBetaWelcomeOpen(false);
+      // 1a-1. Close Delete Account modal if open
+      if (snap.deleteAccountModalOpen) {
+        setDeleteAccountModalOpen(false);
+        return;
+      }
+
+      // 1a-2. Close Legal & Privacy modal if open
+      if (snap.legalModalTab) {
+        setLegalModalTab(null);
         return;
       }
 
@@ -1721,6 +1717,7 @@ export default function App() {
 
   const handleLoginSuccess = useCallback(
     (profile: AuthenticatedUserProfile) => {
+      setAccountDeletedNotice(null);
       setShowLoginScreen(false);
       applyAuthenticatedProfile(profile);
     },
@@ -1804,15 +1801,42 @@ export default function App() {
     setShowLoginScreen(true);
     setSettingsOpen(false);
     setFeedbackModalOpen(false);
-    setBetaWelcomeOpen(false);
+    setLegalModalTab(null);
+    setDeleteAccountModalOpen(false);
     setAdminLoginModalOpen(false);
     setAdminSessionToken(null);
     setAdminMessagesTabActive(false);
     setAdminOpenMessagesCount(0);
-    betaWelcomeShownForUidRef.current = null;
     // Clear in-memory state immediately so the next account starts completely isolated
     setAppState(createDefaultAppState());
   }, [adminSessionToken]);
+
+  const handleAccountDeleted = useCallback(
+    (deletedUid: string | null) => {
+      clearDeletedAccountLocalData(deletedUid ?? activeUserIdRef.current);
+      resetBeginnerProgressMemoryCache();
+      setDailyDrillDoneDate(null);
+      void logoutAdminInbox(adminSessionToken);
+      activeUserIdRef.current = null;
+      loadedUserIdRef.current = null;
+      setAuthProfile(null);
+      setNeedsAuth(true);
+      setShowLoginScreen(true);
+      setSettingsOpen(false);
+      setFeedbackModalOpen(false);
+      setLegalModalTab(null);
+      setDeleteAccountModalOpen(false);
+      setAdminLoginModalOpen(false);
+      setAdminSessionToken(null);
+      setAdminMessagesTabActive(false);
+      setAdminOpenMessagesCount(0);
+      setAccountDeletedNotice(
+        'Akun dan seluruh data belajarmu berhasil dihapus secara permanen.',
+      );
+      setAppState(createDefaultAppState());
+    },
+    [adminSessionToken],
+  );
 
   const prepareCampaignStage = useCallback(
     (stage: ChallengeStage): ChallengeStage => {
@@ -3397,6 +3421,7 @@ export default function App() {
     if (showLoginScreen) {
       return (
         <div className="min-h-dvh bg-surface">
+          <OfflineStatusBanner />
           <div className="mx-auto flex max-w-md justify-end px-4 pt-3">
             <button
               type="button"
@@ -3406,33 +3431,51 @@ export default function App() {
               Lanjut tanpa login
             </button>
           </div>
-          <LoginScreen onLoginSuccess={handleLoginSuccess} />
+          <LoginScreen
+            onLoginSuccess={handleLoginSuccess}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+            noticeMessage={accountDeletedNotice}
+          />
+          <LegalPrivacyModal
+            open={legalModalTab !== null}
+            initialTab={legalModalTab ?? 'privacy'}
+            isSignedIn={false}
+            onClose={() => setLegalModalTab(null)}
+          />
         </div>
       );
     }
     return (
-      <BeginnerOnboardingModal
-        initialLevel={beginnerProgress.level}
-        initialTargetHarian={beginnerProgress.targetHarian}
-        onFinish={handleFinishBeginnerOnboarding}
-        onSkip={handleSkipBeginnerOnboarding}
-        onOpenLogin={() => setShowLoginScreen(true)}
-      />
+      <>
+        <OfflineStatusBanner />
+        <BeginnerOnboardingModal
+          initialLevel={beginnerProgress.level}
+          initialTargetHarian={beginnerProgress.targetHarian}
+          onFinish={handleFinishBeginnerOnboarding}
+          onSkip={handleSkipBeginnerOnboarding}
+          onOpenLogin={() => setShowLoginScreen(true)}
+        />
+      </>
     );
   }
 
   if (!appState.onboarding.completed && !(adminMessagesTabActive && adminSessionToken)) {
     return (
-      <OnboardingFlow
-        initialName={appState.onboarding.name || authProfile.name || ''}
-        initialGender={appState.onboarding.gender}
-        initialTargetLevel={appState.onboarding.targetLevel}
-        initialSelfAssessedLevel={appState.onboarding.selfAssessedLevel}
-        initialDailyMinutes={appState.onboarding.dailyMinutes}
-        onComplete={(settings) => void handleCompleteOnboarding(settings)}
-      />
+      <>
+        <OfflineStatusBanner />
+        <OnboardingFlow
+          initialName={appState.onboarding.name || authProfile.name || ''}
+          initialGender={appState.onboarding.gender}
+          initialTargetLevel={appState.onboarding.targetLevel}
+          initialSelfAssessedLevel={appState.onboarding.selfAssessedLevel}
+          initialDailyMinutes={appState.onboarding.dailyMinutes}
+          onComplete={(settings) => void handleCompleteOnboarding(settings)}
+        />
+      </>
     );
   }
+
+  const canDeleteFirebaseAccount = !isLocalOnlyUid(authProfile.uid);
 
   return (
     <div className="min-h-dvh bg-surface text-on-surface lg:flex">
@@ -3453,6 +3496,7 @@ export default function App() {
       />
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <OfflineStatusBanner />
         <MobileTopAppBar
           activeTab={activeTab}
           levelProgress={levelProgress}
@@ -3689,6 +3733,12 @@ export default function App() {
                       contextLabel: label,
                     })
                   }
+                  onOpenKanaWriting={(mode) =>
+                    setWritingStudioState({
+                      open: true,
+                      mode,
+                    })
+                  }
                   onNavigateProfile={() => handleSelectTab('profile')}
                   onOpenTryOut={handleOpenTryOut}
                   onNavigate={handleSelectTab}
@@ -3719,6 +3769,12 @@ export default function App() {
                   onNavigateTryOut={handleOpenTryOut}
                   onOpenSettings={handleOpenSettings}
                   onOpenFeedback={() => setFeedbackModalOpen(true)}
+                  onOpenLegal={(tab) => setLegalModalTab(tab)}
+                  onOpenDeleteAccount={
+                    canDeleteFirebaseAccount
+                      ? () => setDeleteAccountModalOpen(true)
+                      : undefined
+                  }
                   onLogout={handleLogout}
                 />
               )}
@@ -3776,6 +3832,12 @@ export default function App() {
         accountUsername={authProfile.username}
         accountEmail={authProfile.email}
         onOpenFeedback={() => setFeedbackModalOpen(true)}
+        onOpenLegal={(tab) => setLegalModalTab(tab)}
+        onOpenDeleteAccount={
+          canDeleteFirebaseAccount
+            ? () => setDeleteAccountModalOpen(true)
+            : undefined
+        }
         onLogout={handleLogout}
         beginnerProgress={beginnerProgress}
         onChangeModeMahir={(nextMode) => setBeginnerModeMahir(nextMode)}
@@ -3818,14 +3880,25 @@ export default function App() {
         onAuthenticated={handleAdminAuthenticated}
       />
 
-      <BetaWelcomeModal
-        open={betaWelcomeOpen}
-        displayName={appState.onboarding.name || authProfile.name}
-        onDismiss={() => setBetaWelcomeOpen(false)}
-        onOpenFeedback={() => {
-          setBetaWelcomeOpen(false);
-          setFeedbackModalOpen(true);
-        }}
+      <LegalPrivacyModal
+        open={legalModalTab !== null}
+        initialTab={legalModalTab ?? 'privacy'}
+        isSignedIn={canDeleteFirebaseAccount}
+        onClose={() => setLegalModalTab(null)}
+        onRequestDeleteAccount={
+          canDeleteFirebaseAccount
+            ? () => setDeleteAccountModalOpen(true)
+            : undefined
+        }
+      />
+
+      <DeleteAccountModal
+        open={deleteAccountModalOpen}
+        uid={authProfile.uid}
+        username={authProfile.username}
+        email={authProfile.email}
+        onClose={() => setDeleteAccountModalOpen(false)}
+        onDeleted={handleAccountDeleted}
       />
 
       {activeChallengeStage && (

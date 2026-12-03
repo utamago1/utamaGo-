@@ -278,8 +278,8 @@ export function BetaFeedbackModal({
                 </h2>
                 <p className="truncate text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
                   {t(
-                    'Bantu sempurnakan UtamaGo! versi Beta Tester',
-                    'Help improve UtamaGo! during Beta Testing',
+                    'Bantu kami terus menyempurnakan UtamaGo!',
+                    'Help us keep improving UtamaGo!',
                   )}
                 </p>
               </div>

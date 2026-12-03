@@ -1,5 +1,9 @@
 import type { JlptLevel } from '../data/utamagoContent';
 import {
+  buildJapaneseSearchVariants,
+  matchesJapaneseVariant,
+} from './japaneseRomajiSearch';
+import {
   kanaToRomaji,
   katakanaToHiragana,
   type KanjiLevel,
@@ -152,6 +156,7 @@ export function filterKosakataEntries(
   const rawQuery = (options.query ?? '').trim();
   const qLower = rawQuery.toLowerCase();
   const qKana = normalizeReadingForSearch(rawQuery);
+  const variants = buildJapaneseSearchVariants(rawQuery);
   const levelFilter = options.levelFilter ?? 'ALL';
   const posFilter = options.posFilter ?? 'ALL';
   const favoritesOnly = Boolean(options.favoritesOnly);
@@ -169,13 +174,14 @@ export function filterKosakataEntries(
     }
     if (!qLower) return true;
 
-    if (entry.kata.includes(rawQuery)) return true;
+    if (matchesJapaneseVariant(entry.kata, variants)) return true;
     if (entry.id.toLowerCase().includes(qLower)) return true;
     if (entry.arti.toLowerCase().includes(qLower)) return true;
     if (entry.jenis?.toLowerCase().includes(qLower)) return true;
 
     const bacaNorm = normalizeReadingForSearch(entry.baca);
     if (bacaNorm.includes(qKana)) return true;
+    if (variants.hiragana && bacaNorm.includes(variants.hiragana)) return true;
     if (kanaToRomaji(entry.baca).includes(qLower)) return true;
 
     return false;

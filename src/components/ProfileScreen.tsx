@@ -9,12 +9,15 @@ import {
   Lock,
   LogOut,
   MessageSquarePlus,
+  ShieldCheck,
   Star,
+  Trash2,
   Zap,
 } from 'lucide-react';
 import { CHALLENGE_STAGES } from '../data/challengeLevels';
 import { FAQS } from '../data/utamagoContent';
 import { useLanguage, type AppLanguage } from '../i18n/LanguageContext';
+import type { LegalModalTab } from '../utils/appLegal';
 import { vibrateTap } from '../utils/haptics';
 import {
   getRankIllustrationPath,
@@ -54,6 +57,8 @@ interface ProfileScreenProps {
   onNavigateTryOut: () => void;
   onOpenSettings: () => void;
   onOpenFeedback?: () => void;
+  onOpenLegal?: (tab: LegalModalTab) => void;
+  onOpenDeleteAccount?: () => void;
   onLogout?: () => void;
 }
 
@@ -71,6 +76,8 @@ export function ProfileScreen({
   onUpdateOnboarding,
   onNavigateTryOut,
   onOpenFeedback,
+  onOpenLegal,
+  onOpenDeleteAccount,
   onLogout,
 }: ProfileScreenProps) {
   const { lang, setLang, t } = useLanguage();
@@ -114,7 +121,13 @@ export function ProfileScreen({
   };
 
   if (subView === 'about') {
-    return <ProfileAboutView onBack={() => openSubView('overview')} />;
+    return (
+      <ProfileAboutView
+        onBack={() => openSubView('overview')}
+        onOpenLegal={onOpenLegal}
+        onOpenDeleteAccount={onOpenDeleteAccount}
+      />
+    );
   }
 
   if (subView === 'faq') {
@@ -592,10 +605,76 @@ export function ProfileScreen({
               />
             </button>
           )}
+
+          {onOpenLegal && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenLegal('privacy');
+              }}
+              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <ShieldCheck
+                  className="h-5 w-5 shrink-0 text-on-surface-variant"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-on-surface">
+                    {t('Kebijakan Privasi & Ketentuan', 'Privacy Policy & Terms')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t(
+                      'Privasi data, syarat & disclaimer JLPT',
+                      'Data privacy, terms & JLPT disclaimer',
+                    )}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
+          {onOpenDeleteAccount && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenDeleteAccount();
+              }}
+              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-red-50/60 dark:hover:bg-red-950/25"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Trash2
+                  className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+                    {t('Hapus Akun Permanen', 'Permanently Delete Account')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t(
+                      'Hapus akun & seluruh data belajar',
+                      'Delete account & all study data',
+                    )}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
 
         <p className="pt-1 text-xs text-on-surface-variant">
-          *UtamaGo! bukan penyelenggara resmi JLPT. © 2026 UtamaGo!
+          *UtamaGo! bukan penyelenggara resmi JLPT (tidak berafiliasi dengan Japan Foundation / JEES). © 2026 UtamaGo!
         </p>
       </section>
       </div>

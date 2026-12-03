@@ -1,4 +1,8 @@
 import type { JlptLevel } from '../data/utamagoContent';
+import {
+  buildJapaneseSearchVariants,
+  matchesJapaneseVariant,
+} from './japaneseRomajiSearch';
 import { JLPT_LEVELS_ASC } from './levelProgression';
 
 export type KanjiLevel = JlptLevel | 'N0';
@@ -243,6 +247,7 @@ export function filterKanjiEntries(
   const rawQuery = (options.query ?? '').trim();
   const qLower = rawQuery.toLowerCase();
   const qKana = normalizeReadingForSearch(rawQuery);
+  const variants = buildJapaneseSearchVariants(rawQuery);
   const levelFilter = options.levelFilter ?? 'ALL';
   const strokeFilter = options.strokeFilter ?? 'ALL';
   const favoritesOnly = Boolean(options.favoritesOnly);
@@ -269,12 +274,14 @@ export function filterKanjiEntries(
     for (const reading of [...entry.onyomi, ...entry.kunyomi]) {
       const norm = normalizeReadingForSearch(reading);
       if (norm.includes(qKana)) return true;
+      if (variants.hiragana && norm.includes(variants.hiragana)) return true;
       if (kanaToRomaji(reading).includes(qLower)) return true;
     }
 
     if (entry.contoh) {
       for (const ex of entry.contoh) {
-        if (ex.kata.includes(rawQuery)) return true;
+        if (matchesJapaneseVariant(ex.kata, variants)) return true;
+        if (matchesJapaneseVariant(ex.baca, variants)) return true;
         if (normalizeReadingForSearch(ex.baca).includes(qKana)) return true;
         if (kanaToRomaji(ex.baca).includes(qLower)) return true;
         if (ex.arti.toLowerCase().includes(qLower)) return true;

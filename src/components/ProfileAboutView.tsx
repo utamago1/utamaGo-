@@ -1,7 +1,21 @@
 import { useState } from 'react';
-import { ArrowLeft, ExternalLink, Instagram, Lock } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ExternalLink,
+  Instagram,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { BRAND_ASSETS } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  APP_VERSION,
+  SUPPORT_EMAIL,
+  type LegalModalTab,
+} from '../utils/appLegal';
 import { vibrateTap } from '../utils/haptics';
 import {
   TEACHER_INSTAGRAM_HANDLE,
@@ -9,13 +23,18 @@ import {
 } from '../utils/jlptReport';
 
 const FOUNDER_MOTTO = 'Muda berkelana, Tua bercerita「若旅、老語」';
-const PARTNER_MOTTO = '';
 
 interface ProfileAboutViewProps {
   onBack: () => void;
+  onOpenLegal?: (tab: LegalModalTab) => void;
+  onOpenDeleteAccount?: () => void;
 }
 
-export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
+export function ProfileAboutView({
+  onBack,
+  onOpenLegal,
+  onOpenDeleteAccount,
+}: ProfileAboutViewProps) {
   const { t } = useLanguage();
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -41,8 +60,8 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
           </h2>
           <p className="mt-1 text-[13px] text-on-surface-variant">
             {t(
-              'Informasi aplikasi dan tim pengajar di balik UtamaGo!.',
-              'App overview and the teaching team behind UtamaGo!.',
+              'Informasi aplikasi, tim pengajar, disclaimer JLPT, dan kebijakan privasi.',
+              'App overview, teaching team, JLPT disclaimer, and privacy information.',
             )}
           </p>
         </div>
@@ -75,14 +94,14 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
               <h3 className="font-display text-lg font-bold text-on-surface">
                 Utama<span className="text-primary">Go!</span>
               </h3>
-              <span className="rounded-md border border-primary/35 bg-primary-container/60 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase text-on-primary-container">
-                Beta Tester
+              <span className="rounded-md border border-outline-variant bg-surface px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-on-surface-variant">
+                {APP_VERSION}
               </span>
             </div>
             <p className="text-sm leading-relaxed text-on-surface-variant">
               {t(
-                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan flashcard Anki, materi Bunpou, latihan menulis Kanji, Arena Tantangan, hingga paket Try Out lengkap dengan audio dan pembahasan.',
-                'UtamaGo! is a free JLPT N5–N1 study companion uniting Anki flashcards, Bunpou grammar, Kanji writing practice, Challenge Arena, and verified Try Out exams with audio and explanations.',
+                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan flashcard Anki, materi Kanji, Kosakata & Bunpou, latihan menulis, Arena Tantangan, hingga paket Try Out lengkap dengan audio dan pembahasan.',
+                'UtamaGo! is a free JLPT N5–N1 study companion uniting Anki flashcards, Kanji, Vocabulary & Bunpou grammar, writing practice, Challenge Arena, and Try Out exams with audio and explanations.',
               )}
             </p>
             <p className="rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-on-surface-variant">
@@ -101,7 +120,66 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
         </div>
       </section>
 
-      {/* Founder & Partner Profiles */}
+      {/* Official Non-Affiliation Disclaimer & Legal Shortcuts */}
+      <section
+        aria-label={t('Disclaimer dan Dokumen Legal', 'Disclaimer & Legal Documents')}
+        className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="space-y-1">
+            <h3 className="font-display text-sm font-bold text-on-surface sm:text-base">
+              {t('Disclaimer Non-Afiliasi JLPT', 'JLPT Non-Affiliation Disclaimer')}
+            </h3>
+            <p className="text-xs leading-relaxed text-on-surface-variant sm:text-[13px]">
+              {t(
+                'UtamaGo! adalah aplikasi belajar mandiri independen dan BUKAN penyelenggara resmi ujian JLPT. UtamaGo! tidak berafiliasi dengan The Japan Foundation maupun Japan Educational Exchanges and Services (JEES). Skor Try Out dan estimasi kesiapan hanya untuk evaluasi latihan mandiri.',
+                'UtamaGo! is an independent self-study app and is NOT an official JLPT organizer. UtamaGo! is not affiliated with The Japan Foundation or Japan Educational Exchanges and Services (JEES). Try Out scores and readiness estimates are for independent practice only.',
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 pt-1">
+          {onOpenLegal && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenLegal('privacy');
+              }}
+              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface hover:border-primary/40 hover:text-primary"
+            >
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>{t('Kebijakan Privasi & Ketentuan', 'Privacy Policy & Terms')}</span>
+            </button>
+          )}
+          {onOpenDeleteAccount && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenDeleteAccount();
+              }}
+              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-500/30 bg-surface px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/30"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <span>{t('Hapus Akun Permanen', 'Permanently Delete Account')}</span>
+            </button>
+          )}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+          >
+            <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>{SUPPORT_EMAIL}</span>
+          </a>
+        </div>
+      </section>
+
+      {/* Founder & Teaching Community */}
       <section
         aria-label={t('Profil Pendiri & Pengajar', 'Founder & Teacher Profiles')}
         className="space-y-3"
@@ -176,11 +254,11 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
             </a>
           </div>
 
-          {/* Partner profile locked during Beta Tester */}
+          {/* Second founder / Partner Utama profile */}
           <div
             aria-label={t(
-              'Profil Partner Terkunci selama Beta Tester',
-              'Partner Profile Locked during Beta Testing',
+              'Profil Partner Utama (Segera Dibuka)',
+              'Lead Partner Profile (Coming Soon)',
             )}
             className="flex flex-col justify-between space-y-4 bg-surface-container/35 p-4 sm:p-6"
           >
@@ -194,28 +272,21 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
                     {t('Partner Utama', 'Lead Partner')}
                   </h4>
                   <p className="mt-0.5 text-xs font-semibold text-on-surface-variant">
-                    {t('Terkunci · Beta Tester', 'Locked · Beta Tester')}
+                    {t('Co-Founder & Pengajar · Segera Dibuka', 'Co-Founder & Teacher · Coming Soon')}
                   </p>
-                  {PARTNER_MOTTO && (
-                    <p className="mt-1.5 text-xs italic leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
-                      {PARTNER_MOTTO}
-                    </p>
-                  )}
                 </div>
               </div>
               <p className="text-sm leading-relaxed text-on-surface-variant">
                 {t(
-                  'Profil partner dan pengajar ini dikunci sementara selama masa Beta Tester dan akan dibuka saat rilis resmi UtamaGo!.',
-                  'This partner and teacher profile is temporarily locked during Beta Testing and will open on the official UtamaGo! release.',
+                  'Profil lengkap partner dan pengajar kedua UtamaGo! akan segera dibuka pada pembaruan berikutnya.',
+                  'The full profile of UtamaGo!\'s co-founder and second teacher will be unveiled in an upcoming update.',
                 )}
               </p>
             </div>
 
             <div className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-bold text-on-surface-variant sm:w-auto">
               <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                {t('Terkunci Selama Masa Beta', 'Locked During Beta')}
-              </span>
+              <span>{t('Segera Dibuka', 'Opening Soon')}</span>
             </div>
           </div>
         </div>
@@ -223,8 +294,8 @@ export function ProfileAboutView({ onBack }: ProfileAboutViewProps) {
 
       <p className="text-xs text-on-surface-variant">
         {t(
-          '*UtamaGo! bukan penyelenggara resmi JLPT. © 2026 UtamaGo!',
-          '*UtamaGo! is not an official JLPT organizer. © 2026 UtamaGo!',
+          `*UtamaGo! ${APP_VERSION} · Bukan penyelenggara resmi JLPT. © 2026 UtamaGo!`,
+          `*UtamaGo! ${APP_VERSION} · Not an official JLPT organizer. © 2026 UtamaGo!`,
         )}
       </p>
     </div>

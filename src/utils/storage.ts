@@ -882,3 +882,25 @@ export function clearAllAppStorage(userId?: string | null): void {
     safeStorageRemove(ACTIVITY_LOG_STORAGE_KEY);
   }
 }
+
+const DELETED_ACCOUNT_EXTRA_KEYS = [
+  'utamago_daily_drill_done_date',
+  'utamago_beginner_progress_v1',
+  'utamago_study_notes_v1',
+  'utamago_kanji_anki_queue_v1',
+  'utamago_kosakata_anki_queue_v1',
+  'utamago_tryout_explanations_v1',
+];
+
+export function clearDeletedAccountLocalData(userId?: string | null): void {
+  clearAllAppStorage(userId);
+  // Also clear legacy claimed-by pointer if this deleted user owned it
+  if (userId && safeStorageGet(LEGACY_CLAIMED_BY_KEY) === userId) {
+    safeStorageRemove(LEGACY_CLAIMED_BY_KEY);
+    clearAllAppStorage(null);
+  }
+  for (const key of DELETED_ACCOUNT_EXTRA_KEYS) {
+    safeStorageRemove(key);
+  }
+}
+

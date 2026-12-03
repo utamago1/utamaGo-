@@ -12,8 +12,10 @@ import {
   Monitor,
   Moon,
   RotateCcw,
+  ShieldCheck,
   Smartphone,
   Sun,
+  Trash2,
   Type,
   Volume2,
   X,
@@ -22,6 +24,7 @@ import { motion } from 'motion/react';
 import type { JlptLevel } from '../data/utamagoContent';
 import type { ThemeMode } from '../hooks/useThemeMode';
 import { useLanguage, type AppLanguage } from '../i18n/LanguageContext';
+import { APP_VERSION, type LegalModalTab } from '../utils/appLegal';
 import {
   getHapticsEnabled,
   setHapticsEnabled,
@@ -75,6 +78,8 @@ interface SettingsModalProps {
   accountUsername?: string;
   accountEmail?: string;
   onOpenFeedback?: () => void;
+  onOpenLegal?: (tab: LegalModalTab) => void;
+  onOpenDeleteAccount?: () => void;
   onLogout?: () => void;
   beginnerProgress?: BeginnerProgressObject;
   onChangeModeMahir?: (modeMahir: boolean) => void;
@@ -115,6 +120,8 @@ export function SettingsModal({
   accountUsername,
   accountEmail,
   onOpenFeedback,
+  onOpenLegal,
+  onOpenDeleteAccount,
   onLogout,
   beginnerProgress,
   onChangeModeMahir,
@@ -309,8 +316,8 @@ export function SettingsModal({
           <div>
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-primary">
               <span>UtamaGo!</span>
-              <span className="rounded-md border border-primary/35 bg-primary-container/60 px-1.5 py-0.5 font-mono text-[9px] leading-none font-bold uppercase text-on-primary-container">
-                Beta Tester
+              <span className="rounded-md border border-outline-variant bg-surface px-1.5 py-0.5 font-mono text-[9px] leading-none font-bold text-on-surface-variant">
+                {APP_VERSION}
               </span>
             </p>
             <h2
@@ -845,7 +852,30 @@ export function SettingsModal({
                   </p>
                 )}
 
-                {(accountUsername || accountEmail || onLogout) && (
+                {onOpenLegal && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      onClose();
+                      onOpenLegal('privacy');
+                    }}
+                    className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-outline bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high"
+                  >
+                    <ShieldCheck
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t(
+                        'Kebijakan Privasi & Disclaimer',
+                        'Privacy Policy & Disclaimer',
+                      )}
+                    </span>
+                  </button>
+                )}
+
+                {(accountUsername || accountEmail || onLogout || onOpenDeleteAccount) && (
                   <div className="space-y-2 border-t border-outline-variant pt-3">
                     {(accountUsername || accountEmail) && (
                       <p className="font-mono text-[11px] text-on-surface-variant">
@@ -869,6 +899,22 @@ export function SettingsModal({
                       >
                         <LogOut className="h-4 w-4" aria-hidden="true" />
                         <span>{t('Keluar Akun', 'Sign Out')}</span>
+                      </button>
+                    )}
+                    {onOpenDeleteAccount && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          onClose();
+                          onOpenDeleteAccount();
+                        }}
+                        className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-red-500/35 bg-red-50/60 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100/70 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {t('Hapus Akun Permanen', 'Permanently Delete Account')}
+                        </span>
                       </button>
                     )}
                   </div>

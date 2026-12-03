@@ -28,14 +28,21 @@ import {
   USERNAME_MAX_LENGTH,
 } from '../utils/accountValidation';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
+import type { LegalModalTab } from '../utils/appLegal';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
 interface LoginScreenProps {
   onLoginSuccess: (profile: AuthenticatedUserProfile) => void;
+  onOpenLegal?: (tab: LegalModalTab) => void;
+  noticeMessage?: string | null;
 }
 
-export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
+export function LoginScreen({
+  onLoginSuccess,
+  onOpenLegal,
+  noticeMessage,
+}: LoginScreenProps) {
   const { lang, setLang, t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>('login');
   const [logoFailed, setLogoFailed] = useState(false);
@@ -552,13 +559,50 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
           </form>
         )}
 
+        {noticeMessage && (
+          <div
+            role="status"
+            className="mt-4 flex w-full items-start gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-50/80 px-3.5 py-2.5 text-left text-xs font-medium text-emerald-900 dark:bg-emerald-950/45 dark:text-emerald-200"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{noticeMessage}</span>
+          </div>
+        )}
+
         {mode !== 'forgot' && (
-          <p className="mt-5 w-full border-t border-outline-variant pt-4 text-center text-[11px] font-medium text-on-surface-variant">
-            {t(
-              'Kanji · Kosakata · Bunpou · Anki · Try Out JLPT N5–N1',
-              'Kanji · Vocabulary · Grammar · Anki · JLPT N5–N1 Mock Exams',
+          <div className="mt-5 w-full space-y-2 border-t border-outline-variant pt-4 text-center text-[11px] font-medium text-on-surface-variant">
+            <p>
+              {t(
+                'Kanji · Kosakata · Bunpou · Anki · Try Out JLPT N5–N1',
+                'Kanji · Vocabulary · Grammar · Anki · JLPT N5–N1 Mock Exams',
+              )}
+            </p>
+            {onOpenLegal && (
+              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenLegal('privacy');
+                  }}
+                  className="underline decoration-outline underline-offset-2 hover:text-primary"
+                >
+                  {t('Kebijakan Privasi', 'Privacy Policy')}
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenLegal('terms');
+                  }}
+                  className="underline decoration-outline underline-offset-2 hover:text-primary"
+                >
+                  {t('Syarat & Disclaimer JLPT', 'Terms & JLPT Disclaimer')}
+                </button>
+              </p>
             )}
-          </p>
+          </div>
         )}
       </motion.div>
     </div>

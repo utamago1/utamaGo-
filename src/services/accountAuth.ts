@@ -1,17 +1,29 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
+  GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   type User,
 } from 'firebase/auth';
 import {
+  collection,
+  deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
 } from 'firebase/firestore';
 import type { JlptLevel } from '../data/utamagoContent';
 import {
@@ -127,6 +139,15 @@ export function formatAccountAuthError(error: unknown): string {
   }
   if (code === 'auth/too-many-requests') {
     return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+  }
+  if (code === 'auth/requires-recent-login') {
+    return 'Demi keamanan, silakan masukkan password saat ini atau masuk ulang terlebih dahulu sebelum menghapus akun.';
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Verifikasi dibatalkan sebelum selesai. Silakan coba lagi.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Jendela verifikasi diblokir browser. Izinkan pop-up lalu coba lagi.';
   }
   if (code === 'auth/network-request-failed') {
     return 'Koneksi internet bermasalah. Periksa jaringanmu lalu coba lagi.';
@@ -465,3 +486,132 @@ export async function syncUserProfileToFirestore(
 export async function logoutAccount(): Promise<void> {
   await auth.signOut();
 }
+
+export type AuthProviderKind = 'password' | 'google' | 'other' | 'none';
+
+export function getCurrentAuthProviderKind(): AuthProviderKind {
+  const user = auth.currentUser;
+  if (!user) return 'none';
+  const ids = user.providerData.map((p) => p.providerId);
+  if (ids.includes('password')) return 'password';
+  if (ids.includes('google.com')) return 'google';
+  return 'other';
+}
+
+const FIRESTORE_DELETE_BATCH_LIMIT = 400;
+
+async function deleteDocRefsInBatches(
+  refs: DocumentReference<unknown, DocumentData>[],
+  errorPath: string,
+): Promise<void> {
+  for (let i = 0; i < refs.length; i += FIRESTORE_DELETE_BATCH_LIMIT) {
+    const chunk = refs.slice(i, i + FIRESTORE_DELETE_BATCH_LIMIT);
+    const batch = writeBatch(db);
+    for (const ref of chunk) {
+      batch.delete(ref);
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, errorPath);
+    }
+  }
+}
+
+export async function deleteCurrentAccountPermanently(params: {
+  username?: string;
+  password?: string;
+}): Promise<void> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Sesi akun tidak ditemukan. Silakan masuk ulang terlebih dahulu.');
+  }
+
+  const uid = currentUser.uid;
+  const providerKind = getCurrentAuthProviderKind();
+
+  // 1. Re-authenticate BEFORE deleting any Firestore data so a wrong password
+  //    never wipes data and deleteUser() has a fresh auth token.
+  if (providerKind === 'password') {
+    const email = normalizeEmail(currentUser.email ?? '');
+    const password = params.password ?? '';
+    if (!email) {
+      throw new Error('Email akun tidak ditemukan untuk verifikasi penghapusan.');
+    }
+    if (!password) {
+      throw new Error('Masukkan password saat ini untuk konfirmasi hapus akun.');
+    }
+    const credential = EmailAuthProvider.credential(email, password);
+    await reauthenticateWithCredential(currentUser, credential);
+  } else if (providerKind === 'google') {
+    await reauthenticateWithPopup(currentUser, new GoogleAuthProvider());
+  }
+
+  // 2. Determine username from Firestore profile (fallback to passed username)
+  const userRef = doc(db, 'users', uid);
+  let resolvedUsername = params.username ? normalizeUsername(params.username) : '';
+  try {
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      const dataUsername = userSnap.data()?.username;
+      if (typeof dataUsername === 'string' && dataUsername.trim().length >= 3) {
+        resolvedUsername = normalizeUsername(dataUsername);
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `users/${uid}`);
+  }
+
+  // 3. Delete all owned subcollection docs & user-submitted feedback docs
+  const ownedQueries: Array<{ path: string; q: ReturnType<typeof query> }> = [
+    {
+      path: `users/${uid}/ankiCards`,
+      q: query(collection(db, 'users', uid, 'ankiCards'), where('userId', '==', uid)),
+    },
+    {
+      path: `users/${uid}/ankiDecks`,
+      q: query(collection(db, 'users', uid, 'ankiDecks'), where('userId', '==', uid)),
+    },
+    {
+      path: 'betaFeedback',
+      q: query(collection(db, 'betaFeedback'), where('userId', '==', uid)),
+    },
+  ];
+
+  for (const item of ownedQueries) {
+    let snap;
+    try {
+      snap = await getDocs(item.q);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, item.path);
+    }
+    if (snap && !snap.empty) {
+      const refs = snap.docs.map((d) => d.ref);
+      await deleteDocRefsInBatches(refs, item.path);
+    }
+  }
+
+  // 4. Delete username reservation document if it belongs to this user
+  if (resolvedUsername) {
+    const usernameRef = doc(db, 'usernames', resolvedUsername);
+    try {
+      const usernameSnap = await getDoc(usernameRef);
+      if (usernameSnap.exists() && usernameSnap.data()?.uid === uid) {
+        await deleteDoc(usernameRef);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `usernames/${resolvedUsername}`);
+    }
+  }
+
+  // 5. Delete main user profile document
+  try {
+    await deleteDoc(userRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
+  }
+
+  // 6. Permanently delete Firebase Auth user record
+  await deleteUser(currentUser);
+}
+

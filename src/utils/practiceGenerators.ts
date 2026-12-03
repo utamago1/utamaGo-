@@ -9,6 +9,12 @@ import type {
 import type { BunpouN2Item } from './bunpouN2Parser';
 import type { DifficultCardEntry } from './homeSummary';
 import { highlightJapaneseSentence } from './japaneseHighlight';
+import {
+  buildJapaneseSearchVariants,
+  isExactJapaneseVariantMatch,
+  isPrefixJapaneseVariantMatch,
+  matchesJapaneseVariant,
+} from './japaneseRomajiSearch';
 
 export type DictionaryLevelFilter = 'ALL' | JlptLevel;
 export type DictionaryStatusFilter = 'ALL' | 'DIFFICULT' | 'LEARNED' | 'SAVED';
@@ -112,6 +118,7 @@ export function searchDictionaryCards(params: {
   const { cards, query, level, status, ankiSrs, againIds, savedIds, notesById } =
     params;
   const q = normalizeQuery(query);
+  const variants = buildJapaneseSearchVariants(query);
   const againSet = new Set(againIds);
 
   const exactMatches: DictionarySearchItem[] = [];
@@ -140,21 +147,23 @@ export function searchDictionaryCards(params: {
       continue;
     }
 
-    const word = card.word.toLowerCase();
-    const furigana = (card.furigana ?? '').toLowerCase();
-    const readingTerm = card.readingTerm.toLowerCase();
-    const romaji = (card.romaji ?? '').toLowerCase();
     const meaning = card.meaning.toLowerCase();
 
-    if (word === q || furigana === q || romaji === q) {
+    if (
+      isExactJapaneseVariantMatch(card.word, variants) ||
+      isExactJapaneseVariantMatch(card.furigana, variants) ||
+      isExactJapaneseVariantMatch(card.readingTerm, variants) ||
+      isExactJapaneseVariantMatch(card.romaji, variants)
+    ) {
       exactMatches.push(item);
       continue;
     }
 
     if (
-      word.startsWith(q) ||
-      furigana.startsWith(q) ||
-      romaji.startsWith(q) ||
+      isPrefixJapaneseVariantMatch(card.word, variants) ||
+      isPrefixJapaneseVariantMatch(card.furigana, variants) ||
+      isPrefixJapaneseVariantMatch(card.readingTerm, variants) ||
+      isPrefixJapaneseVariantMatch(card.romaji, variants) ||
       meaning.startsWith(q)
     ) {
       prefixMatches.push(item);
@@ -163,15 +172,16 @@ export function searchDictionaryCards(params: {
 
     const personalNote = (notesById?.[card.id] ?? '').toLowerCase();
     const matchesBody =
-      word.includes(q) ||
-      furigana.includes(q) ||
-      readingTerm.includes(q) ||
-      romaji.includes(q) ||
+      matchesJapaneseVariant(card.word, variants) ||
+      matchesJapaneseVariant(card.furigana, variants) ||
+      matchesJapaneseVariant(card.readingTerm, variants) ||
+      matchesJapaneseVariant(card.romaji, variants) ||
       meaning.includes(q) ||
       personalNote.includes(q) ||
       card.examples.some(
         (ex) =>
-          ex.jp.toLowerCase().includes(q) || ex.id.toLowerCase().includes(q),
+          matchesJapaneseVariant(ex.jp, variants) ||
+          ex.id.toLowerCase().includes(q),
       );
 
     if (matchesBody) {
