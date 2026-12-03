@@ -62,6 +62,7 @@ import {
   type DailyTargetTier,
 } from '../utils/beginnerProgress';
 import { ConfirmDialog } from './ConfirmDialog';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsModalProps {
   open: boolean;
@@ -1119,6 +1120,25 @@ export function SettingsModal({
                   </div>
                 </div>
               )}
+            </section>
+
+            <section className="rounded-3xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="font-display text-sm font-bold text-on-surface">
+                    {t('Aplikasi Android & Layar Utama', 'Android & Home Screen App')}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t(
+                      'Pasang UtamaGo! ke layar utama HP agar terbuka layar penuh dan lebih cepat diakses.',
+                      'Install UtamaGo! to your home screen for fullscreen launch and faster access.',
+                    )}
+                  </p>
+                </div>
+                <div className="sm:w-56 sm:shrink-0">
+                  <PWAInstallButton variant="full" />
+                </div>
+              </div>
             </section>
           </div>
         </div>

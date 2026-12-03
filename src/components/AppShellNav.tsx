@@ -19,6 +19,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { vibrateTap } from '../utils/haptics';
 import type { LevelProgressInfo } from '../utils/levelProgression';
 import type { StoredAppTab } from '../utils/storage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AppTab = StoredAppTab | 'messages';
 
@@ -173,6 +174,7 @@ export function MobileTopAppBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          <PWAInstallButton variant="compact" />
           <button
             type="button"
             onClick={() => {
@@ -482,6 +484,8 @@ export function DesktopNavigationRail({
             />
           </div>
         </div>
+
+        <PWAInstallButton variant="full" />
 
         {!isOnline && (
           <div className="flex items-center gap-2 px-1 text-xs font-medium text-warning">
