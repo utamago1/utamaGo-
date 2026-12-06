@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Lock, Search, SlidersHorizontal } from 'lucide-react';
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -57,16 +57,31 @@ import {
 } from '../utils/materiPrefs';
 import type { KanaScript } from '../data/kanaCompleteData';
 import type { AppTab } from './AppShellNav';
-import { BunpouSection } from './BunpouSection';
-import { ChapterMiniQuizModal } from './ChapterMiniQuizModal';
-import { FondasiSection } from './FondasiSection';
-import { KanaSection } from './KanaSection';
-import { KanjiSection, type ExternalKanjiTarget } from './KanjiSection';
-import {
-  KosakataSection,
-  type ExternalKosakataTarget,
-} from './KosakataSection';
+import type { ExternalKanjiTarget } from './KanjiSection';
+import type { ExternalKosakataTarget } from './KosakataSection';
+import { ModalLoadingFallback, ScreenSectionSkeleton } from './SkeletonLoaders';
 import { TermInfoButton } from './TermInfoButton';
+
+const LazyBunpouSection = lazy(() =>
+  import('./BunpouSection').then((m) => ({ default: m.BunpouSection })),
+);
+const LazyChapterMiniQuizModal = lazy(() =>
+  import('./ChapterMiniQuizModal').then((m) => ({
+    default: m.ChapterMiniQuizModal,
+  })),
+);
+const LazyFondasiSection = lazy(() =>
+  import('./FondasiSection').then((m) => ({ default: m.FondasiSection })),
+);
+const LazyKanaSection = lazy(() =>
+  import('./KanaSection').then((m) => ({ default: m.KanaSection })),
+);
+const LazyKanjiSection = lazy(() =>
+  import('./KanjiSection').then((m) => ({ default: m.KanjiSection })),
+);
+const LazyKosakataSection = lazy(() =>
+  import('./KosakataSection').then((m) => ({ default: m.KosakataSection })),
+);
 
 export interface ExternalLessonTarget {
   tab: MateriTab | 'quiz';
@@ -98,6 +113,12 @@ interface LearnScreenProps {
   onNavigateProfile: () => void;
   onOpenTryOut: () => void;
   onNavigate?: (tab: AppTab) => void;
+  urlSync?: { sub?: MateriTab; level?: JlptLevel; nonce: number } | null;
+  onRouteChange?: (
+    sub: MateriTab,
+    level: JlptLevel,
+    mode: 'push' | 'replace',
+  ) => void;
 }
 
 const MATERI_TAB_ITEMS: ReadonlyArray<{
@@ -129,6 +150,8 @@ export function LearnScreen({
   onOpenKanjiWriting,
   onOpenKanaWriting,
   onNavigateProfile,
+  urlSync,
+  onRouteChange,
 }: LearnScreenProps) {
   const { t } = useLanguage();
   const [subTab, setSubTab] = useState<MateriTab>(() => loadMateriTab());
@@ -179,6 +202,7 @@ export function LearnScreen({
   );
 
   const handledTargetNonceRef = useRef<number>(0);
+  const handledUrlSyncNonceRef = useRef<number>(0);
   const kosakataReturnRef = useRef<{
     wordId: string;
     wordText?: string;
@@ -191,6 +215,21 @@ export function LearnScreen({
     level: KanjiLevel;
     chapterNumber: number | null;
   } | null>(null);
+
+  useEffect(() => {
+    if (!urlSync || urlSync.nonce === handledUrlSyncNonceRef.current) return;
+    handledUrlSyncNonceRef.current = urlSync.nonce;
+    if (urlSync.sub && urlSync.sub !== subTab) {
+      setSubTab(urlSync.sub);
+      saveMateriTab(urlSync.sub);
+      setMobileDetailOpen(false);
+    }
+    if (urlSync.level && urlSync.level !== selectedLevel) {
+      setSelectedLevel(urlSync.level);
+      setKanjiLevel(urlSync.level);
+      saveMateriLevel(urlSync.level);
+    }
+  }, [urlSync, subTab, selectedLevel]);
 
   const activeProgress = useMemo(
     () => beginnerProgress ?? createDefaultBeginnerProgress(),
@@ -452,6 +491,7 @@ export function LearnScreen({
     saveMateriTab(tab);
     setMobileDetailOpen(false);
     setQuizNotice('');
+    onRouteChange?.(tab, selectedLevel, 'push');
   };
 
   const handleSelectLevel = (level: JlptLevel) => {
@@ -461,6 +501,7 @@ export function LearnScreen({
     saveMateriLevel(level);
     setMobileDetailOpen(false);
     setQuizNotice('');
+    onRouteChange?.(subTab, level, 'replace');
   };
 
   const handleSelectKanjiLevel = (level: KanjiLevel) => {
@@ -469,6 +510,7 @@ export function LearnScreen({
     if (level !== 'N0') {
       setSelectedLevel(level);
       saveMateriLevel(level);
+      onRouteChange?.(subTab, level, 'replace');
     }
     setMobileDetailOpen(false);
     setQuizNotice('');
@@ -867,116 +909,129 @@ export function LearnScreen({
 
       {/* 0. KANA */}
       {subTab === 'kana' && (
-        <KanaSection
-          onAwardPracticeXp={onAwardPracticeXp}
-          onOpenKanaWriting={onOpenKanaWriting}
-        />
+        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Kana" />}>
+          <LazyKanaSection
+            onAwardPracticeXp={onAwardPracticeXp}
+            onOpenKanaWriting={onOpenKanaWriting}
+          />
+        </Suspense>
       )}
 
       {/* 1. KANJI */}
       {subTab === 'kanji' && (
-        <KanjiSection
-          selectedLevel={kanjiLevel}
-          onSelectLevel={handleSelectKanjiLevel}
-          reviewedLessonIds={reviewedLessonIds}
-          onMarkLessonReviewed={onMarkLessonReviewed}
-          mobileDetailOpen={mobileDetailOpen}
-          onMobileDetailOpenChange={setMobileDetailOpen}
-          externalOpenKanji={pendingKanjiFocus}
-          onReturnToKosakata={handleReturnToKosakata}
-          onOpenKosakataWord={handleOpenKosakataFromKanji}
-          onOpenKanjiWriting={onOpenKanjiWriting}
-          beginnerProgress={activeProgress}
-          modeMahir={modeMahir}
-          recommendedChapterNumber={
-            kanjiLevel === 'N0'
-              ? undefined
-              : chapterRecommendation.chapterNumber
-          }
-          ankiSrs={ankiSrs}
-          externalOpenChapter={pendingChapterOpen}
-        />
+        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Kanji" />}>
+          <LazyKanjiSection
+            selectedLevel={kanjiLevel}
+            onSelectLevel={handleSelectKanjiLevel}
+            reviewedLessonIds={reviewedLessonIds}
+            onMarkLessonReviewed={onMarkLessonReviewed}
+            mobileDetailOpen={mobileDetailOpen}
+            onMobileDetailOpenChange={setMobileDetailOpen}
+            externalOpenKanji={pendingKanjiFocus}
+            onReturnToKosakata={handleReturnToKosakata}
+            onOpenKosakataWord={handleOpenKosakataFromKanji}
+            onOpenKanjiWriting={onOpenKanjiWriting}
+            beginnerProgress={activeProgress}
+            modeMahir={modeMahir}
+            recommendedChapterNumber={
+              kanjiLevel === 'N0'
+                ? undefined
+                : chapterRecommendation.chapterNumber
+            }
+            ankiSrs={ankiSrs}
+            externalOpenChapter={pendingChapterOpen}
+          />
+        </Suspense>
       )}
 
       {/* 2. KOSAKATA */}
       {subTab === 'kosakata' && (
-        <KosakataSection
-          selectedLevel={selectedLevel}
-          onSelectLevel={handleSelectLevel}
-          reviewedLessonIds={reviewedLessonIds}
-          onMarkLessonReviewed={onMarkLessonReviewed}
-          mobileDetailOpen={mobileDetailOpen}
-          onMobileDetailOpenChange={setMobileDetailOpen}
-          onOpenKanjiByChar={handleOpenKanjiFromKosakata}
-          onReturnToKanji={handleReturnToKanji}
-          externalOpenWord={pendingKosakataFocus}
-          beginnerProgress={activeProgress}
-          modeMahir={modeMahir}
-          recommendedChapterNumber={chapterRecommendation.chapterNumber}
-          ankiSrs={ankiSrs}
-          externalOpenChapter={pendingChapterOpen}
-        />
+        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Kosakata" />}>
+          <LazyKosakataSection
+            selectedLevel={selectedLevel}
+            onSelectLevel={handleSelectLevel}
+            reviewedLessonIds={reviewedLessonIds}
+            onMarkLessonReviewed={onMarkLessonReviewed}
+            onAwardPracticeXp={onAwardPracticeXp}
+            mobileDetailOpen={mobileDetailOpen}
+            onMobileDetailOpenChange={setMobileDetailOpen}
+            onOpenKanjiByChar={handleOpenKanjiFromKosakata}
+            onReturnToKanji={handleReturnToKanji}
+            externalOpenWord={pendingKosakataFocus}
+            beginnerProgress={activeProgress}
+            modeMahir={modeMahir}
+            recommendedChapterNumber={chapterRecommendation.chapterNumber}
+            ankiSrs={ankiSrs}
+            externalOpenChapter={pendingChapterOpen}
+          />
+        </Suspense>
       )}
 
       {/* 3. BUNPOU */}
       {subTab === 'bunpou' && (
-        <BunpouSection
-          selectedLevel={selectedLevel}
-          unlockedLevel={unlockedLevel}
-          bunpouN5Items={bunpouN5Items}
-          bunpouN4Items={bunpouN4Items}
-          bunpouN3Items={bunpouN3Items}
-          bunpouN2Items={bunpouN2Items}
-          bunpouN1Items={bunpouN1Items}
-          reviewedLessonIds={reviewedLessonIds}
-          onMarkLessonReviewed={onMarkLessonReviewed}
-          onAwardPracticeXp={onAwardPracticeXp}
-          onNavigateProfile={onNavigateProfile}
-          mobileDetailOpen={mobileDetailOpen}
-          onMobileDetailOpenChange={setMobileDetailOpen}
-          beginnerProgress={activeProgress}
-          modeMahir={modeMahir}
-          recommendedChapterNumber={chapterRecommendation.chapterNumber}
-          ankiSrs={ankiSrs}
-          externalOpenChapter={pendingChapterOpen}
-        />
+        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Bunpou" />}>
+          <LazyBunpouSection
+            selectedLevel={selectedLevel}
+            unlockedLevel={unlockedLevel}
+            bunpouN5Items={bunpouN5Items}
+            bunpouN4Items={bunpouN4Items}
+            bunpouN3Items={bunpouN3Items}
+            bunpouN2Items={bunpouN2Items}
+            bunpouN1Items={bunpouN1Items}
+            reviewedLessonIds={reviewedLessonIds}
+            onMarkLessonReviewed={onMarkLessonReviewed}
+            onAwardPracticeXp={onAwardPracticeXp}
+            onNavigateProfile={onNavigateProfile}
+            mobileDetailOpen={mobileDetailOpen}
+            onMobileDetailOpenChange={setMobileDetailOpen}
+            beginnerProgress={activeProgress}
+            modeMahir={modeMahir}
+            recommendedChapterNumber={chapterRecommendation.chapterNumber}
+            ankiSrs={ankiSrs}
+            externalOpenChapter={pendingChapterOpen}
+          />
+        </Suspense>
       )}
 
       {/* 4. FONDASI */}
       {subTab === 'fondasi' && (
-        <FondasiSection
-          selectedLevel={selectedLevel}
-          onAwardPracticeXp={onAwardPracticeXp}
-        />
+        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Fondasi" />}>
+          <LazyFondasiSection
+            selectedLevel={selectedLevel}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        </Suspense>
       )}
 
       {/* Mini Kuis Bab Modal */}
       {activeMiniQuiz && (
-        <ChapterMiniQuizModal
-          level={activeMiniQuiz.level}
-          chapterNumber={activeMiniQuiz.chapterNumber}
-          questions={activeMiniQuiz.questions}
-          chapterKanjiItems={activeMiniQuiz.kanjiItems}
-          showRomaji={!modeMahir}
-          onClose={() => setActiveMiniQuiz(null)}
-          onNextChapter={
-            activeMiniQuiz.chapterNumber < totalPathChapters
-              ? () => {
-                  const nextCh = activeMiniQuiz.chapterNumber + 1;
-                  setActiveMiniQuiz(null);
-                  const nextTab: MateriTab =
-                    kanjiChapters.length >= nextCh ? 'kanji' : 'bunpou';
-                  setSubTab(nextTab);
-                  saveMateriTab(nextTab);
-                  setPendingChapterOpen({
-                    chapterNumber: nextCh,
-                    level: selectedLevel,
-                    nonce: Date.now(),
-                  });
-                }
-              : undefined
-          }
-        />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyChapterMiniQuizModal
+            level={activeMiniQuiz.level}
+            chapterNumber={activeMiniQuiz.chapterNumber}
+            questions={activeMiniQuiz.questions}
+            chapterKanjiItems={activeMiniQuiz.kanjiItems}
+            showRomaji={!modeMahir}
+            onClose={() => setActiveMiniQuiz(null)}
+            onNextChapter={
+              activeMiniQuiz.chapterNumber < totalPathChapters
+                ? () => {
+                    const nextCh = activeMiniQuiz.chapterNumber + 1;
+                    setActiveMiniQuiz(null);
+                    const nextTab: MateriTab =
+                      kanjiChapters.length >= nextCh ? 'kanji' : 'bunpou';
+                    setSubTab(nextTab);
+                    saveMateriTab(nextTab);
+                    setPendingChapterOpen({
+                      chapterNumber: nextCh,
+                      level: selectedLevel,
+                      nonce: Date.now(),
+                    });
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
       )}
     </div>
   );

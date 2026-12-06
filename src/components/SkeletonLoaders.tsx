@@ -50,3 +50,46 @@ export function AnkiDeckSkeleton() {
     </div>
   );
 }
+
+export function ScreenSectionSkeleton({
+  label = 'Memuat halaman…',
+}: {
+  label?: string;
+}) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label={label}
+      className="space-y-4"
+    >
+      <div className="animate-pulse rounded-3xl border border-outline-variant bg-surface-container-low p-5">
+        <div className="h-3.5 w-28 rounded bg-surface-container-high" />
+        <div className="mt-3 h-6 w-56 rounded-lg bg-surface-container-high" />
+        <div className="mt-2 h-4 w-full max-w-md rounded bg-surface-container" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="h-28 animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low" />
+        <div className="h-28 animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low" />
+      </div>
+    </div>
+  );
+}
+
+export function ModalLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 backdrop-blur-[2px]"
+    >
+      <div className="flex items-center gap-3 rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface shadow-lg">
+        <span
+          aria-hidden="true"
+          className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"
+        />
+        <span>Memuat…</span>
+      </div>
+    </div>
+  );
+}
+

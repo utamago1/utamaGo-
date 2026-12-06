@@ -88,7 +88,12 @@ export function resolveTransparentMascotSrc(
   if (overrideSrc && overrideSrc.trim().length > 0) {
     return overrideSrc.trim();
   }
-  return TRANSPARENT_MASCOT_BY_SOURCE[illustrationPath] ?? illustrationPath;
+  const normalizedKey = illustrationPath.replace(/\.webp$/i, '.jpg');
+  return (
+    TRANSPARENT_MASCOT_BY_SOURCE[illustrationPath] ??
+    TRANSPARENT_MASCOT_BY_SOURCE[normalizedKey] ??
+    illustrationPath
+  );
 }
 
 export function isNightHour(hour: number): boolean {

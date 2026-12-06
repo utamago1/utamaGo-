@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type TouchEvent,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +14,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Headphones,
   Layers,
   Search,
   SlidersHorizontal,
@@ -84,11 +93,18 @@ export interface ExternalKosakataChapterTarget {
   nonce: number;
 }
 
+const LazyAudioListeningDrillModal = lazy(() =>
+  import('./AudioListeningDrillModal').then((m) => ({
+    default: m.AudioListeningDrillModal,
+  })),
+);
+
 interface KosakataSectionProps {
   selectedLevel: JlptLevel;
   onSelectLevel: (level: JlptLevel) => void;
   reviewedLessonIds: string[];
   onMarkLessonReviewed?: (lessonId: string) => void;
+  onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
   mobileDetailOpen: boolean;
   onMobileDetailOpenChange: (open: boolean) => void;
   onOpenKanjiByChar?: (
@@ -116,6 +132,7 @@ export function KosakataSection({
   onSelectLevel,
   reviewedLessonIds,
   onMarkLessonReviewed,
+  onAwardPracticeXp,
   mobileDetailOpen,
   onMobileDetailOpenChange,
   onOpenKanjiByChar,
@@ -167,6 +184,7 @@ export function KosakataSection({
   const [posFilter, setPosFilter] = useState<KosakataPosFilter>('ALL');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [listeningDrillOpen, setListeningDrillOpen] = useState(false);
 
   const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
     loadStudyNotes(),
@@ -1168,6 +1186,26 @@ export function KosakataSection({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              {canSpeakJapanese && levelItems.length >= 2 && (
+                <button
+                  type="button"
+                  disabled={loadingLevel}
+                  onClick={() => {
+                    vibrateTap();
+                    setListeningDrillOpen(true);
+                  }}
+                  aria-label={
+                    activeChapter
+                      ? `Tebak Suara ${selectedLevel} Bab ${activeChapter.chapterNumber}`
+                      : `Tebak Suara Kosakata ${selectedLevel}`
+                  }
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-primary/35 bg-primary-container/60 px-3 py-2 text-sm font-semibold text-on-primary-container transition-colors hover:border-primary hover:bg-primary-container disabled:opacity-50"
+                >
+                  <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Tebak Suara</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 aria-pressed={favoritesOnly}
@@ -1676,6 +1714,26 @@ export function KosakataSection({
             </div>
           </div>
         </div>
+      )}
+      {listeningDrillOpen && levelItems.length >= 2 && (
+        <Suspense fallback={null}>
+          <LazyAudioListeningDrillModal
+            title={
+              activeChapter
+                ? `Tebak Suara · ${selectedLevel} Bab ${activeChapter.chapterNumber}`
+                : `Tebak Suara · Kosakata ${selectedLevel}`
+            }
+            sourceEntries={
+              activeChapter && activeChapter.items.length >= 2
+                ? activeChapter.items
+                : levelItems
+            }
+            distractorPool={levelItems}
+            showRomaji={!modeMahir}
+            onClose={() => setListeningDrillOpen(false)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        </Suspense>
       )}
     </section>
   );

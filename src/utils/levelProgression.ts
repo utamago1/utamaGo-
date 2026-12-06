@@ -10,18 +10,18 @@ export const RANK_ILLUSTRATIONS_BY_GENDER: Record<
   Record<RankStageId, string>
 > = {
   cowok: {
-    EGG: '/src/assets/images/stage_egg_n5_1795072569641.jpg',
-    HATCH: '/src/assets/images/stage_hatch_n4_1795072570966.jpg',
-    CHICK: '/src/assets/images/stage_chick_n3_1795072571171.jpg',
-    GROW: '/src/assets/images/stage_grow_n2_1795072570529.jpg',
-    FLY: '/src/assets/images/stage_fly_n1_1795072570015.jpg',
+    EGG: '/src/assets/images/stage_egg_n5_1795072569641.webp',
+    HATCH: '/src/assets/images/stage_hatch_n4_1795072570966.webp',
+    CHICK: '/src/assets/images/stage_chick_n3_1795072571171.webp',
+    GROW: '/src/assets/images/stage_grow_n2_1795072570529.webp',
+    FLY: '/src/assets/images/stage_fly_n1_1795072570015.webp',
   },
   cewek: {
-    EGG: '/src/assets/images/stage_egg_cewek_1795270161974.jpg',
-    HATCH: '/src/assets/images/stage_hatch_cewek_1795270162328.jpg',
-    CHICK: '/src/assets/images/stage_chick_cewek_1795270162240.jpg',
-    GROW: '/src/assets/images/stage_grow_cewek_1795270163692.jpg',
-    FLY: '/src/assets/images/stage_fly_cewek_1795270163227.jpg',
+    EGG: '/src/assets/images/stage_egg_cewek_1795270161974.webp',
+    HATCH: '/src/assets/images/stage_hatch_cewek_1795270162328.webp',
+    CHICK: '/src/assets/images/stage_chick_cewek_1795270162240.webp',
+    GROW: '/src/assets/images/stage_grow_cewek_1795270163692.webp',
+    FLY: '/src/assets/images/stage_fly_cewek_1795270163227.webp',
   },
 };
 

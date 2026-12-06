@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -64,10 +64,16 @@ import {
   type ChapterPathRecommendation,
 } from '../utils/beginnerProgress';
 import type { AppTab } from './AppShellNav';
-import { ChallengeArenaView } from './ChallengeArenaView';
 import { HomeGreetingCard } from './HomeGreetingCard';
 import { JlptCountdownCard } from './JlptCountdownCard';
+import { ScreenSectionSkeleton } from './SkeletonLoaders';
 import { WeaknessDetectorCard } from './WeaknessDetectorCard';
+
+const LazyChallengeArenaView = lazy(() =>
+  import('./ChallengeArenaView').then((m) => ({
+    default: m.ChallengeArenaView,
+  })),
+);
 
 interface HomeScreenProps {
   levelProgress: LevelProgressInfo;
@@ -250,18 +256,26 @@ export function HomeScreen({
 
   if (showChallengesView) {
     return (
-      <ChallengeArenaView
-        completedLevels={completedLevels}
-        arcadeRecords={arcadeRecords}
-        unlockedLevel={unlockedLevel}
-        arenaUnlockedLevel={arenaUnlockedLevel}
-        dailyDrillDoneToday={dailyDrillDoneToday}
-        onClose={onCloseChallenges}
-        onStartStage={onStartStage}
-        onStartDailyDrill={onStartDailyDrill}
-        onStartBlitz={onStartBlitz}
-        onStartSurvival={onStartSurvival}
-      />
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-[520px] px-4 lg:max-w-5xl lg:px-10">
+            <ScreenSectionSkeleton label="Memuat Arena Tantangan" />
+          </div>
+        }
+      >
+        <LazyChallengeArenaView
+          completedLevels={completedLevels}
+          arcadeRecords={arcadeRecords}
+          unlockedLevel={unlockedLevel}
+          arenaUnlockedLevel={arenaUnlockedLevel}
+          dailyDrillDoneToday={dailyDrillDoneToday}
+          onClose={onCloseChallenges}
+          onStartStage={onStartStage}
+          onStartDailyDrill={onStartDailyDrill}
+          onStartBlitz={onStartBlitz}
+          onStartSurvival={onStartSurvival}
+        />
+      </Suspense>
     );
   }
 

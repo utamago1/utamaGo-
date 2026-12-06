@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Headphones,
   PenTool,
   RotateCcw,
   Volume2,
@@ -29,6 +30,7 @@ import {
 } from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese } from '../utils/japaneseSpeech';
+import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
 type KanaSubView = 'seion' | 'dakuten' | 'youon' | 'rules' | 'quiz';
 
@@ -45,6 +47,7 @@ interface KanaSectionProps {
 function buildKanaQuizBatch(
   pool: KanaCharEntry[],
   count = 10,
+  targets?: KanaCharEntry[],
 ): KanaQuizQuestion[] {
   const uniqueByRomaji = new Map<string, KanaCharEntry>();
   for (const item of pool) {
@@ -53,8 +56,12 @@ function buildKanaQuizBatch(
     }
   }
   const usable = Array.from(uniqueByRomaji.values());
-  const shuffled = [...usable].sort(() => Math.random() - 0.5);
-  const selected = shuffled.slice(0, Math.min(count, shuffled.length));
+  const selected =
+    targets && targets.length > 0
+      ? [...targets].sort(() => Math.random() - 0.5)
+      : [...usable]
+          .sort(() => Math.random() - 0.5)
+          .slice(0, Math.min(count, usable.length));
 
   return selected.map((target) => {
     const distractors = usable
@@ -96,6 +103,8 @@ export function KanaSection({
 
   // Quiz state
   const [quizScope, setQuizScope] = useState<'seion' | 'all'>('seion');
+  const [quizMode, setQuizMode] = useState<'reading' | 'listening'>('reading');
+  const [isRetryMode, setIsRetryMode] = useState(false);
   const [quizQuestions, setQuizQuestions] = useState<KanaQuizQuestion[]>(() =>
     buildKanaQuizBatch(
       ALL_KANA_ENTRIES.filter((c) => c.category === 'seion'),
@@ -105,6 +114,9 @@ export function KanaSection({
   const [quizIndex, setQuizIndex] = useState(0);
   const [pickedRomaji, setPickedRomaji] = useState<string | null>(null);
   const [quizScore, setQuizScore] = useState(0);
+  const [missedEntries, setMissedEntries] = useState<
+    Array<{ entry: KanaCharEntry; pickedRomaji: string }>
+  >([]);
   const [quizFinished, setQuizFinished] = useState(false);
 
   const activeRows: KanaRowSpec[] = useMemo(() => {
@@ -113,19 +125,55 @@ export function KanaSection({
     return KANA_YOUON_ROWS;
   }, [view]);
 
-  const startQuiz = useCallback((nextScope: 'seion' | 'all') => {
+  const startQuiz = useCallback(
+    (nextScope: 'seion' | 'all', nextMode?: 'reading' | 'listening') => {
+      vibrateTap();
+      setQuizScope(nextScope);
+      if (nextMode) {
+        setQuizMode(nextMode);
+      }
+      setIsRetryMode(false);
+      const pool =
+        nextScope === 'seion'
+          ? ALL_KANA_ENTRIES.filter((c) => c.category === 'seion')
+          : ALL_KANA_ENTRIES;
+      setQuizQuestions(buildKanaQuizBatch(pool, 10));
+      setQuizIndex(0);
+      setPickedRomaji(null);
+      setQuizScore(0);
+      setMissedEntries([]);
+      setQuizFinished(false);
+    },
+    [],
+  );
+
+  const startRetryMissed = useCallback(() => {
+    if (missedEntries.length === 0) return;
     vibrateTap();
-    setQuizScope(nextScope);
     const pool =
-      nextScope === 'seion'
+      quizScope === 'seion'
         ? ALL_KANA_ENTRIES.filter((c) => c.category === 'seion')
         : ALL_KANA_ENTRIES;
-    setQuizQuestions(buildKanaQuizBatch(pool, 10));
+    const targets = missedEntries.map((m) => m.entry);
+    setIsRetryMode(true);
+    setQuizQuestions(buildKanaQuizBatch(pool, targets.length, targets));
     setQuizIndex(0);
     setPickedRomaji(null);
     setQuizScore(0);
+    setMissedEntries([]);
     setQuizFinished(false);
-  }, []);
+  }, [missedEntries, quizScope]);
+
+  // Auto-play audio on each new question in Audio-Only Listening Drill mode
+  useEffect(() => {
+    if (view !== 'quiz' || quizMode !== 'listening' || quizFinished) return;
+    const current = quizQuestions[quizIndex];
+    if (!current || pickedRomaji !== null) return;
+    const timer = window.setTimeout(() => {
+      speakJapanese(current.target.hiragana);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [pickedRomaji, quizFinished, quizIndex, quizMode, quizQuestions, view]);
 
   const handleSelectCell = (entry: KanaCharEntry) => {
     vibrateTap();
@@ -146,6 +194,10 @@ export function KanaSection({
       setQuizScore((s) => s + 1);
     } else {
       vibrateError();
+      setMissedEntries((prev) => [
+        ...prev,
+        { entry: current.target, pickedRomaji: choice.romaji },
+      ]);
     }
     speakJapanese(current.target.hiragana);
   };
@@ -154,8 +206,10 @@ export function KanaSection({
     vibrateTap();
     if (quizIndex + 1 >= quizQuestions.length) {
       setQuizFinished(true);
-      recordKanaQuizResult(script, quizScore, quizQuestions.length);
-      const earnedXp = Math.max(10, quizScore * 3);
+      if (!isRetryMode) {
+        recordKanaQuizResult(script, quizScore, quizQuestions.length);
+      }
+      const earnedXp = Math.max(8, quizScore * 3);
       onAwardPracticeXp?.(earnedXp, 'learn');
       return;
     }
@@ -216,23 +270,26 @@ export function KanaSection({
           })}
         </div>
 
-        {onOpenKanaWriting && (
-          <button
-            type="button"
-            onClick={() => {
-              vibrateTap();
-              onOpenKanaWriting(script);
-            }}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary"
-          >
-            <PenTool className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>
-              {script === 'hiragana'
-                ? t('Latihan Tulis Hiragana', 'Practice Writing Hiragana')
-                : t('Latihan Tulis Katakana', 'Practice Writing Katakana')}
-            </span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickSpeechRateToggle />
+          {onOpenKanaWriting && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenKanaWriting(script);
+              }}
+              className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              <PenTool className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>
+                {script === 'hiragana'
+                  ? t('Latihan Tulis Hiragana', 'Practice Writing Hiragana')
+                  : t('Latihan Tulis Katakana', 'Practice Writing Katakana')}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Compact Editorial Mastery Strip */}
@@ -529,11 +586,18 @@ export function KanaSection({
       {/* Interactive Kana Quiz View */}
       {view === 'quiz' && (
         <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
-            <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-outline-variant pb-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
               <span className="font-display font-bold text-on-surface">
-                {t('Kuis Cepat Kana', 'Quick Kana Quiz')}
+                {quizMode === 'listening'
+                  ? t('Tebak Suara Kana', 'Kana Listening Drill')
+                  : t('Kuis Cepat Kana', 'Quick Kana Quiz')}
               </span>
+              {isRetryMode && (
+                <span className="font-semibold text-primary">
+                  · {t('Ulang Salah', 'Retry Missed')}
+                </span>
+              )}
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
                 {quizFinished
@@ -542,79 +606,235 @@ export function KanaSection({
               </span>
             </div>
 
-            <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
-              <button
-                type="button"
-                onClick={() => startQuiz('seion')}
-                className={`min-h-[38px] rounded-lg px-2.5 text-xs font-bold ${
-                  quizScope === 'seion'
-                    ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant'
-                }`}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="tablist"
+                aria-label={t('Mode Kuis Kana', 'Kana Quiz Mode')}
+                className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1"
               >
-                {t('Dasar 46', 'Basic 46')}
-              </button>
-              <button
-                type="button"
-                onClick={() => startQuiz('all')}
-                className={`min-h-[38px] rounded-lg px-2.5 text-xs font-bold ${
-                  quizScope === 'all'
-                    ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant'
-                }`}
-              >
-                {t('Semua 104', 'All 104')}
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={quizMode === 'reading'}
+                  onClick={() => startQuiz(quizScope, 'reading')}
+                  className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    quizMode === 'reading'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {t('Baca Huruf', 'Read Kana')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={quizMode === 'listening'}
+                  onClick={() => startQuiz(quizScope, 'listening')}
+                  className={`inline-flex min-h-[38px] items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    quizMode === 'listening'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('Tebak Suara', 'Audio Only')}</span>
+                </button>
+              </div>
+
+              <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
+                <button
+                  type="button"
+                  onClick={() => startQuiz('seion')}
+                  className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 text-xs font-bold ${
+                    quizScope === 'seion'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant'
+                  }`}
+                >
+                  {t('Dasar 46', 'Basic 46')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startQuiz('all')}
+                  className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 text-xs font-bold ${
+                    quizScope === 'all'
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant'
+                  }`}
+                >
+                  {t('Semua 104', 'All 104')}
+                </button>
+              </div>
             </div>
           </div>
 
           {quizFinished ? (
-            <div className="space-y-4 py-6 text-center">
-              <p className="font-mono text-3xl font-extrabold tabular-nums text-primary">
-                {quizScore} / {quizQuestions.length}
-              </p>
-              <p className="text-sm font-medium text-on-surface">
-                {quizScore >= 8
-                  ? t(
-                      'Mantap! Penguasaan baca Kana-mu sudah sangat kuat.',
-                      'Great job! Your Kana reading accuracy is strong.',
-                    )
-                  : t(
-                      'Bagus! Ulangi latihan sebentar lagi agar makin otomatis.',
-                      'Nice effort! Practice one more round to build speed.',
-                    )}
-              </p>
-              <button
-                type="button"
-                onClick={() => startQuiz(quizScope)}
-                className="m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                <span>{t('Ulangi Kuis 10 Soal', 'Play Again (10 Questions)')}</span>
-              </button>
+            <div className="space-y-5 py-5">
+              <div className="space-y-2 text-center">
+                <p className="font-mono text-3xl font-extrabold tabular-nums text-primary">
+                  {quizScore} / {quizQuestions.length}
+                </p>
+                <p className="text-sm font-medium text-on-surface">
+                  {missedEntries.length === 0
+                    ? t(
+                        'Sempurna! Semua huruf Kana berhasil kamu jawab benar.',
+                        'Perfect! You answered every Kana correctly.',
+                      )
+                    : quizScore >= Math.ceil(quizQuestions.length * 0.8)
+                      ? t(
+                          'Mantap! Tinggal rapikan huruf yang meleset di bawah ini.',
+                          'Great job! Review the few missed characters below.',
+                        )
+                      : t(
+                          'Bagus! Fokus ulangi huruf yang salah dulu agar makin otomatis.',
+                          'Nice effort! Retry the missed characters to build speed.',
+                        )}
+                </p>
+              </div>
+
+              {missedEntries.length > 0 && (
+                <div className="space-y-2.5 border-t border-outline-variant pt-4">
+                  <p className="text-xs font-bold text-on-surface">
+                    {t('Huruf yang Perlu Diulang', 'Characters to Review')} ·{' '}
+                    <span className="font-mono tabular-nums text-on-surface-variant">
+                      {missedEntries.length} {t('huruf', 'chars')}
+                    </span>
+                  </p>
+                  <ul className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
+                    {missedEntries.map(({ entry, pickedRomaji: wrongPick }) => (
+                      <li
+                        key={`${entry.romaji}-${entry.hiragana}`}
+                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="font-jp text-2xl font-extrabold text-on-surface">
+                            {displayChar(entry)}
+                          </span>
+                          <div className="min-w-0 text-xs">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                              <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{entry.romaji}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 font-mono text-red-700 dark:text-red-300">
+                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>{wrongPick}</span>
+                              </span>
+                            </div>
+                            <p className="truncate text-on-surface-variant">
+                              {pairChar(entry)} · {entry.exampleJa} ({entry.exampleId})
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrateTap();
+                            speakJapanese(entry.hiragana);
+                          }}
+                          aria-label={t('Putar pelafalan', 'Play audio')}
+                          className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
+                        >
+                          <Volume2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {missedEntries.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={startRetryMissed}
+                    className="m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {t(
+                        `Ulangi yang Salah Saja (${missedEntries.length})`,
+                        `Retry Missed Only (${missedEntries.length})`,
+                      )}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => startQuiz(quizScope)}
+                  className={`m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold transition-colors ${
+                    missedEntries.length > 0
+                      ? 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
+                      : 'bg-primary text-on-primary hover:bg-primary-hover'
+                  }`}
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('Ulangi Kuis 10 Soal', 'Play Again (10 Questions)')}</span>
+                </button>
+              </div>
             </div>
           ) : currentQuestion ? (
             <div className="space-y-5 pt-5">
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <p className="text-xs text-on-surface-variant">
-                  {t('Pilih cara baca yang benar:', 'Choose the correct reading:')}
+                  {quizMode === 'listening'
+                    ? t(
+                        'Dengarkan suaranya, lalu pilih huruf Kana yang tepat:',
+                        'Listen closely and pick the matching Kana character:',
+                      )
+                    : t(
+                        'Pilih cara baca yang benar:',
+                        'Choose the correct reading:',
+                      )}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    speakJapanese(currentQuestion.target.hiragana);
-                  }}
-                  className="m3-tactile flex h-28 w-28 flex-col items-center justify-center rounded-2xl border border-outline-variant bg-surface text-on-surface hover:border-primary/40"
-                >
-                  <span className="font-jp text-5xl font-extrabold">
-                    {displayChar(currentQuestion.target)}
-                  </span>
-                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
-                    <Volume2 className="h-3 w-3" aria-hidden="true" />
-                    <span>{t('Dengar', 'Listen')}</span>
-                  </span>
-                </button>
+
+                {quizMode === 'listening' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      speakJapanese(currentQuestion.target.hiragana);
+                    }}
+                    className="m3-tactile flex h-28 w-44 flex-col items-center justify-center gap-1.5 rounded-2xl border border-primary/35 bg-primary-container/35 px-4 text-on-surface transition-colors hover:border-primary"
+                  >
+                    {pickedRomaji !== null ? (
+                      <>
+                        <span className="font-jp text-4xl font-extrabold text-primary">
+                          {displayChar(currentQuestion.target)}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-on-surface-variant">
+                          {currentQuestion.target.romaji} · {t('Putar lagi', 'Replay')}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-on-primary">
+                          <Volume2 className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="text-xs font-bold text-primary">
+                          {t('Putar Suara', 'Play Audio')}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      speakJapanese(currentQuestion.target.hiragana);
+                    }}
+                    className="m3-tactile flex h-28 w-28 flex-col items-center justify-center rounded-2xl border border-outline-variant bg-surface text-on-surface hover:border-primary/40"
+                  >
+                    <span className="font-jp text-5xl font-extrabold">
+                      {displayChar(currentQuestion.target)}
+                    </span>
+                    <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
+                      <Volume2 className="h-3 w-3" aria-hidden="true" />
+                      <span>{t('Dengar', 'Listen')}</span>
+                    </span>
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -639,7 +859,11 @@ export function KanaSection({
                       type="button"
                       disabled={answered}
                       onClick={() => handleQuizAnswer(opt)}
-                      className={`m3-tactile flex min-h-[54px] items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 font-mono text-base font-bold transition-colors ${toneClass}`}
+                      className={`m3-tactile flex min-h-[58px] items-center justify-center gap-1.5 rounded-2xl border px-3 py-2 font-bold transition-colors ${
+                        quizMode === 'listening'
+                          ? 'font-jp text-2xl'
+                          : 'font-mono text-base'
+                      } ${toneClass}`}
                     >
                       {answered && isCorrect && (
                         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -647,7 +871,11 @@ export function KanaSection({
                       {answered && isPicked && !isCorrect && (
                         <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                       )}
-                      <span>{opt.romaji}</span>
+                      <span>
+                        {quizMode === 'listening'
+                          ? displayChar(opt)
+                          : opt.romaji}
+                      </span>
                     </button>
                   );
                 })}

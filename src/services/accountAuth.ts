@@ -591,6 +591,21 @@ export async function deleteCurrentAccountPermanently(params: {
     }
   }
 
+  // 3b. Delete foundationsProgress/main document if present
+  try {
+    const foundationsRef = doc(db, 'users', uid, 'foundationsProgress', 'main');
+    const foundationsSnap = await getDoc(foundationsRef);
+    if (foundationsSnap.exists()) {
+      await deleteDoc(foundationsRef);
+    }
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.DELETE,
+      `users/${uid}/foundationsProgress/main`,
+    );
+  }
+
   // 4. Delete username reservation document if it belongs to this user
   if (resolvedUsername) {
     const usernameRef = doc(db, 'usernames', resolvedUsername);

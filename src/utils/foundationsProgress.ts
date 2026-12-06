@@ -173,13 +173,139 @@ function updateMasteryScore(
   };
 }
 
-type Listener = (next: FoundationsProgressStore) => void;
+function mergeScoreRecords(
+  local: MasteryScoreRecord | undefined,
+  remote: MasteryScoreRecord | undefined,
+): MasteryScoreRecord {
+  const a = sanitizeScoreRecord(local);
+  const b = sanitizeScoreRecord(remote);
+  if (a.attempts === 0 && a.total === 0) return b;
+  if (b.attempts === 0 && b.total === 0) return a;
+
+  const ratioA = a.total > 0 ? a.bestScore / a.total : -1;
+  const ratioB = b.total > 0 ? b.bestScore / b.total : -1;
+  const pickB =
+    ratioB > ratioA || (ratioB === ratioA && b.bestScore > a.bestScore);
+
+  const latestCompletedAt =
+    a.lastCompletedAt && b.lastCompletedAt
+      ? a.lastCompletedAt >= b.lastCompletedAt
+        ? a.lastCompletedAt
+        : b.lastCompletedAt
+      : a.lastCompletedAt ?? b.lastCompletedAt;
+
+  return {
+    bestScore: pickB ? b.bestScore : a.bestScore,
+    total: pickB ? b.total : a.total,
+    attempts: Math.max(a.attempts, b.attempts),
+    lastCompletedAt: latestCompletedAt,
+  };
+}
+
+function mergeScoreRecordMaps(
+  local: Record<string, MasteryScoreRecord>,
+  remote: Record<string, MasteryScoreRecord>,
+): Record<string, MasteryScoreRecord> {
+  const keys = new Set([...Object.keys(local), ...Object.keys(remote)]);
+  const merged: Record<string, MasteryScoreRecord> = {};
+  for (const key of keys) {
+    const rec = mergeScoreRecords(local[key], remote[key]);
+    if (rec.attempts > 0 || rec.total > 0) {
+      merged[key] = rec;
+    }
+  }
+  return merged;
+}
+
+export function mergeFoundationsProgress(
+  local: FoundationsProgressStore,
+  remote: FoundationsProgressStore,
+): FoundationsProgressStore {
+  const cleanLocal = sanitizeFoundationsProgress(local);
+  const cleanRemote = sanitizeFoundationsProgress(remote);
+  const studiedSet = new Set([
+    ...cleanRemote.kana.studiedKeys,
+    ...cleanLocal.kana.studiedKeys,
+  ]);
+
+  return sanitizeFoundationsProgress({
+    version: 1,
+    kana: {
+      hiragana: mergeScoreRecords(
+        cleanLocal.kana.hiragana,
+        cleanRemote.kana.hiragana,
+      ),
+      katakana: mergeScoreRecords(
+        cleanLocal.kana.katakana,
+        cleanRemote.kana.katakana,
+      ),
+      studiedKeys: Array.from(studiedSet).slice(0, 250),
+    },
+    fondasi: {
+      quizzes: {
+        konjugasi: mergeScoreRecords(
+          cleanLocal.fondasi.quizzes.konjugasi,
+          cleanRemote.fondasi.quizzes.konjugasi,
+        ),
+        partikel: mergeScoreRecords(
+          cleanLocal.fondasi.quizzes.partikel,
+          cleanRemote.fondasi.quizzes.partikel,
+        ),
+        counter: mergeScoreRecords(
+          cleanLocal.fondasi.quizzes.counter,
+          cleanRemote.fondasi.quizzes.counter,
+        ),
+        keigo: mergeScoreRecords(
+          cleanLocal.fondasi.quizzes.keigo,
+          cleanRemote.fondasi.quizzes.keigo,
+        ),
+      },
+      dokkai: mergeScoreRecordMaps(
+        cleanLocal.fondasi.dokkai,
+        cleanRemote.fondasi.dokkai,
+      ),
+      choukai: mergeScoreRecordMaps(
+        cleanLocal.fondasi.choukai,
+        cleanRemote.fondasi.choukai,
+      ),
+    },
+  });
+}
+
+export function hasAnyFoundationsProgress(
+  progress: FoundationsProgressStore,
+): boolean {
+  if (progress.kana.studiedKeys.length > 0) return true;
+  if (
+    progress.kana.hiragana.attempts > 0 ||
+    progress.kana.katakana.attempts > 0
+  ) {
+    return true;
+  }
+  if (
+    Object.values(progress.fondasi.quizzes).some((rec) => rec.attempts > 0)
+  ) {
+    return true;
+  }
+  return (
+    Object.keys(progress.fondasi.dokkai).length > 0 ||
+    Object.keys(progress.fondasi.choukai).length > 0
+  );
+}
+
+type Listener = (
+  next: FoundationsProgressStore,
+  meta?: { source?: 'local' | 'remote' },
+) => void;
 const listeners = new Set<Listener>();
 
-function emit(next: FoundationsProgressStore): void {
+function emit(
+  next: FoundationsProgressStore,
+  meta?: { source?: 'local' | 'remote' },
+): void {
   for (const cb of listeners) {
     try {
-      cb(next);
+      cb(next, meta);
     } catch {
       // ignore listener errors
     }
@@ -203,6 +329,7 @@ export function loadFoundationsProgress(
 export function saveFoundationsProgress(
   next: FoundationsProgressStore,
   storage?: Pick<Storage, 'setItem'> | null,
+  options?: { source?: 'local' | 'remote' },
 ): FoundationsProgressStore {
   const clean = sanitizeFoundationsProgress(next);
   try {
@@ -212,7 +339,7 @@ export function saveFoundationsProgress(
   } catch {
     // ignore storage quota errors
   }
-  emit(clean);
+  emit(clean, { source: options?.source ?? 'local' });
   return clean;
 }
 

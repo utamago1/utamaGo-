@@ -323,16 +323,96 @@ export function AnkiN5Section({
     };
   }, []);
 
+  const keyboardActionsRef = useRef<{
+    isFlipped: boolean;
+    canSpeak: boolean;
+    hasActiveCard: boolean;
+    flipToggle: () => void;
+    rate: (rating: AnkiRating) => void;
+    step: (delta: -1 | 1) => void;
+    speak: () => void;
+    close: () => void;
+  }>({
+    isFlipped: false,
+    canSpeak: false,
+    hasActiveCard: false,
+    flipToggle: () => {},
+    rate: () => {},
+    step: () => {},
+    speak: () => {},
+    close: () => {},
+  });
+
   useEffect(() => {
     if (!studyModalOpen) return;
     const handleKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        if (e.key === 'Escape') {
+          target?.blur();
+        }
+        return;
+      }
+
+      const actions = keyboardActionsRef.current;
       if (e.key === 'Escape') {
-        setPopupOpen(false);
+        e.preventDefault();
+        actions.close();
+        return;
+      }
+      if (!actions.hasActiveCard) return;
+
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        actions.flipToggle();
+        return;
+      }
+      if (e.key === 'Enter' && !actions.isFlipped) {
+        e.preventDefault();
+        actions.flipToggle();
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        actions.step(-1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        actions.step(1);
+        return;
+      }
+      if ((e.key === 'r' || e.key === 'R' || e.key === 's' || e.key === 'S') && actions.canSpeak) {
+        e.preventDefault();
+        actions.speak();
+        return;
+      }
+      if (actions.isFlipped) {
+        if (e.key === '1') {
+          e.preventDefault();
+          actions.rate('again');
+        } else if (e.key === '2') {
+          e.preventDefault();
+          actions.rate('hard');
+        } else if (e.key === '3') {
+          e.preventDefault();
+          actions.rate('good');
+        } else if (e.key === '4') {
+          e.preventDefault();
+          actions.rate('easy');
+        }
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [studyModalOpen, setPopupOpen]);
+  }, [studyModalOpen]);
 
   useEffect(() => {
     if (deckOpenSignal > 0) {
@@ -951,6 +1031,24 @@ export function AnkiN5Section({
     } else {
       onUpdateDeckSession(deckId, updatedSession);
     }
+  };
+
+  keyboardActionsRef.current = {
+    isFlipped,
+    canSpeak: canSpeakJapanese,
+    hasActiveCard: Boolean(activeCard && activeModalSession),
+    flipToggle: () => {
+      vibrateMedium();
+      setIsFlipped((prev) => !prev);
+    },
+    rate: handleRateCard,
+    step: handleStep,
+    speak: () => {
+      if (!activeCard) return;
+      vibrateTap();
+      speakJapanese(resolveAnkiCardSpeechText(activeCard));
+    },
+    close: () => setPopupOpen(false),
   };
 
   const handleConfirmResetDeck = () => {
@@ -2988,7 +3086,12 @@ export function AnkiN5Section({
                         onClick={() => handleRateCard('again')}
                         className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
                       >
-                        <span className="text-xs font-bold">Ulangi</span>
+                        <span className="text-xs font-bold">
+                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                            [1]
+                          </span>
+                          Ulangi
+                        </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
                           {intervalLabels.again}
                         </span>
@@ -2998,7 +3101,12 @@ export function AnkiN5Section({
                         onClick={() => handleRateCard('hard')}
                         className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
                       >
-                        <span className="text-xs font-bold">Sulit</span>
+                        <span className="text-xs font-bold">
+                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                            [2]
+                          </span>
+                          Sulit
+                        </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
                           {intervalLabels.hard}
                         </span>
@@ -3008,7 +3116,12 @@ export function AnkiN5Section({
                         onClick={() => handleRateCard('good')}
                         className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
                       >
-                        <span className="text-xs font-bold">Ingat</span>
+                        <span className="text-xs font-bold">
+                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                            [3]
+                          </span>
+                          Ingat
+                        </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
                           {intervalLabels.good}
                         </span>
@@ -3018,7 +3131,12 @@ export function AnkiN5Section({
                         onClick={() => handleRateCard('easy')}
                         className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
                       >
-                        <span className="text-xs font-bold">Mudah</span>
+                        <span className="text-xs font-bold">
+                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                            [4]
+                          </span>
+                          Mudah
+                        </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
                           {intervalLabels.easy}
                         </span>
@@ -3057,6 +3175,18 @@ export function AnkiN5Section({
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
+
+                <p className="hidden items-center justify-center gap-2 border-t border-outline-variant/60 pt-2 font-mono text-[11px] text-on-surface-variant lg:flex">
+                  <span>Spasi: Balik</span>
+                  <span aria-hidden="true">·</span>
+                  <span>1–4: Nilai</span>
+                  <span aria-hidden="true">·</span>
+                  <span>← / →: Pindah</span>
+                  <span aria-hidden="true">·</span>
+                  <span>R: Suara</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Esc: Tutup</span>
+                </p>
               </div>
             </motion.div>
           </motion.div>

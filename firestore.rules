@@ -390,6 +390,50 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidMasteryScore(s) {
+      return s is map &&
+        s.keys().hasAll(['bestScore', 'total', 'attempts', 'lastCompletedAt']) &&
+        s.keys().hasOnly(['bestScore', 'total', 'attempts', 'lastCompletedAt']) &&
+        s.bestScore is number && s.bestScore >= 0 && s.bestScore <= 1000 &&
+        s.total is number && s.total >= 0 && s.total <= 1000 &&
+        s.attempts is number && s.attempts >= 0 && s.attempts <= 100000 &&
+        s.lastCompletedAt is string && s.lastCompletedAt.size() <= 40;
+    }
+
+    function isValidFoundationsProgress(data, userId) {
+      return data.keys().hasAll(['userId', 'version', 'kana', 'fondasi', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'version', 'kana', 'fondasi', 'updatedAt']) &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.version is number &&
+        data.version == 1 &&
+        data.kana is map &&
+        data.kana.keys().hasAll(['hiragana', 'katakana', 'studiedKeys']) &&
+        data.kana.keys().hasOnly(['hiragana', 'katakana', 'studiedKeys']) &&
+        isValidMasteryScore(data.kana.hiragana) &&
+        isValidMasteryScore(data.kana.katakana) &&
+        data.kana.studiedKeys is list &&
+        data.kana.studiedKeys.size() <= 250 &&
+        (data.kana.studiedKeys.size() == 0 || (data.kana.studiedKeys[0] is string && data.kana.studiedKeys[0].size() <= 32)) &&
+        data.fondasi is map &&
+        data.fondasi.keys().hasAll(['quizzes', 'dokkai', 'choukai']) &&
+        data.fondasi.keys().hasOnly(['quizzes', 'dokkai', 'choukai']) &&
+        data.fondasi.quizzes is map &&
+        data.fondasi.quizzes.keys().hasAll(['konjugasi', 'partikel', 'counter', 'keigo']) &&
+        data.fondasi.quizzes.keys().hasOnly(['konjugasi', 'partikel', 'counter', 'keigo']) &&
+        isValidMasteryScore(data.fondasi.quizzes.konjugasi) &&
+        isValidMasteryScore(data.fondasi.quizzes.partikel) &&
+        isValidMasteryScore(data.fondasi.quizzes.counter) &&
+        isValidMasteryScore(data.fondasi.quizzes.keigo) &&
+        data.fondasi.dokkai is map &&
+        data.fondasi.dokkai.size() <= 60 &&
+        data.fondasi.choukai is map &&
+        data.fondasi.choukai.size() <= 60 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     function isValidBetaFeedback(data) {
       return data.keys().hasAll([
           'userId',
@@ -522,6 +566,27 @@ service cloud.firestore {
             'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardDocId);
+      }
+
+      match /foundationsProgress/{docId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId) && docId == 'main';
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'main' &&
+          isValidFoundationsProgress(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'main' &&
+          isValidFoundationsProgress(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'version',
+            'kana',
+            'fondasi',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && docId == 'main';
       }
     }
 

@@ -43,6 +43,7 @@ import {
 } from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
+import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
 type FondasiTopic =
   | 'konjugasi'
@@ -70,20 +71,38 @@ function InlineFoundationQuiz({
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
 }) {
   const { t } = useLanguage();
+  const [activeItems, setActiveItems] = useState<FoundationQuizItem[]>(items);
+  const [isRetryMode, setIsRetryMode] = useState(false);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [missedItems, setMissedItems] = useState<FoundationQuizItem[]>([]);
   const [done, setDone] = useState(false);
 
   const reset = () => {
     vibrateTap();
+    setActiveItems(items);
+    setIsRetryMode(false);
     setIndex(0);
     setPicked(null);
     setScore(0);
+    setMissedItems([]);
     setDone(false);
   };
 
-  const current = items[index];
+  const startRetryMissed = () => {
+    if (missedItems.length === 0) return;
+    vibrateTap();
+    setActiveItems([...missedItems]);
+    setIsRetryMode(true);
+    setIndex(0);
+    setPicked(null);
+    setScore(0);
+    setMissedItems([]);
+    setDone(false);
+  };
+
+  const current = activeItems[index];
   if (!current) return null;
 
   const handlePick = (optIdx: number) => {
@@ -94,6 +113,11 @@ function InlineFoundationQuiz({
       setScore((s) => s + 1);
     } else {
       vibrateError();
+      setMissedItems((prev) =>
+        prev.some((entry) => entry.id === current.id)
+          ? prev
+          : [...prev, current],
+      );
     }
     if (current.speechText) {
       speakJapanese(current.speechText);
@@ -102,10 +126,12 @@ function InlineFoundationQuiz({
 
   const handleNext = () => {
     vibrateTap();
-    if (index + 1 >= items.length) {
+    if (index + 1 >= activeItems.length) {
       setDone(true);
-      onComplete?.(score, items.length);
-      onAwardPracticeXp?.(Math.max(10, score * 4), 'learn');
+      if (!isRetryMode) {
+        onComplete?.(score, activeItems.length);
+      }
+      onAwardPracticeXp?.(Math.max(8, score * 4), 'learn');
       return;
     }
     setIndex((i) => i + 1);
@@ -117,41 +143,126 @@ function InlineFoundationQuiz({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3 text-xs text-on-surface-variant">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-display font-bold text-on-surface">{title}</span>
-          {bestRecord && bestRecord.attempts > 0 && (
+          {isRetryMode && (
+            <span className="text-[11px] font-semibold text-primary">
+              · {t('Ulangi yang Salah', 'Retry Missed')}
+            </span>
+          )}
+          {!isRetryMode && bestRecord && bestRecord.attempts > 0 && (
             <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
               · {t('Terbaik', 'Best')} {bestRecord.bestScore}/{bestRecord.total}
             </span>
           )}
         </div>
         <span className="font-mono font-bold tabular-nums">
-          {done ? `${score}/${items.length}` : `${index + 1}/${items.length}`}
+          {done
+            ? `${score}/${activeItems.length}`
+            : `${index + 1}/${activeItems.length}`}
         </span>
       </div>
 
       {done ? (
-        <div className="space-y-4 py-6 text-center">
-          <p className="font-mono text-3xl font-extrabold tabular-nums text-primary">
-            {score} / {items.length}
-          </p>
-          <p className="text-sm text-on-surface">
-            {score >= Math.ceil(items.length * 0.75)
-              ? t(
-                  'Keren! Pemahamanmu di materi ini sudah kuat.',
-                  'Great job! Your understanding of this topic is solid.',
-                )
-              : t(
-                  'Bagus! Coba tinjau ulang catatannya lalu ulangi sekali lagi.',
-                  'Good effort! Review the guide and try one more round.',
+        <div className="space-y-4 py-5">
+          <div className="space-y-1.5 text-center">
+            <p className="font-mono text-3xl font-extrabold tabular-nums text-primary">
+              {score} / {activeItems.length}
+            </p>
+            <p className="text-sm text-on-surface">
+              {missedItems.length === 0
+                ? t(
+                    'Sempurna! Semua soal di sesi ini dijawab benar.',
+                    'Perfect! Every question in this session was answered correctly.',
+                  )
+                : score >= Math.ceil(activeItems.length * 0.75)
+                  ? t(
+                      'Keren! Pemahamanmu di materi ini sudah kuat.',
+                      'Great job! Your understanding of this topic is solid.',
+                    )
+                  : t(
+                      'Bagus! Tinjau soal yang terlewat di bawah lalu ulangi khusus yang salah.',
+                      'Good effort! Review missed questions below and retry just those.',
+                    )}
+            </p>
+          </div>
+
+          {missedItems.length > 0 && (
+            <div className="rounded-xl border border-outline-variant bg-surface p-3.5 text-left">
+              <p className="text-xs font-bold text-on-surface">
+                {t(
+                  `Perlu Diulang (${missedItems.length} soal)`,
+                  `Needs Review (${missedItems.length} items)`,
                 )}
-          </p>
-          <button
-            type="button"
-            onClick={reset}
-            className="m3-tactile inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            <span>{t('Ulangi Latihan', 'Retry Drill')}</span>
-          </button>
+              </p>
+              <ul className="mt-2.5 divide-y divide-outline-variant/70">
+                {missedItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-2.5 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="font-jp text-xs font-bold text-on-surface sm:text-sm">
+                        {item.prompt}
+                      </p>
+                      <p className="font-jp text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                        {t('Jawaban benar:', 'Correct:')}{' '}
+                        {item.options[item.correctIndex]}
+                      </p>
+                      <p className="text-[11px] leading-relaxed text-on-surface-variant">
+                        {item.explanationId}
+                      </p>
+                    </div>
+                    {item.speechText && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          speakJapanese(item.speechText!);
+                        }}
+                        aria-label={t('Putar audio jawaban', 'Play answer audio')}
+                        className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
+                      >
+                        <Volume2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            {missedItems.length > 0 && (
+              <button
+                type="button"
+                onClick={startRetryMissed}
+                className="m3-tactile inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover"
+              >
+                <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {t(
+                    `Ulangi yang Salah Saja (${missedItems.length})`,
+                    `Retry Missed Only (${missedItems.length})`,
+                  )}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={reset}
+              className={`m3-tactile inline-flex min-h-[46px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-5 py-2.5 text-xs font-extrabold ${
+                missedItems.length > 0
+                  ? 'border border-outline-variant bg-surface text-on-surface hover:border-outline'
+                  : 'bg-primary text-on-primary hover:bg-primary-hover'
+              }`}
+            >
+              <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isRetryMode
+                  ? t('Latihan Semua Soal', 'Practice All Questions')
+                  : t('Ulangi Latihan', 'Retry Drill')}
+              </span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-4 pt-4">
@@ -229,7 +340,7 @@ function InlineFoundationQuiz({
                 onClick={handleNext}
                 className="m3-tactile min-h-[46px] w-full rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover sm:w-auto"
               >
-                {index + 1 >= items.length
+                {index + 1 >= activeItems.length
                   ? t('Selesai & Lihat Skor', 'Finish & See Score')
                   : t('Soal Berikutnya', 'Next Question')}
               </button>
@@ -818,19 +929,22 @@ export function FondasiSection({
         })}
       </div>
 
-      {/* Compact Editorial Mastery Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
-        <span>
-          {t('Progres Fondasi', 'Foundations Progress')} ·{' '}
-          <strong className="font-mono tabular-nums text-on-surface">
-            {masteryCounts.masteredQuizzes}/{masteryCounts.totalQuizzes}
-          </strong>{' '}
-          {t('latihan dikuasai', 'drills mastered')}
-        </span>
-        <span className="font-mono tabular-nums">
-          Dokkai {masteryCounts.completedDokkai}/{MINI_DOKKAI_PASSAGES.length} ·
-          Choukai {masteryCounts.completedChoukai}/{MINI_CHOUKAI_DIALOGUES.length}
-        </span>
+      {/* Compact Editorial Mastery Strip + Quick Audio Speed */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>
+            {t('Progres Fondasi', 'Foundations Progress')} ·{' '}
+            <strong className="font-mono tabular-nums text-on-surface">
+              {masteryCounts.masteredQuizzes}/{masteryCounts.totalQuizzes}
+            </strong>{' '}
+            {t('latihan dikuasai', 'drills mastered')}
+          </span>
+          <span className="font-mono tabular-nums">
+            Dokkai {masteryCounts.completedDokkai}/{MINI_DOKKAI_PASSAGES.length} ·
+            Choukai {masteryCounts.completedChoukai}/{MINI_CHOUKAI_DIALOGUES.length}
+          </span>
+        </div>
+        <QuickSpeechRateToggle />
       </div>
 
       {/* Mode Switch (Panduan vs Latihan Cepat) for the 4 foundation guides */}

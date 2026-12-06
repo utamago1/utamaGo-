@@ -18,6 +18,10 @@ import {
   formatBunpouLessonLabel,
   type BunpouN2Item,
 } from '../utils/bunpouN2Parser';
+import {
+  searchFoundations,
+  type FoundationSearchItem,
+} from '../utils/foundationsSearch';
 import { vibrateTap } from '../utils/haptics';
 import {
   buildJapaneseSearchVariants,
@@ -78,7 +82,7 @@ interface VocabDictionaryModalProps {
   onClose: () => void;
 }
 
-type SearchCategoryTab = 'all' | 'kanji' | 'kosakata' | 'bunpou';
+type SearchCategoryTab = 'all' | 'kanji' | 'kosakata' | 'bunpou' | 'fondasi';
 type ExtendedLevelFilter = DictionaryLevelFilter | 'N0';
 
 const CATEGORY_TABS: ReadonlyArray<{ id: SearchCategoryTab; label: string }> = [
@@ -86,6 +90,7 @@ const CATEGORY_TABS: ReadonlyArray<{ id: SearchCategoryTab; label: string }> = [
   { id: 'kanji', label: 'Kanji' },
   { id: 'kosakata', label: 'Kosakata' },
   { id: 'bunpou', label: 'Bunpou' },
+  { id: 'fondasi', label: 'Kana & Fondasi' },
 ];
 
 const LEVEL_FILTERS: ReadonlyArray<{
@@ -405,10 +410,19 @@ export function VocabDictionaryModal({
     ],
   );
 
+  const foundationResults = useMemo(() => {
+    if (favoritesOnly && activeCategory !== 'fondasi') return [];
+    return searchFoundations(query);
+  }, [query, favoritesOnly, activeCategory]);
+
   if (!open) return null;
 
+  const hasActiveQuery = query.trim().length > 0;
   const totalMatchesAll =
-    kanjiResults.length + vocabResults.length + bunpouResults.length;
+    kanjiResults.length +
+    vocabResults.length +
+    bunpouResults.length +
+    (hasActiveQuery ? foundationResults.length : 0);
 
   const activeLevelOptions =
     activeCategory === 'kanji' ? KANJI_LEVEL_FILTERS : LEVEL_FILTERS;
@@ -1034,6 +1048,109 @@ export function VocabDictionaryModal({
     );
   };
 
+  const renderFoundationRow = (item: FoundationSearchItem) => {
+    const rowKey = `fondasi:${item.id}`;
+    const isExpanded = expandedKey === rowKey;
+
+    return (
+      <li key={rowKey} className="min-w-0">
+        <div className="flex items-start justify-between gap-2 px-4 py-3.5">
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              setExpandedKey(isExpanded ? null : rowKey);
+            }}
+            aria-expanded={isExpanded}
+            className="min-w-0 flex-1 text-left"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="font-display text-base font-bold text-on-surface break-words">
+                {item.title}
+              </span>
+              {item.reading && (
+                <span className="font-mono text-xs text-primary">
+                  {item.reading}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
+              {item.subtitle}
+            </p>
+            <p className="mt-1 text-xs text-on-surface-variant">
+              <span className="font-semibold text-primary">
+                {item.kindLabel}
+              </span>
+              {' · '}
+              <span>{item.summary}</span>
+            </p>
+          </button>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {speechSupported && item.speechText && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(item.speechText!);
+                }}
+                aria-label={`Dengarkan pelafalan ${item.title}`}
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setExpandedKey(isExpanded ? null : rowKey);
+              }}
+              aria-label={
+                isExpanded
+                  ? `Tutup detail ${item.title}`
+                  : `Buka detail ${item.title}`
+              }
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              {isExpanded ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="space-y-3 border-t border-outline-variant/70 bg-surface px-4 py-3.5">
+            {item.tip && (
+              <p className="rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs leading-relaxed text-on-surface">
+                <span className="font-bold text-primary">Catatan Cepat: </span>
+                {item.tip}
+              </p>
+            )}
+            <dl className="divide-y divide-outline-variant overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low">
+              {item.details.map((row, idx) => (
+                <div
+                  key={`${item.id}-det-${idx}`}
+                  className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+                >
+                  <dt className="shrink-0 text-xs font-semibold text-on-surface-variant">
+                    {row.label}
+                  </dt>
+                  <dd className="text-xs font-medium text-on-surface sm:text-right">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </li>
+    );
+  };
+
   const renderPaginatedList = <T,>(
     items: readonly T[],
     renderRow: (item: T) => React.ReactNode,
@@ -1088,6 +1205,7 @@ export function VocabDictionaryModal({
     if (tab === 'kanji') return kanjiResults.length;
     if (tab === 'kosakata') return vocabResults.length;
     if (tab === 'bunpou') return bunpouResults.length;
+    if (tab === 'fondasi') return foundationResults.length;
     return totalMatchesAll;
   };
 
@@ -1124,7 +1242,7 @@ export function VocabDictionaryModal({
                   <span className="font-mono font-semibold tabular-nums text-on-surface">
                     {activeTotalCount.toLocaleString('id-ID')}
                   </span>{' '}
-                  hasil · Kanji, Kosakata &amp; Bunpou
+                  hasil · Kanji, Kosakata, Bunpou &amp; Kana/Fondasi
                 </p>
               </div>
             </div>
@@ -1144,8 +1262,8 @@ export function VocabDictionaryModal({
                   setQuery(e.target.value);
                   setVisibleCount(PAGE_SIZE);
                 }}
-                placeholder="Cari Kanji, Kosakata, Bunpou, kana, romaji, atau arti..."
-                aria-label="Cari Kanji, Kosakata, dan Bunpou"
+                placeholder="Cari Kanji, Kosakata, Bunpou, Kana, partikel, atau konjugasi..."
+                aria-label="Cari Kanji, Kosakata, Bunpou, Kana, dan Fondasi"
                 className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-10 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:outline-none"
               />
               {query && (
@@ -1181,11 +1299,11 @@ export function VocabDictionaryModal({
             )}
           </div>
 
-          {/* Category segmented tabs: Semua | Kanji | Kosakata | Bunpou */}
+          {/* Category segmented tabs: Semua | Kanji | Kosakata | Bunpou | Kana & Fondasi */}
           <div
             role="tablist"
             aria-label="Kategori pencarian"
-            className="grid w-full grid-cols-4 gap-1 rounded-xl bg-surface-container p-1"
+            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-surface-container p-1 sm:grid sm:grid-cols-5"
           >
             {CATEGORY_TABS.map((tab) => {
               const active = activeCategory === tab.id;
@@ -1197,7 +1315,7 @@ export function VocabDictionaryModal({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleSelectCategory(tab.id)}
-                  className={`m3-tactile inline-flex min-h-[38px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`m3-tactile inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors sm:min-w-0 sm:px-1.5 ${
                     active
                       ? 'bg-surface-container-low text-primary shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
@@ -1333,6 +1451,38 @@ export function VocabDictionaryModal({
                 </div>
               ) : (
                 <>
+                  {/* Section 0: Kana & Fondasi (shown on active search query) */}
+                  {hasActiveQuery && foundationResults.length > 0 && (
+                    <section className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold tracking-wide text-on-surface-variant">
+                          Kana &amp; Fondasi{' '}
+                          <span className="font-mono tabular-nums text-on-surface">
+                            ({foundationResults.length.toLocaleString('id-ID')})
+                          </span>
+                        </h3>
+                        {foundationResults.length > ALL_PREVIEW_LIMIT && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectCategory('fondasi')}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-primary hover:underline"
+                          >
+                            <span>Lihat semua</span>
+                            <ChevronRight
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+                      <ul className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+                        {foundationResults
+                          .slice(0, ALL_PREVIEW_LIMIT)
+                          .map(renderFoundationRow)}
+                      </ul>
+                    </section>
+                  )}
+
                   {/* Section 1: Kanji */}
                   {(kanjiResults.length > 0 || kanjiLoading) && (
                     <section className="space-y-2">
@@ -1464,6 +1614,13 @@ export function VocabDictionaryModal({
               bunpouResults,
               renderBunpouRow,
               'Pola Bunpou tidak ditemukan',
+            )}
+
+          {activeCategory === 'fondasi' &&
+            renderPaginatedList(
+              foundationResults,
+              renderFoundationRow,
+              'Materi Kana atau Fondasi tidak ditemukan',
             )}
         </div>
       </div>

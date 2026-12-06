@@ -385,6 +385,35 @@
         "updatedAt"
       ]
     },
+    "FoundationsProgress": {
+      "title": "FoundationsProgress",
+      "description": "Progres belajar Kana (Hiragana & Katakana) serta skor kuis Fondasi, Dokkai Mini, dan Choukai Mini milik pengguna.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number"
+        },
+        "kana": {
+          "type": "object",
+          "description": "Skor kuis Hiragana/Katakana dan daftar huruf yang sudah dipelajari."
+        },
+        "fondasi": {
+          "type": "object",
+          "description": "Skor kuis Konjugasi, Partikel, Counter, Keigo, serta latihan Dokkai & Choukai Mini."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "version", "kana", "fondasi", "updatedAt"]
+    },
     "AdminRole": {
       "title": "AdminRole",
       "description": "Penanda akun pengelola resmi UtamaGo! yang berwenang meninjau laporan Beta Tester.",
@@ -416,6 +445,10 @@
     "/users/{userId}/ankiCards/{cardDocId}": {
       "schema": { "$ref": "#/entities/AnkiCardProgress" },
       "description": "Status SRS SM-2 dan riwayat review per kartu Anki milik pengguna."
+    },
+    "/users/{userId}/foundationsProgress/{docId}": {
+      "schema": { "$ref": "#/entities/FoundationsProgress" },
+      "description": "Dokumen progres Kana & Fondasi (docId = 'main') milik pengguna."
     },
     "/usernames/{username}": {
       "schema": { "$ref": "#/entities/UsernameLookup" },

@@ -15,34 +15,23 @@ import {
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
-import { AdminLoginModal } from './components/AdminLoginModal';
-import { AdminDashboardScreen } from './components/AdminDashboardScreen';
-import { AnkiN5Section } from './components/AnkiN5Section';
 import {
   DesktopNavigationRail,
   MobileBottomNav,
   MobileTopAppBar,
   type AppTab,
 } from './components/AppShellNav';
-import { BeginnerHelpModal } from './components/BeginnerHelpModal';
-import { BeginnerOnboardingModal } from './components/BeginnerOnboardingModal';
-import { BetaFeedbackModal } from './components/BetaFeedbackModal';
-import { ChallengeRunnerModal } from './components/ChallengeRunnerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { DeleteAccountModal } from './components/DeleteAccountModal';
-import { DifficultDrillModal } from './components/DifficultDrillModal';
 import { HomeScreen } from './components/HomeScreen';
-import { LearnScreen, type ExternalLessonTarget } from './components/LearnScreen';
-import { LegalPrivacyModal } from './components/LegalPrivacyModal';
-import { LoginScreen } from './components/LoginScreen';
+import type { ExternalLessonTarget } from './components/LearnScreen';
 import { OfflineStatusBanner } from './components/OfflineStatusBanner';
-import { OnboardingFlow } from './components/OnboardingFlow';
-import { ProfileScreen } from './components/ProfileScreen';
 import type { ReportTab } from './components/ReportAndSimSection';
-import { SettingsModal } from './components/SettingsModal';
-import { TryOutSectionSkeleton } from './components/SkeletonLoaders';
-import { VocabDictionaryModal } from './components/VocabDictionaryModal';
-import { WritingStudioModal } from './components/WritingStudioModal';
+import {
+  AnkiDeckSkeleton,
+  ModalLoadingFallback,
+  ScreenSectionSkeleton,
+  TryOutSectionSkeleton,
+} from './components/SkeletonLoaders';
 import type { LegalModalTab } from './utils/appLegal';
 import {
   BEGINNER_PROGRESS_STORAGE_KEY,
@@ -86,22 +75,29 @@ import {
   makeKosakataLessonId,
   type KosakataEntry,
 } from './utils/kosakataData';
-import { saveMateriLevel, saveMateriTab } from './utils/materiPrefs';
 import {
-  analyzeJlptWeaknesses,
+  loadMateriLevel,
+  loadMateriTab,
+  saveMateriLevel,
+  saveMateriTab,
+  type MateriTab,
+} from './utils/materiPrefs';
+import {
+  buildAppUrlSearch,
+  parseAppUrlRoute,
+  resolveDocumentTitle,
+  type AppUrlRoute,
+} from './utils/urlRouting';
+import {
+  analyzeJlptWeaknessesCore,
   type WeaknessActionTarget,
-} from './utils/weaknessDetector';
+} from './utils/weaknessDetectorCore';
 import type { WritingPracticeMode } from './utils/writingPractice';
 import {
   CHALLENGE_STAGES,
   type ChallengeStage,
 } from './data/challengeLevels';
 import type { JlptLevel } from './data/utamagoContent';
-import {
-  generateArenaQuestionBatch,
-  generateBlitzStage,
-  generateSurvivalStage,
-} from './utils/challengeArenaGenerator';
 import { useTextScaleEffect } from './hooks/useTextScale';
 import { useThemeMode } from './hooks/useThemeMode';
 import {
@@ -119,6 +115,17 @@ import {
   saveAnkiDeckStateToFirestore,
   saveAnkiReviewToFirestore,
 } from './services/ankiPersistence';
+import {
+  loadFoundationsProgressFromFirestore,
+  saveFoundationsProgressToFirestore,
+} from './services/foundationsPersistence';
+import {
+  hasAnyFoundationsProgress,
+  loadFoundationsProgress,
+  mergeFoundationsProgress,
+  saveFoundationsProgress,
+  subscribeFoundationsProgress,
+} from './utils/foundationsProgress';
 import {
   FIREBASE_ADMIN_TOKEN,
   logoutAdminInbox,
@@ -194,7 +201,11 @@ import {
   type LearnerGender,
 } from './utils/levelProgression';
 import { generateDailyDrillStage } from './utils/practiceGenerators';
-import { estimateEquivalentJlptLevel } from './utils/tryOutAnalytics';
+import {
+  estimateEquivalentJlptLevelWithForms,
+  hasAnySubmittedTryOutPackets,
+  type TryOutFormsResolver,
+} from './utils/tryOutAnalyticsCore';
 import {
   getNotificationAdapter,
   shouldFireReminderNow,
@@ -235,16 +246,115 @@ const LazyReportAndSimSection = lazy(() =>
     default: m.ReportAndSimSection,
   })),
 );
+const LazyAnkiN5Section = lazy(() =>
+  import('./components/AnkiN5Section').then((m) => ({
+    default: m.AnkiN5Section,
+  })),
+);
+const LazyLearnScreen = lazy(() =>
+  import('./components/LearnScreen').then((m) => ({
+    default: m.LearnScreen,
+  })),
+);
+const LazyProfileScreen = lazy(() =>
+  import('./components/ProfileScreen').then((m) => ({
+    default: m.ProfileScreen,
+  })),
+);
+const LazyAdminDashboardScreen = lazy(() =>
+  import('./components/AdminDashboardScreen').then((m) => ({
+    default: m.AdminDashboardScreen,
+  })),
+);
+const LazyAdminLoginModal = lazy(() =>
+  import('./components/AdminLoginModal').then((m) => ({
+    default: m.AdminLoginModal,
+  })),
+);
+const LazyBeginnerHelpModal = lazy(() =>
+  import('./components/BeginnerHelpModal').then((m) => ({
+    default: m.BeginnerHelpModal,
+  })),
+);
+const LazyBeginnerOnboardingModal = lazy(() =>
+  import('./components/BeginnerOnboardingModal').then((m) => ({
+    default: m.BeginnerOnboardingModal,
+  })),
+);
+const LazyBetaFeedbackModal = lazy(() =>
+  import('./components/BetaFeedbackModal').then((m) => ({
+    default: m.BetaFeedbackModal,
+  })),
+);
+const LazyChallengeRunnerModal = lazy(() =>
+  import('./components/ChallengeRunnerModal').then((m) => ({
+    default: m.ChallengeRunnerModal,
+  })),
+);
+const LazyDeleteAccountModal = lazy(() =>
+  import('./components/DeleteAccountModal').then((m) => ({
+    default: m.DeleteAccountModal,
+  })),
+);
+const LazyDifficultDrillModal = lazy(() =>
+  import('./components/DifficultDrillModal').then((m) => ({
+    default: m.DifficultDrillModal,
+  })),
+);
+const LazyLegalPrivacyModal = lazy(() =>
+  import('./components/LegalPrivacyModal').then((m) => ({
+    default: m.LegalPrivacyModal,
+  })),
+);
+const LazyLoginScreen = lazy(() =>
+  import('./components/LoginScreen').then((m) => ({
+    default: m.LoginScreen,
+  })),
+);
+const LazyOnboardingFlow = lazy(() =>
+  import('./components/OnboardingFlow').then((m) => ({
+    default: m.OnboardingFlow,
+  })),
+);
+const LazySettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({
+    default: m.SettingsModal,
+  })),
+);
+const LazyVocabDictionaryModal = lazy(() =>
+  import('./components/VocabDictionaryModal').then((m) => ({
+    default: m.VocabDictionaryModal,
+  })),
+);
+const LazyWritingStudioModal = lazy(() =>
+  import('./components/WritingStudioModal').then((m) => ({
+    default: m.WritingStudioModal,
+  })),
+);
 
 const DECK_CACHE_VERSION = '2026-11-24-v8';
 const AUDIO_KEEPALIVE_STORAGE_KEY = 'utamago_catbox_keepalive_at';
 const AUDIO_KEEPALIVE_INTERVAL_MS = 25 * 24 * 60 * 60 * 1000;
 
-function resolveInitialTab(storedLastTab: StoredAppTab): StoredAppTab {
-  if (typeof window === 'undefined') return storedLastTab;
-  const param = new URLSearchParams(window.location.search).get('tab');
-  if (isValidTab(param)) return param;
-  return storedLastTab;
+function resolveInitialRoute(storedLastTab: StoredAppTab): {
+  tab: StoredAppTab;
+  homeView: 'challenges' | null;
+} {
+  if (typeof window === 'undefined') {
+    return { tab: storedLastTab, homeView: null };
+  }
+  const parsed = parseAppUrlRoute(window.location.search);
+  if (parsed.sub) {
+    saveMateriTab(parsed.sub);
+  }
+  if (parsed.level) {
+    saveMateriLevel(parsed.level);
+  }
+  const tab =
+    parsed.tab && isValidTab(parsed.tab) ? parsed.tab : storedLastTab;
+  const homeView =
+    tab === 'home' && parsed.view === 'challenges' ? 'challenges' : null;
+  return { tab, homeView };
 }
 
 function isAutostartMode(): boolean {
@@ -401,11 +511,18 @@ export default function App() {
       autostartMode ? PREVIEW_PROFILE : null,
     );
 
+  const initialUrlStateRef = useRef<{
+    tab: StoredAppTab;
+    homeView: 'challenges' | null;
+  } | null>(null);
+
   const [appState, setAppState] = useState<UtamagoAppStateV2>(() => {
     const loaded = loadUnifiedAppState();
+    const resolved = resolveInitialRoute(loaded.lastTab);
+    initialUrlStateRef.current = resolved;
     return {
       ...loaded,
-      lastTab: resolveInitialTab(loaded.lastTab),
+      lastTab: resolved.tab,
       onboarding: autostartMode
         ? {
             ...loaded.onboarding,
@@ -425,7 +542,21 @@ export default function App() {
   const activeTab: AppTab =
     adminSessionToken && adminMessagesTabActive ? 'messages' : appState.lastTab;
   const [tabHistory, setTabHistory] = useState<StoredAppTab[]>([appState.lastTab]);
-  const [homeFocusView, setHomeFocusView] = useState<'challenges' | null>(null);
+  const [homeFocusView, setHomeFocusView] = useState<'challenges' | null>(
+    () => initialUrlStateRef.current?.homeView ?? null,
+  );
+  const [learnUrlSync, setLearnUrlSync] = useState<{
+    sub?: MateriTab;
+    level?: JlptLevel;
+    nonce: number;
+  } | null>(null);
+  const [activeLearnRoute, setActiveLearnRoute] = useState<{
+    sub: MateriTab;
+    level: JlptLevel;
+  }>(() => ({
+    sub: loadMateriTab(),
+    level: loadMateriLevel(),
+  }));
   const [activeReportTab, setActiveReportTab] =
     useState<ReportTab>('n2-official');
   const [selectedTryOutLevel, setSelectedTryOutLevel] =
@@ -528,7 +659,7 @@ export default function App() {
         return {
           ...source,
           lastTab: shouldReloadScopedState
-            ? resolveInitialTab(source.lastTab)
+            ? resolveInitialRoute(source.lastTab).tab
             : prev.lastTab,
           onboarding: profile.onboardingCompleted
             ? {
@@ -593,10 +724,65 @@ export default function App() {
           .catch(() => {
             // Offline or Firestore unavailable: localStorage cache remains active
           });
+
+        void loadFoundationsProgressFromFirestore(profile.uid)
+          .then((remoteFoundations) => {
+            if (activeUserIdRef.current !== profile.uid) return;
+            const localFoundations = loadFoundationsProgress();
+            if (remoteFoundations) {
+              const merged = mergeFoundationsProgress(
+                localFoundations,
+                remoteFoundations,
+              );
+              saveFoundationsProgress(merged, null, { source: 'remote' });
+              if (
+                JSON.stringify(merged) !== JSON.stringify(remoteFoundations)
+              ) {
+                void saveFoundationsProgressToFirestore(
+                  profile.uid,
+                  merged,
+                ).catch(() => {});
+              }
+            } else if (hasAnyFoundationsProgress(localFoundations)) {
+              void saveFoundationsProgressToFirestore(
+                profile.uid,
+                localFoundations,
+              ).catch(() => {});
+            }
+          })
+          .catch(() => {
+            // Offline or Firestore unavailable: localStorage cache remains active
+          });
       }
     },
     [],
   );
+
+  // Auto-sync Kana & Fondasi mastery changes to Firestore (debounced) when signed in
+  useEffect(() => {
+    let timerId: number | null = null;
+    const unsubscribe = subscribeFoundationsProgress((nextProgress, meta) => {
+      if (meta?.source === 'remote') return;
+      const uid = activeUserIdRef.current;
+      if (!uid || isLocalOnlyUid(uid)) return;
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        if (activeUserIdRef.current !== uid) return;
+        void saveFoundationsProgressToFirestore(uid, nextProgress).catch(
+          () => {},
+        );
+      }, 1200);
+    });
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+      unsubscribe();
+    };
+  }, []);
 
   // Listen to Firebase Auth state and hydrate user profile from Firestore
   useEffect(() => {
@@ -1051,10 +1237,34 @@ export default function App() {
     tabHistory,
   };
 
-  const pushNavHistory = useCallback((tag: string) => {
+  const pushNavHistory = useCallback(
+    (tag: string, route?: AppUrlRoute) => {
+      if (Capacitor.isNativePlatform() || typeof window === 'undefined') return;
+      const nextUrl = route
+        ? `${window.location.pathname}${buildAppUrlSearch(route)}`
+        : undefined;
+      window.history.pushState(
+        { utamagoLayer: tag, ...(route ? { utamagoRoute: route } : {}) },
+        '',
+        nextUrl,
+      );
+      historyDepthRef.current += 1;
+    },
+    [],
+  );
+
+  const replaceNavRoute = useCallback((route: AppUrlRoute) => {
     if (Capacitor.isNativePlatform() || typeof window === 'undefined') return;
-    window.history.pushState({ utamagoLayer: tag }, '');
-    historyDepthRef.current += 1;
+    const nextUrl = `${window.location.pathname}${buildAppUrlSearch(route)}`;
+    const prevState =
+      window.history.state && typeof window.history.state === 'object'
+        ? window.history.state
+        : {};
+    window.history.replaceState(
+      { ...prevState, utamagoRoute: route },
+      '',
+      nextUrl,
+    );
   }, []);
 
   const popHistoryOnUiClose = useCallback(() => {
@@ -1319,21 +1529,111 @@ export default function App() {
 
     if (typeof window === 'undefined') return;
     if (!window.history.state?.utamagoRoot) {
-      window.history.replaceState({ utamagoRoot: true }, '');
+      const initialSnap = navSnapshotRef.current;
+      const rootTab: StoredAppTab =
+        initialSnap.activeTab === 'messages' ? 'home' : initialSnap.activeTab;
+      const rootRoute: AppUrlRoute =
+        rootTab === 'learn'
+          ? {
+              tab: 'learn',
+              sub: loadMateriTab(),
+              level: loadMateriLevel(),
+            }
+          : rootTab === 'home' && initialSnap.homeFocusView === 'challenges'
+            ? { tab: 'home', view: 'challenges' }
+            : { tab: rootTab };
+      const rootUrl = `${window.location.pathname}${buildAppUrlSearch(rootRoute)}`;
+      window.history.replaceState(
+        { utamagoRoot: true, utamagoRoute: rootRoute },
+        '',
+        rootUrl,
+      );
     }
 
-    const handlePopState = () => {
+    const handlePopState = (event: PopStateEvent) => {
       if (suppressPopRef.current > 0) {
         suppressPopRef.current -= 1;
         return;
       }
       historyDepthRef.current = Math.max(0, historyDepthRef.current - 1);
+
+      const snap = navSnapshotRef.current;
+      const hasBlockingOverlay = Boolean(
+        snap.exitConfirm ||
+          snap.adminLoginModalOpen ||
+          snap.feedbackModalOpen ||
+          snap.deleteAccountModalOpen ||
+          snap.legalModalTab ||
+          snap.settingsOpen ||
+          snap.helpModalOpen ||
+          snap.tryoutSheetOpen ||
+          snap.ankiModalOpen ||
+          snap.activeChallengeStage ||
+          (snap.activeTab === 'tryout' &&
+            (snap.activeFormPartId ||
+              snap.packetOpened ||
+              snap.selectedTryOutLevel)),
+      );
+
+      if (!hasBlockingOverlay) {
+        const stateRoute = (
+          event.state as { utamagoRoute?: AppUrlRoute } | null
+        )?.utamagoRoute;
+        const parsedRoute = stateRoute ?? parseAppUrlRoute(window.location.search);
+        const restoredTab: StoredAppTab =
+          parsedRoute.tab && isValidTab(parsedRoute.tab)
+            ? parsedRoute.tab
+            : 'home';
+
+        setAdminMessagesTabActive(false);
+        setHomeFocusView(
+          restoredTab === 'home' && parsedRoute.view === 'challenges'
+            ? 'challenges'
+            : null,
+        );
+        setAppState((prev) =>
+          prev.lastTab === restoredTab ? prev : { ...prev, lastTab: restoredTab },
+        );
+        if (restoredTab === 'learn' && (parsedRoute.sub || parsedRoute.level)) {
+          setActiveLearnRoute((prev) => ({
+            sub: parsedRoute.sub ?? prev.sub,
+            level: parsedRoute.level ?? prev.level,
+          }));
+          setLearnUrlSync({
+            sub: parsedRoute.sub,
+            level: parsedRoute.level,
+            nonce: Date.now(),
+          });
+        }
+        return;
+      }
+
       handleBackNavigation('popstate');
     };
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [handleBackNavigation]);
+
+  // Keep browser document.title aligned with active route for bookmarks & history menu
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (activeTab === 'messages') {
+      document.title = 'Kotak Pesan Admin — UtamaGo!';
+      return;
+    }
+    const currentRoute: AppUrlRoute =
+      activeTab === 'learn'
+        ? {
+            tab: 'learn',
+            sub: activeLearnRoute.sub,
+            level: activeLearnRoute.level,
+          }
+        : activeTab === 'home' && homeFocusView === 'challenges'
+          ? { tab: 'home', view: 'challenges' }
+          : { tab: activeTab };
+    document.title = resolveDocumentTitle(currentRoute);
+  }, [activeTab, activeLearnRoute.level, activeLearnRoute.sub, homeFocusView]);
 
   const levelProgress = useMemo(
     () =>
@@ -1441,9 +1741,33 @@ export default function App() {
     [difficultCards],
   );
 
+  const [tryOutFormsResolver, setTryOutFormsResolver] =
+    useState<TryOutFormsResolver | null>(null);
+  const hasSubmittedTryOut = useMemo(
+    () =>
+      hasAnySubmittedTryOutPackets(
+        appState.packetsProgress,
+        firstPacketState,
+      ),
+    [appState.packetsProgress, firstPacketState],
+  );
+
+  useEffect(() => {
+    if (!hasSubmittedTryOut || tryOutFormsResolver) return;
+    let cancelled = false;
+    void import('./data/tryOutN2AllPackets').then((mod) => {
+      if (!cancelled) {
+        setTryOutFormsResolver(() => mod.getTryOutPacketForms);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasSubmittedTryOut, tryOutFormsResolver]);
+
   const weaknessReport = useMemo(
     () =>
-      analyzeJlptWeaknesses({
+      analyzeJlptWeaknessesCore({
         unlockedLevel: appState.onboarding.selfAssessedLevel,
         unlockedAnkiCards,
         ankiSrs: appState.ankiSrs,
@@ -1458,6 +1782,7 @@ export default function App() {
           N1: bunpouN1Items,
         },
         reviewedLessonIds: appState.activityLog.reviewedLessonIds,
+        getPacketForms: tryOutFormsResolver,
       }),
     [
       appState.onboarding.selfAssessedLevel,
@@ -1472,6 +1797,7 @@ export default function App() {
       bunpouN2Items,
       bunpouN1Items,
       appState.activityLog.reviewedLessonIds,
+      tryOutFormsResolver,
     ],
   );
 
@@ -1592,12 +1918,18 @@ export default function App() {
 
   const equivalentEstimate = useMemo(
     () =>
-      estimateEquivalentJlptLevel({
+      estimateEquivalentJlptLevelWithForms({
         packetsProgress: appState.packetsProgress,
         fallbackFirstPacket: firstPacketState,
         latestReport: appState.latestReport,
+        getPacketForms: tryOutFormsResolver,
       }),
-    [appState.latestReport, appState.packetsProgress, firstPacketState],
+    [
+      appState.latestReport,
+      appState.packetsProgress,
+      firstPacketState,
+      tryOutFormsResolver,
+    ],
   );
 
   const handleSelectTab = useCallback(
@@ -1628,7 +1960,15 @@ export default function App() {
       }
 
       const navigateToTab = () => {
-        pushNavHistory(`tab-${tab}`);
+        const nextRoute: AppUrlRoute =
+          tab === 'learn'
+            ? {
+                tab: 'learn',
+                sub: loadMateriTab(),
+                level: loadMateriLevel(),
+              }
+            : { tab };
+        pushNavHistory(`tab-${tab}`, nextRoute);
         setHomeFocusView(null);
         setAdminMessagesTabActive(false);
         setTabHistory((prev) => [...prev.slice(-9), tab]);
@@ -1651,6 +1991,19 @@ export default function App() {
       pushNavHistory,
       requestTryOutExit,
     ],
+  );
+
+  const handleLearnRouteChange = useCallback(
+    (sub: MateriTab, level: JlptLevel, mode: 'push' | 'replace') => {
+      setActiveLearnRoute({ sub, level });
+      const route: AppUrlRoute = { tab: 'learn', sub, level };
+      if (mode === 'push') {
+        pushNavHistory(`learn-${sub}`, route);
+      } else {
+        replaceNavRoute(route);
+      }
+    },
+    [pushNavHistory, replaceNavRoute],
   );
 
   const handleLogoSecretTrigger = useCallback(() => {
@@ -1688,7 +2041,7 @@ export default function App() {
 
   const handleOpenHomeFocus = useCallback(
     (view: 'challenges') => {
-      pushNavHistory(`home-${view}`);
+      pushNavHistory(`home-${view}`, { tab: 'home', view });
       setAdminMessagesTabActive(false);
       setHomeFocusView(view);
       if (activeTab !== 'home') {
@@ -1704,8 +2057,9 @@ export default function App() {
 
   const handleCloseHomeFocus = useCallback(() => {
     setHomeFocusView(null);
+    replaceNavRoute({ tab: 'home' });
     popHistoryOnUiClose();
-  }, [popHistoryOnUiClose]);
+  }, [popHistoryOnUiClose, replaceNavRoute]);
 
   const handleOpenTryOut = useCallback(() => {
     handleSelectTab('tryout');
@@ -1873,9 +2227,20 @@ export default function App() {
     [adminSessionToken],
   );
 
+  const arenaGeneratorRef = useRef<
+    typeof import('./utils/challengeArenaGenerator') | null
+  >(null);
+  const loadArenaGenerator = useCallback(async () => {
+    if (arenaGeneratorRef.current) return arenaGeneratorRef.current;
+    const mod = await import('./utils/challengeArenaGenerator');
+    arenaGeneratorRef.current = mod;
+    return mod;
+  }, []);
+
   const prepareCampaignStage = useCallback(
-    (stage: ChallengeStage): ChallengeStage => {
+    async (stage: ChallengeStage): Promise<ChallengeStage> => {
       if (stage.stageKind === 'blitz-mission') {
+        const { generateArenaQuestionBatch } = await loadArenaGenerator();
         const dynamicQuestions = generateArenaQuestionBatch({
           level: stage.jlptLevel,
           ankiCards: allVocabCards,
@@ -1893,7 +2258,7 @@ export default function App() {
       }
       return stage;
     },
-    [allBunpouItems, allVocabCards],
+    [allBunpouItems, allVocabCards, loadArenaGenerator],
   );
 
   const handleStartChallenge = useCallback(
@@ -1905,11 +2270,12 @@ export default function App() {
       ) {
         return;
       }
-      const prepared = prepareCampaignStage(stage);
-      pushNavHistory(`challenge-${prepared.id}`);
-      setChallengeHasProgress(false);
-      setChallengeRunNonce((n) => n + 1);
-      setActiveChallengeStage(prepared);
+      void prepareCampaignStage(stage).then((prepared) => {
+        pushNavHistory(`challenge-${prepared.id}`);
+        setChallengeHasProgress(false);
+        setChallengeRunNonce((n) => n + 1);
+        setActiveChallengeStage(prepared);
+      });
     },
     [
       allCampaignStageIds,
@@ -3127,10 +3493,17 @@ export default function App() {
     );
     const candidate =
       currentIdx >= 0 ? CHALLENGE_STAGES[currentIdx + 1] ?? null : null;
-    const nextStage = candidate ? prepareCampaignStage(candidate) : null;
-    setChallengeHasProgress(false);
-    setChallengeRunNonce((n) => n + 1);
-    setActiveChallengeStage(nextStage);
+    if (!candidate) {
+      setChallengeHasProgress(false);
+      setChallengeRunNonce((n) => n + 1);
+      setActiveChallengeStage(null);
+      return;
+    }
+    void prepareCampaignStage(candidate).then((nextStage) => {
+      setChallengeHasProgress(false);
+      setChallengeRunNonce((n) => n + 1);
+      setActiveChallengeStage(nextStage);
+    });
   }, [activeChallengeStage, prepareCampaignStage]);
 
   const handleAwardPracticeXp = useCallback(
@@ -3247,19 +3620,27 @@ export default function App() {
       if (!isJlptLevelUnlocked(level, arenaUnlockedLevel)) {
         return;
       }
-      const blitzStage = generateBlitzStage({
-        level,
-        ankiCards: allVocabCards,
-        bunpouItems: allBunpouItems,
-        seedSalt: `${Date.now()}`,
+      void loadArenaGenerator().then(({ generateBlitzStage }) => {
+        const blitzStage = generateBlitzStage({
+          level,
+          ankiCards: allVocabCards,
+          bunpouItems: allBunpouItems,
+          seedSalt: `${Date.now()}`,
+        });
+        if (blitzStage.questions.length === 0) return;
+        pushNavHistory(`challenge-${blitzStage.id}`);
+        setChallengeHasProgress(false);
+        setChallengeRunNonce((n) => n + 1);
+        setActiveChallengeStage(blitzStage);
       });
-      if (blitzStage.questions.length === 0) return;
-      pushNavHistory(`challenge-${blitzStage.id}`);
-      setChallengeHasProgress(false);
-      setChallengeRunNonce((n) => n + 1);
-      setActiveChallengeStage(blitzStage);
     },
-    [allBunpouItems, allVocabCards, arenaUnlockedLevel, pushNavHistory],
+    [
+      allBunpouItems,
+      allVocabCards,
+      arenaUnlockedLevel,
+      loadArenaGenerator,
+      pushNavHistory,
+    ],
   );
 
   const handleStartSurvival = useCallback(
@@ -3267,19 +3648,27 @@ export default function App() {
       if (!isJlptLevelUnlocked(level, arenaUnlockedLevel)) {
         return;
       }
-      const survivalStage = generateSurvivalStage({
-        level,
-        ankiCards: allVocabCards,
-        bunpouItems: allBunpouItems,
-        seedSalt: `${Date.now()}`,
+      void loadArenaGenerator().then(({ generateSurvivalStage }) => {
+        const survivalStage = generateSurvivalStage({
+          level,
+          ankiCards: allVocabCards,
+          bunpouItems: allBunpouItems,
+          seedSalt: `${Date.now()}`,
+        });
+        if (survivalStage.questions.length === 0) return;
+        pushNavHistory(`challenge-${survivalStage.id}`);
+        setChallengeHasProgress(false);
+        setChallengeRunNonce((n) => n + 1);
+        setActiveChallengeStage(survivalStage);
       });
-      if (survivalStage.questions.length === 0) return;
-      pushNavHistory(`challenge-${survivalStage.id}`);
-      setChallengeHasProgress(false);
-      setChallengeRunNonce((n) => n + 1);
-      setActiveChallengeStage(survivalStage);
     },
-    [allBunpouItems, allVocabCards, arenaUnlockedLevel, pushNavHistory],
+    [
+      allBunpouItems,
+      allVocabCards,
+      arenaUnlockedLevel,
+      loadArenaGenerator,
+      pushNavHistory,
+    ],
   );
 
   const handleCompleteDailyDrill = useCallback(
@@ -3466,30 +3855,50 @@ export default function App() {
               Lanjut tanpa login
             </button>
           </div>
-          <LoginScreen
-            onLoginSuccess={handleLoginSuccess}
-            onOpenLegal={(tab) => setLegalModalTab(tab)}
-            noticeMessage={accountDeletedNotice}
-          />
-          <LegalPrivacyModal
-            open={legalModalTab !== null}
-            initialTab={legalModalTab ?? 'privacy'}
-            isSignedIn={false}
-            onClose={() => setLegalModalTab(null)}
-          />
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-md px-4 pt-8">
+                <ScreenSectionSkeleton label="Memuat halaman masuk" />
+              </div>
+            }
+          >
+            <LazyLoginScreen
+              onLoginSuccess={handleLoginSuccess}
+              onOpenLegal={(tab) => setLegalModalTab(tab)}
+              noticeMessage={accountDeletedNotice}
+            />
+          </Suspense>
+          {legalModalTab !== null && (
+            <Suspense fallback={<ModalLoadingFallback />}>
+              <LazyLegalPrivacyModal
+                open={legalModalTab !== null}
+                initialTab={legalModalTab ?? 'privacy'}
+                isSignedIn={false}
+                onClose={() => setLegalModalTab(null)}
+              />
+            </Suspense>
+          )}
         </div>
       );
     }
     return (
       <>
         <OfflineStatusBanner />
-        <BeginnerOnboardingModal
-          initialLevel={beginnerProgress.level}
-          initialTargetHarian={beginnerProgress.targetHarian}
-          onFinish={handleFinishBeginnerOnboarding}
-          onSkip={handleSkipBeginnerOnboarding}
-          onOpenLogin={() => setShowLoginScreen(true)}
-        />
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-md px-4 pt-12">
+              <ScreenSectionSkeleton label="Memuat panduan awal" />
+            </div>
+          }
+        >
+          <LazyBeginnerOnboardingModal
+            initialLevel={beginnerProgress.level}
+            initialTargetHarian={beginnerProgress.targetHarian}
+            onFinish={handleFinishBeginnerOnboarding}
+            onSkip={handleSkipBeginnerOnboarding}
+            onOpenLogin={() => setShowLoginScreen(true)}
+          />
+        </Suspense>
       </>
     );
   }
@@ -3498,14 +3907,22 @@ export default function App() {
     return (
       <>
         <OfflineStatusBanner />
-        <OnboardingFlow
-          initialName={appState.onboarding.name || authProfile.name || ''}
-          initialGender={appState.onboarding.gender}
-          initialTargetLevel={appState.onboarding.targetLevel}
-          initialSelfAssessedLevel={appState.onboarding.selfAssessedLevel}
-          initialDailyMinutes={appState.onboarding.dailyMinutes}
-          onComplete={(settings) => void handleCompleteOnboarding(settings)}
-        />
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-md px-4 pt-12">
+              <ScreenSectionSkeleton label="Memuat pengaturan awal" />
+            </div>
+          }
+        >
+          <LazyOnboardingFlow
+            initialName={appState.onboarding.name || authProfile.name || ''}
+            initialGender={appState.onboarding.gender}
+            initialTargetLevel={appState.onboarding.targetLevel}
+            initialSelfAssessedLevel={appState.onboarding.selfAssessedLevel}
+            initialDailyMinutes={appState.onboarding.dailyMinutes}
+            onComplete={(settings) => void handleCompleteOnboarding(settings)}
+          />
+        </Suspense>
       </>
     );
   }
@@ -3648,51 +4065,53 @@ export default function App() {
               )}
 
               {activeTab === 'anki' && (
-                <AnkiN5Section
-                  userId={authProfile.uid}
-                  n5Cards={n5Cards}
-                  n4Cards={n4Cards}
-                  n3Cards={n3Cards}
-                  n2Cards={n2Cards}
-                  n1Cards={n1Cards}
-                  bunpouN5Cards={bunpouN5AnkiCards}
-                  bunpouN4Cards={bunpouN4AnkiCards}
-                  bunpouN3Cards={bunpouN3AnkiCards}
-                  bunpouCards={bunpouAnkiCards}
-                  bunpouN1Cards={bunpouN1AnkiCards}
-                  closeModalSignal={closeAnkiModalSignal}
-                  onStudyModalOpenChange={handleAnkiModalOpenChange}
-                  initialDeckId={
-                    isJlptLevelUnlocked(
-                      appState.onboarding.targetLevel,
-                      appState.onboarding.selfAssessedLevel,
-                    )
-                      ? appState.onboarding.targetLevel
-                      : appState.onboarding.selfAssessedLevel
-                  }
-                  unlockedLevel={appState.onboarding.selfAssessedLevel}
-                  deckStatus={deckStatus}
-                  ankiSrs={appState.ankiSrs}
-                  ankiEngine={appState.ankiEngine}
-                  onRateCard={handleRateAnkiCard}
-                  onUpdateDeckSettings={handleUpdateDeckSettings}
-                  onResetDeckSettings={handleResetDeckSettings}
-                  onUpdateDeckDaily={handleUpdateDeckDaily}
-                  onUpdateDeckSession={handleUpdateDeckSession}
-                  onExtendTodayReviewQuota={handleExtendTodayReviewQuota}
-                  onToggleSuspendCard={handleToggleSuspendAnkiCard}
-                  onResetDeckProgress={handleResetDeckProgress}
-                  onOpenProfile={() => handleSelectTab('profile')}
-                  onOpenWritingForWord={(word) =>
-                    setWritingStudioState({
-                      open: true,
-                      mode: 'kanji',
-                      seedText: word,
-                    })
-                  }
-                  beginnerTargetHarian={beginnerProgress.targetHarian}
-                  modeMahir={beginnerProgress.modeMahir}
-                />
+                <Suspense fallback={<AnkiDeckSkeleton />}>
+                  <LazyAnkiN5Section
+                    userId={authProfile.uid}
+                    n5Cards={n5Cards}
+                    n4Cards={n4Cards}
+                    n3Cards={n3Cards}
+                    n2Cards={n2Cards}
+                    n1Cards={n1Cards}
+                    bunpouN5Cards={bunpouN5AnkiCards}
+                    bunpouN4Cards={bunpouN4AnkiCards}
+                    bunpouN3Cards={bunpouN3AnkiCards}
+                    bunpouCards={bunpouAnkiCards}
+                    bunpouN1Cards={bunpouN1AnkiCards}
+                    closeModalSignal={closeAnkiModalSignal}
+                    onStudyModalOpenChange={handleAnkiModalOpenChange}
+                    initialDeckId={
+                      isJlptLevelUnlocked(
+                        appState.onboarding.targetLevel,
+                        appState.onboarding.selfAssessedLevel,
+                      )
+                        ? appState.onboarding.targetLevel
+                        : appState.onboarding.selfAssessedLevel
+                    }
+                    unlockedLevel={appState.onboarding.selfAssessedLevel}
+                    deckStatus={deckStatus}
+                    ankiSrs={appState.ankiSrs}
+                    ankiEngine={appState.ankiEngine}
+                    onRateCard={handleRateAnkiCard}
+                    onUpdateDeckSettings={handleUpdateDeckSettings}
+                    onResetDeckSettings={handleResetDeckSettings}
+                    onUpdateDeckDaily={handleUpdateDeckDaily}
+                    onUpdateDeckSession={handleUpdateDeckSession}
+                    onExtendTodayReviewQuota={handleExtendTodayReviewQuota}
+                    onToggleSuspendCard={handleToggleSuspendAnkiCard}
+                    onResetDeckProgress={handleResetDeckProgress}
+                    onOpenProfile={() => handleSelectTab('profile')}
+                    onOpenWritingForWord={(word) =>
+                      setWritingStudioState({
+                        open: true,
+                        mode: 'kanji',
+                        seedText: word,
+                      })
+                    }
+                    beginnerTargetHarian={beginnerProgress.targetHarian}
+                    modeMahir={beginnerProgress.modeMahir}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'tryout' && (
@@ -3747,87 +4166,95 @@ export default function App() {
               )}
 
               {activeTab === 'learn' && (
-                <LearnScreen
-                  unlockedLevel={appState.onboarding.selfAssessedLevel}
-                  bunpouN5Items={bunpouN5Items}
-                  bunpouN4Items={bunpouN4Items}
-                  bunpouN3Items={bunpouN3Items}
-                  bunpouN2Items={bunpouN2Items}
-                  bunpouN1Items={bunpouN1Items}
-                  reviewedLessonIds={appState.activityLog.reviewedLessonIds}
-                  ankiSrs={appState.ankiSrs}
-                  beginnerProgress={beginnerProgress}
-                  externalLessonTarget={externalLessonTarget}
-                  onMarkLessonReviewed={handleMarkLessonReviewed}
-                  onAwardPracticeXp={handleAwardPracticeXp}
-                  onOpenDictionary={() => setDictionaryOpen(true)}
-                  onOpenKanjiWriting={(entries, startIndex, label) =>
-                    setWritingStudioState({
-                      open: true,
-                      mode: 'kanji',
-                      kanjiEntries: entries,
-                      initialIndex: startIndex ?? 0,
-                      contextLabel: label,
-                    })
-                  }
-                  onOpenKanaWriting={(mode) =>
-                    setWritingStudioState({
-                      open: true,
-                      mode,
-                    })
-                  }
-                  onNavigateProfile={() => handleSelectTab('profile')}
-                  onOpenTryOut={handleOpenTryOut}
-                  onNavigate={handleSelectTab}
-                />
+                <Suspense fallback={<ScreenSectionSkeleton label="Memuat halaman Materi" />}>
+                  <LazyLearnScreen
+                    unlockedLevel={appState.onboarding.selfAssessedLevel}
+                    bunpouN5Items={bunpouN5Items}
+                    bunpouN4Items={bunpouN4Items}
+                    bunpouN3Items={bunpouN3Items}
+                    bunpouN2Items={bunpouN2Items}
+                    bunpouN1Items={bunpouN1Items}
+                    reviewedLessonIds={appState.activityLog.reviewedLessonIds}
+                    ankiSrs={appState.ankiSrs}
+                    beginnerProgress={beginnerProgress}
+                    externalLessonTarget={externalLessonTarget}
+                    onMarkLessonReviewed={handleMarkLessonReviewed}
+                    onAwardPracticeXp={handleAwardPracticeXp}
+                    onOpenDictionary={() => setDictionaryOpen(true)}
+                    onOpenKanjiWriting={(entries, startIndex, label) =>
+                      setWritingStudioState({
+                        open: true,
+                        mode: 'kanji',
+                        kanjiEntries: entries,
+                        initialIndex: startIndex ?? 0,
+                        contextLabel: label,
+                      })
+                    }
+                    onOpenKanaWriting={(mode) =>
+                      setWritingStudioState({
+                        open: true,
+                        mode,
+                      })
+                    }
+                    onNavigateProfile={() => handleSelectTab('profile')}
+                    onOpenTryOut={handleOpenTryOut}
+                    onNavigate={handleSelectTab}
+                    urlSync={learnUrlSync}
+                    onRouteChange={handleLearnRouteChange}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'profile' && (
-                <ProfileScreen
-                  levelProgress={levelProgress}
-                  totalStars={totalStars}
-                  completedStagesCount={completedCampaignStagesCount}
-                  studiedAnkiCount={learnedAnkiCount}
-                  dueAnkiCount={dueAnkiCount}
-                  totalAnkiDeckCount={totalAnkiDeckCount}
-                  activityLog={appState.activityLog}
-                  equivalentEstimate={equivalentEstimate}
-                  onboarding={appState.onboarding}
-                  account={{
-                    username: authProfile.username,
-                    email: authProfile.email,
-                  }}
-                  onUpdateOnboarding={(next) =>
-                    setAppState((prev) => ({
-                      ...prev,
-                      onboarding: { ...prev.onboarding, ...next },
-                    }))
-                  }
-                  onNavigateTryOut={handleOpenTryOut}
-                  onOpenSettings={handleOpenSettings}
-                  onOpenFeedback={() => setFeedbackModalOpen(true)}
-                  onOpenLegal={(tab) => setLegalModalTab(tab)}
-                  onOpenDeleteAccount={
-                    canDeleteFirebaseAccount
-                      ? () => setDeleteAccountModalOpen(true)
-                      : undefined
-                  }
-                  onLogout={handleLogout}
-                />
+                <Suspense fallback={<ScreenSectionSkeleton label="Memuat halaman Profil" />}>
+                  <LazyProfileScreen
+                    levelProgress={levelProgress}
+                    totalStars={totalStars}
+                    completedStagesCount={completedCampaignStagesCount}
+                    studiedAnkiCount={learnedAnkiCount}
+                    dueAnkiCount={dueAnkiCount}
+                    totalAnkiDeckCount={totalAnkiDeckCount}
+                    activityLog={appState.activityLog}
+                    equivalentEstimate={equivalentEstimate}
+                    onboarding={appState.onboarding}
+                    account={{
+                      username: authProfile.username,
+                      email: authProfile.email,
+                    }}
+                    onUpdateOnboarding={(next) =>
+                      setAppState((prev) => ({
+                        ...prev,
+                        onboarding: { ...prev.onboarding, ...next },
+                      }))
+                    }
+                    onNavigateTryOut={handleOpenTryOut}
+                    onOpenSettings={handleOpenSettings}
+                    onOpenFeedback={() => setFeedbackModalOpen(true)}
+                    onOpenLegal={(tab) => setLegalModalTab(tab)}
+                    onOpenDeleteAccount={
+                      canDeleteFirebaseAccount
+                        ? () => setDeleteAccountModalOpen(true)
+                        : undefined
+                    }
+                    onLogout={handleLogout}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'messages' && adminSessionToken && (
-                <AdminDashboardScreen
-                  adminToken={adminSessionToken}
-                  onLockAdmin={handleLockAdmin}
-                  onSessionExpired={handleAdminSessionExpired}
-                  onSummaryChange={(nextSummary) =>
-                    setAdminOpenMessagesCount(nextSummary.open)
-                  }
-                  onUpgradeToFirebaseAdmin={() =>
-                    setAdminSessionToken(FIREBASE_ADMIN_TOKEN)
-                  }
-                />
+                <Suspense fallback={<ScreenSectionSkeleton label="Memuat kotak pesan admin" />}>
+                  <LazyAdminDashboardScreen
+                    adminToken={adminSessionToken}
+                    onLockAdmin={handleLockAdmin}
+                    onSessionExpired={handleAdminSessionExpired}
+                    onSummaryChange={(nextSummary) =>
+                      setAdminOpenMessagesCount(nextSummary.open)
+                    }
+                    onUpgradeToFirebaseAdmin={() =>
+                      setAdminSessionToken(FIREBASE_ADMIN_TOKEN)
+                    }
+                  />
+                </Suspense>
               )}
             </motion.div>
           </AnimatePresence>
@@ -3842,267 +4269,311 @@ export default function App() {
         unreadMessagesCount={adminOpenMessagesCount}
       />
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={handleCloseSettings}
-        themeMode={themeMode}
-        textScale={appState.textScale}
-        onboarding={appState.onboarding}
-        reminder={appState.reminder}
-        onChangeThemeMode={setThemeMode}
-        onChangeTextScale={(scale: TextScale) =>
-          setAppState((prev) => ({ ...prev, textScale: scale }))
-        }
-        onUpdateOnboarding={(next) => {
-          if (next.targetLevel) {
-            setBeginnerLevel(next.targetLevel);
-          }
-          setAppState((prev) => ({
-            ...prev,
-            onboarding: { ...prev.onboarding, ...next },
-          }));
-        }}
-        onUpdateReminder={(next) =>
-          setAppState((prev) => ({ ...prev, reminder: next }))
-        }
-        onResetAllProgress={handleResetAllProgress}
-        accountUsername={authProfile.username}
-        accountEmail={authProfile.email}
-        onOpenFeedback={() => setFeedbackModalOpen(true)}
-        onOpenLegal={(tab) => setLegalModalTab(tab)}
-        onOpenDeleteAccount={
-          canDeleteFirebaseAccount
-            ? () => setDeleteAccountModalOpen(true)
-            : undefined
-        }
-        onLogout={handleLogout}
-        beginnerProgress={beginnerProgress}
-        onChangeModeMahir={(nextMode) => setBeginnerModeMahir(nextMode)}
-        onChangeTargetHarian={(nextTarget) => {
-          setBeginnerTargetHarian(nextTarget);
-          const mins =
-            DAILY_TARGET_OPTIONS.find((opt) => opt.value === nextTarget)
-              ?.estMinutes ?? 15;
-          setAppState((prev) => ({
-            ...prev,
-            onboarding: { ...prev.onboarding, dailyMinutes: mins },
-          }));
-        }}
-      />
+      {settingsOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazySettingsModal
+            open={settingsOpen}
+            onClose={handleCloseSettings}
+            themeMode={themeMode}
+            textScale={appState.textScale}
+            onboarding={appState.onboarding}
+            reminder={appState.reminder}
+            onChangeThemeMode={setThemeMode}
+            onChangeTextScale={(scale: TextScale) =>
+              setAppState((prev) => ({ ...prev, textScale: scale }))
+            }
+            onUpdateOnboarding={(next) => {
+              if (next.targetLevel) {
+                setBeginnerLevel(next.targetLevel);
+              }
+              setAppState((prev) => ({
+                ...prev,
+                onboarding: { ...prev.onboarding, ...next },
+              }));
+            }}
+            onUpdateReminder={(next) =>
+              setAppState((prev) => ({ ...prev, reminder: next }))
+            }
+            onResetAllProgress={handleResetAllProgress}
+            accountUsername={authProfile.username}
+            accountEmail={authProfile.email}
+            onOpenFeedback={() => setFeedbackModalOpen(true)}
+            onOpenLegal={(tab) => setLegalModalTab(tab)}
+            onOpenDeleteAccount={
+              canDeleteFirebaseAccount
+                ? () => setDeleteAccountModalOpen(true)
+                : undefined
+            }
+            onLogout={handleLogout}
+            beginnerProgress={beginnerProgress}
+            onChangeModeMahir={(nextMode) => setBeginnerModeMahir(nextMode)}
+            onChangeTargetHarian={(nextTarget) => {
+              setBeginnerTargetHarian(nextTarget);
+              const mins =
+                DAILY_TARGET_OPTIONS.find((opt) => opt.value === nextTarget)
+                  ?.estMinutes ?? 15;
+              setAppState((prev) => ({
+                ...prev,
+                onboarding: { ...prev.onboarding, dailyMinutes: mins },
+              }));
+            }}
+          />
+        </Suspense>
+      )}
 
-      <BetaFeedbackModal
-        open={feedbackModalOpen}
-        onClose={() => setFeedbackModalOpen(false)}
-        userId={authProfile.uid}
-        username={authProfile.username}
-        accountEmail={authProfile.email}
-        jlptLevel={appState.onboarding.targetLevel}
-        defaultScreen={
-          activeTab === 'home' && homeFocusView === 'challenges'
-            ? 'challenge'
-            : activeTab === 'messages'
-              ? 'other'
-              : activeTab
-        }
-        onSubmitted={() => {
-          if (adminSessionToken) {
-            setAdminOpenMessagesCount((c) => c + 1);
-          }
-        }}
-      />
+      {feedbackModalOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyBetaFeedbackModal
+            open={feedbackModalOpen}
+            onClose={() => setFeedbackModalOpen(false)}
+            userId={authProfile.uid}
+            username={authProfile.username}
+            accountEmail={authProfile.email}
+            jlptLevel={appState.onboarding.targetLevel}
+            defaultScreen={
+              activeTab === 'home' && homeFocusView === 'challenges'
+                ? 'challenge'
+                : activeTab === 'messages'
+                  ? 'other'
+                  : activeTab
+            }
+            onSubmitted={() => {
+              if (adminSessionToken) {
+                setAdminOpenMessagesCount((c) => c + 1);
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
-      <AdminLoginModal
-        open={adminLoginModalOpen}
-        onClose={() => setAdminLoginModalOpen(false)}
-        onAuthenticated={handleAdminAuthenticated}
-      />
+      {adminLoginModalOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyAdminLoginModal
+            open={adminLoginModalOpen}
+            onClose={() => setAdminLoginModalOpen(false)}
+            onAuthenticated={handleAdminAuthenticated}
+          />
+        </Suspense>
+      )}
 
-      <LegalPrivacyModal
-        open={legalModalTab !== null}
-        initialTab={legalModalTab ?? 'privacy'}
-        isSignedIn={canDeleteFirebaseAccount}
-        onClose={() => setLegalModalTab(null)}
-        onRequestDeleteAccount={
-          canDeleteFirebaseAccount
-            ? () => setDeleteAccountModalOpen(true)
-            : undefined
-        }
-      />
+      {legalModalTab !== null && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyLegalPrivacyModal
+            open={legalModalTab !== null}
+            initialTab={legalModalTab ?? 'privacy'}
+            isSignedIn={canDeleteFirebaseAccount}
+            onClose={() => setLegalModalTab(null)}
+            onRequestDeleteAccount={
+              canDeleteFirebaseAccount
+                ? () => setDeleteAccountModalOpen(true)
+                : undefined
+            }
+          />
+        </Suspense>
+      )}
 
-      <DeleteAccountModal
-        open={deleteAccountModalOpen}
-        uid={authProfile.uid}
-        username={authProfile.username}
-        email={authProfile.email}
-        onClose={() => setDeleteAccountModalOpen(false)}
-        onDeleted={handleAccountDeleted}
-      />
+      {deleteAccountModalOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyDeleteAccountModal
+            open={deleteAccountModalOpen}
+            uid={authProfile.uid}
+            username={authProfile.username}
+            email={authProfile.email}
+            onClose={() => setDeleteAccountModalOpen(false)}
+            onDeleted={handleAccountDeleted}
+          />
+        </Suspense>
+      )}
 
-      <BeginnerHelpModal
-        open={helpModalOpen}
-        onClose={handleCloseHelp}
-        onJumpToKana={handleJumpToKanaFromHelp}
-        onJumpToAnki={() => handleSelectTab('anki')}
-        onJumpToLearn={() => handleSelectTab('learn')}
-        onJumpToTryOut={() => handleSelectTab('tryout')}
-        onOpenSettings={() => {
-          setHelpModalOpen(false);
-          setSettingsOpen(true);
-        }}
-      />
+      {helpModalOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyBeginnerHelpModal
+            open={helpModalOpen}
+            onClose={handleCloseHelp}
+            onJumpToKana={handleJumpToKanaFromHelp}
+            onJumpToAnki={() => handleSelectTab('anki')}
+            onJumpToLearn={() => handleSelectTab('learn')}
+            onJumpToTryOut={() => handleSelectTab('tryout')}
+            onOpenSettings={() => {
+              setHelpModalOpen(false);
+              setSettingsOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {activeChallengeStage && (
-        <ChallengeRunnerModal
-          key={`${activeChallengeStage.id}-${challengeRunNonce}`}
-          stage={activeChallengeStage}
-          mascotLevel={levelProgress.level}
-          mascotGender={appState.onboarding.gender}
-          previousBestStars={
-            mergedCompletedLevels[activeChallengeStage.id]?.stars ?? 0
-          }
-          previousBestScore={
-            activeChallengeStage.mode === 'blitz'
-              ? appState.gameProgress.arcadeRecords?.blitzBestByLevel[
-                  activeChallengeStage.jlptLevel
-                ]?.bestScore ?? 0
-              : activeChallengeStage.mode === 'survival'
-                ? appState.gameProgress.arcadeRecords?.survivalBestByLevel[
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyChallengeRunnerModal
+            key={`${activeChallengeStage.id}-${challengeRunNonce}`}
+            stage={activeChallengeStage}
+            mascotLevel={levelProgress.level}
+            mascotGender={appState.onboarding.gender}
+            previousBestStars={
+              mergedCompletedLevels[activeChallengeStage.id]?.stars ?? 0
+            }
+            previousBestScore={
+              activeChallengeStage.mode === 'blitz'
+                ? appState.gameProgress.arcadeRecords?.blitzBestByLevel[
                     activeChallengeStage.jlptLevel
                   ]?.bestScore ?? 0
-                : 0
-          }
-          previousBestCleared={
-            activeChallengeStage.mode === 'survival'
-              ? appState.gameProgress.arcadeRecords?.survivalBestByLevel[
-                  activeChallengeStage.jlptLevel
-                ]?.bestCleared ?? 0
-              : 0
-          }
-          hasNextStage={hasNextStage}
-          onRequestMoreQuestions={
-            activeChallengeStage.mode === 'survival' ||
-            activeChallengeStage.mode === 'blitz'
-              ? (wave) =>
-                  generateArenaQuestionBatch({
-                    level: activeChallengeStage.jlptLevel,
-                    ankiCards: allVocabCards,
-                    bunpouItems: allBunpouItems,
-                    seedSalt: `${activeChallengeStage.id}-${Date.now()}`,
-                    count: 16,
-                    mode: activeChallengeStage.mode as 'blitz' | 'survival',
-                    wave,
-                  })
-              : undefined
-          }
-          onShuffleNewSet={
-            activeChallengeStage.stageKind === 'blitz-mission'
-              ? () => {
-                  const baseStage =
-                    CHALLENGE_STAGES.find(
-                      (s) => s.id === activeChallengeStage.id,
-                    ) ?? activeChallengeStage;
-                  setChallengeHasProgress(false);
-                  setChallengeRunNonce((n) => n + 1);
-                  setActiveChallengeStage(prepareCampaignStage(baseStage));
-                }
-              : activeChallengeStage.mode === 'blitz'
-                ? () => handleStartBlitz(activeChallengeStage.jlptLevel)
                 : activeChallengeStage.mode === 'survival'
-                  ? () => handleStartSurvival(activeChallengeStage.jlptLevel)
-                  : undefined
-          }
-          onComplete={handleCompleteChallenge}
-          onProgressChange={setChallengeHasProgress}
-          onNextStage={handleNextChallengeStage}
-          onClose={handleAttemptCloseChallenge}
-        />
+                  ? appState.gameProgress.arcadeRecords?.survivalBestByLevel[
+                      activeChallengeStage.jlptLevel
+                    ]?.bestScore ?? 0
+                  : 0
+            }
+            previousBestCleared={
+              activeChallengeStage.mode === 'survival'
+                ? appState.gameProgress.arcadeRecords?.survivalBestByLevel[
+                    activeChallengeStage.jlptLevel
+                  ]?.bestCleared ?? 0
+                : 0
+            }
+            hasNextStage={hasNextStage}
+            onRequestMoreQuestions={
+              activeChallengeStage.mode === 'survival' ||
+              activeChallengeStage.mode === 'blitz'
+                ? (wave) =>
+                    arenaGeneratorRef.current
+                      ? arenaGeneratorRef.current.generateArenaQuestionBatch({
+                          level: activeChallengeStage.jlptLevel,
+                          ankiCards: allVocabCards,
+                          bunpouItems: allBunpouItems,
+                          seedSalt: `${activeChallengeStage.id}-${Date.now()}`,
+                          count: 16,
+                          mode: activeChallengeStage.mode as
+                            | 'blitz'
+                            | 'survival',
+                          wave,
+                        })
+                      : []
+                : undefined
+            }
+            onShuffleNewSet={
+              activeChallengeStage.stageKind === 'blitz-mission'
+                ? () => {
+                    const baseStage =
+                      CHALLENGE_STAGES.find(
+                        (s) => s.id === activeChallengeStage.id,
+                      ) ?? activeChallengeStage;
+                    void prepareCampaignStage(baseStage).then((prepared) => {
+                      setChallengeHasProgress(false);
+                      setChallengeRunNonce((n) => n + 1);
+                      setActiveChallengeStage(prepared);
+                    });
+                  }
+                : activeChallengeStage.mode === 'blitz'
+                  ? () => handleStartBlitz(activeChallengeStage.jlptLevel)
+                  : activeChallengeStage.mode === 'survival'
+                    ? () => handleStartSurvival(activeChallengeStage.jlptLevel)
+                    : undefined
+            }
+            onComplete={handleCompleteChallenge}
+            onProgressChange={setChallengeHasProgress}
+            onNextStage={handleNextChallengeStage}
+            onClose={handleAttemptCloseChallenge}
+          />
+        </Suspense>
       )}
 
       {activeDailyDrill && (
-        <ChallengeRunnerModal
-          key={activeDailyDrill.stage.id}
-          stage={activeDailyDrill.stage}
-          mascotLevel={levelProgress.level}
-          mascotGender={appState.onboarding.gender}
-          previousBestStars={0}
-          hasNextStage={false}
-          unlimitedHearts
-          headerLabel={`Daily Drill · ${activeDailyDrill.stage.jlptLevel}`}
-          closeButtonLabel="Kembali ke Arena Tantangan"
-          onShuffleNewSet={() =>
-            handleStartDailyDrill(
-              activeDailyDrill.count,
-              activeDailyDrill.shuffleIndex + 1,
-            )
-          }
-          onComplete={handleCompleteDailyDrill}
-          onNextStage={() => {}}
-          onClose={() => setActiveDailyDrill(null)}
-        />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyChallengeRunnerModal
+            key={activeDailyDrill.stage.id}
+            stage={activeDailyDrill.stage}
+            mascotLevel={levelProgress.level}
+            mascotGender={appState.onboarding.gender}
+            previousBestStars={0}
+            hasNextStage={false}
+            unlimitedHearts
+            headerLabel={`Daily Drill · ${activeDailyDrill.stage.jlptLevel}`}
+            closeButtonLabel="Kembali ke Arena Tantangan"
+            onShuffleNewSet={() =>
+              handleStartDailyDrill(
+                activeDailyDrill.count,
+                activeDailyDrill.shuffleIndex + 1,
+              )
+            }
+            onComplete={handleCompleteDailyDrill}
+            onNextStage={() => {}}
+            onClose={() => setActiveDailyDrill(null)}
+          />
+        </Suspense>
       )}
 
       {difficultDrillOpen && (
-        <DifficultDrillModal
-          cards={difficultCards}
-          onMarkRemembered={handleMarkDifficultDrillRemembered}
-          onClose={() => setDifficultDrillOpen(false)}
-        />
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyDifficultDrillModal
+            cards={difficultCards}
+            onMarkRemembered={handleMarkDifficultDrillRemembered}
+            onClose={() => setDifficultDrillOpen(false)}
+          />
+        </Suspense>
       )}
 
-      <VocabDictionaryModal
-        open={dictionaryOpen}
-        cards={allVocabCards}
-        bunpouItems={allBunpouItems}
-        ankiSrs={appState.ankiSrs}
-        againIds={appState.ankiProgress.againIds}
-        onToggleDifficultCard={handleToggleDifficultCard}
-        onOpenWritingForWord={(word) => {
-          setDictionaryOpen(false);
-          setWritingStudioState({
-            open: true,
-            mode: 'kanji',
-            seedText: word,
-          });
-        }}
-        onOpenKanjiWriting={(entries, startIndex, label) => {
-          setDictionaryOpen(false);
-          setWritingStudioState({
-            open: true,
-            mode: 'kanji',
-            kanjiEntries: entries,
-            initialIndex: startIndex ?? 0,
-            contextLabel: label,
-          });
-        }}
-        onClose={() => setDictionaryOpen(false)}
-      />
+      {dictionaryOpen && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyVocabDictionaryModal
+            open={dictionaryOpen}
+            cards={allVocabCards}
+            bunpouItems={allBunpouItems}
+            ankiSrs={appState.ankiSrs}
+            againIds={appState.ankiProgress.againIds}
+            onToggleDifficultCard={handleToggleDifficultCard}
+            onOpenWritingForWord={(word) => {
+              setDictionaryOpen(false);
+              setWritingStudioState({
+                open: true,
+                mode: 'kanji',
+                seedText: word,
+              });
+            }}
+            onOpenKanjiWriting={(entries, startIndex, label) => {
+              setDictionaryOpen(false);
+              setWritingStudioState({
+                open: true,
+                mode: 'kanji',
+                kanjiEntries: entries,
+                initialIndex: startIndex ?? 0,
+                contextLabel: label,
+              });
+            }}
+            onClose={() => setDictionaryOpen(false)}
+          />
+        </Suspense>
+      )}
 
-      <WritingStudioModal
-        open={writingStudioState.open}
-        cards={allVocabCards}
-        difficultCardIds={difficultCardIdSet}
-        unlockedLevel={appState.onboarding.selfAssessedLevel}
-        initialMode={writingStudioState.mode}
-        initialSeedText={writingStudioState.seedText}
-        initialKanjiEntries={writingStudioState.kanjiEntries}
-        initialIndex={writingStudioState.initialIndex}
-        initialContextLabel={writingStudioState.contextLabel}
-        onCompletePractice={(practicedCount) => {
-          if (practicedCount >= 1) {
-            handleAwardPracticeXp(Math.min(30, practicedCount * 5), 'learn');
-          }
-        }}
-        onClose={() =>
-          setWritingStudioState((prev) => ({
-            ...prev,
-            open: false,
-            seedText: undefined,
-            kanjiEntries: undefined,
-            initialIndex: undefined,
-            contextLabel: undefined,
-          }))
-        }
-      />
+      {writingStudioState.open && (
+        <Suspense fallback={<ModalLoadingFallback />}>
+          <LazyWritingStudioModal
+            open={writingStudioState.open}
+            cards={allVocabCards}
+            difficultCardIds={difficultCardIdSet}
+            unlockedLevel={appState.onboarding.selfAssessedLevel}
+            initialMode={writingStudioState.mode}
+            initialSeedText={writingStudioState.seedText}
+            initialKanjiEntries={writingStudioState.kanjiEntries}
+            initialIndex={writingStudioState.initialIndex}
+            initialContextLabel={writingStudioState.contextLabel}
+            onCompletePractice={(practicedCount) => {
+              if (practicedCount >= 1) {
+                handleAwardPracticeXp(Math.min(30, practicedCount * 5), 'learn');
+              }
+            }}
+            onClose={() =>
+              setWritingStudioState((prev) => ({
+                ...prev,
+                open: false,
+                seedText: undefined,
+                kanjiEntries: undefined,
+                initialIndex: undefined,
+                contextLabel: undefined,
+              }))
+            }
+          />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         open={exitConfirm !== null}

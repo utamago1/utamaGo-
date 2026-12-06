@@ -86,4 +86,33 @@ describe('foundationsProgress', () => {
     assert.equal(counts.completedDokkai, 1);
     assert.equal(counts.completedChoukai, 1);
   });
+
+  it('merges local and remote progress monotonically without losing cross-device data', async () => {
+    const {
+      hasAnyFoundationsProgress,
+      mergeFoundationsProgress,
+    } = await import('./foundationsProgress');
+
+    const localStore = createMemoryStorage();
+    recordKanaCharStudied('hiragana', 'a', localStore);
+    recordKanaQuizResult('hiragana', 7, 10, '2026-12-05T08:00:00.000Z', localStore);
+    recordFondasiQuizResult('konjugasi', 8, 8, '2026-12-05T09:00:00.000Z', localStore);
+
+    const remoteStore = createMemoryStorage();
+    recordKanaCharStudied('hiragana', 'i', remoteStore);
+    recordKanaCharStudied('katakana', 'a', remoteStore);
+    recordKanaQuizResult('hiragana', 9, 10, '2026-12-05T10:00:00.000Z', remoteStore);
+    recordMiniPracticeResult('dokkai', 'dokkai-n5-1', 2, 2, '2026-12-05T10:30:00.000Z', remoteStore);
+
+    const local = loadFoundationsProgress(localStore);
+    const remote = loadFoundationsProgress(remoteStore);
+    assert.equal(hasAnyFoundationsProgress(local), true);
+
+    const merged = mergeFoundationsProgress(local, remote);
+    assert.equal(countStudiedKanaForScript(merged, 'hiragana'), 2);
+    assert.equal(countStudiedKanaForScript(merged, 'katakana'), 1);
+    assert.equal(merged.kana.hiragana.bestScore, 9);
+    assert.equal(merged.fondasi.quizzes.konjugasi.bestScore, 8);
+    assert.equal(merged.fondasi.dokkai['dokkai-n5-1']?.bestScore, 2);
+  });
 });
