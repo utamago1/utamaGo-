@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
   BookOpen,
   CheckCircle2,
   Eye,
@@ -68,6 +69,13 @@ import {
 } from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
+import {
+  isStudyItemSaved,
+  loadStudyNotes,
+  subscribeStudyNotes,
+  toggleStudyBookmark,
+  type StudyNotesStore,
+} from '../utils/studyNotes';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
 type FondasiSlot = 'slot1' | 'slot2' | 'slot3' | 'mini-practice';
@@ -101,16 +109,28 @@ function InlineFoundationQuiz({
 }) {
   const { t } = useLanguage();
   const [activeItems, setActiveItems] = useState<FoundationQuizItem[]>(items);
-  const [isRetryMode, setIsRetryMode] = useState(false);
+  const [sessionMode, setSessionMode] = useState<'all' | 'missed' | 'saved'>('all');
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [missedItems, setMissedItems] = useState<FoundationQuizItem[]>([]);
   const [done, setDone] = useState(false);
+  const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
+    loadStudyNotes(),
+  );
+
+  useEffect(() => subscribeStudyNotes(setStudyNotes), []);
+
+  const savedItemsInDrill = useMemo(
+    () => items.filter((item) => isStudyItemSaved(studyNotes, 'fondasi', item.id)),
+    [items, studyNotes],
+  );
+
+  const isRetryMode = sessionMode !== 'all';
 
   useEffect(() => {
     setActiveItems(items);
-    setIsRetryMode(false);
+    setSessionMode('all');
     setIndex(0);
     setPicked(null);
     setScore(0);
@@ -121,7 +141,7 @@ function InlineFoundationQuiz({
   const reset = () => {
     vibrateTap();
     setActiveItems(items);
-    setIsRetryMode(false);
+    setSessionMode('all');
     setIndex(0);
     setPicked(null);
     setScore(0);
@@ -133,7 +153,19 @@ function InlineFoundationQuiz({
     if (missedItems.length === 0) return;
     vibrateTap();
     setActiveItems([...missedItems]);
-    setIsRetryMode(true);
+    setSessionMode('missed');
+    setIndex(0);
+    setPicked(null);
+    setScore(0);
+    setMissedItems([]);
+    setDone(false);
+  };
+
+  const startPracticeSaved = () => {
+    if (savedItemsInDrill.length === 0) return;
+    vibrateTap();
+    setActiveItems([...savedItemsInDrill]);
+    setSessionMode('saved');
     setIndex(0);
     setPicked(null);
     setScore(0);
@@ -143,6 +175,7 @@ function InlineFoundationQuiz({
 
   const current = activeItems[index];
   if (!current) return null;
+  const currentSaved = isStudyItemSaved(studyNotes, 'fondasi', current.id);
 
   const handlePick = (optIdx: number) => {
     if (picked !== null || done) return;
@@ -182,9 +215,14 @@ function InlineFoundationQuiz({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3 text-xs text-on-surface-variant">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-display font-bold text-on-surface">{title}</span>
-          {isRetryMode && (
+          {sessionMode === 'missed' && (
             <span className="text-[11px] font-semibold text-primary">
               · {t('Ulangi yang Salah', 'Retry Missed')}
+            </span>
+          )}
+          {sessionMode === 'saved' && (
+            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              · {t('Daftar Disimpan', 'Saved List')}
             </span>
           )}
           {!isRetryMode && bestRecord && bestRecord.attempts > 0 && (
@@ -193,11 +231,28 @@ function InlineFoundationQuiz({
             </span>
           )}
         </div>
-        <span className="font-mono font-bold tabular-nums">
-          {done
-            ? `${score}/${activeItems.length}`
-            : `${index + 1}/${activeItems.length}`}
-        </span>
+        <div className="flex items-center gap-2">
+          {savedItemsInDrill.length > 0 && sessionMode !== 'saved' && (
+            <button
+              type="button"
+              onClick={startPracticeSaved}
+              className="m3-tactile inline-flex min-h-[32px] items-center gap-1 whitespace-nowrap rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:border-amber-500 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <Bookmark className="h-3 w-3 fill-current" aria-hidden="true" />
+              <span>
+                {t(
+                  `Ulangi Disimpan (${savedItemsInDrill.length})`,
+                  `Saved (${savedItemsInDrill.length})`,
+                )}
+              </span>
+            </button>
+          )}
+          <span className="font-mono font-bold tabular-nums">
+            {done
+              ? `${score}/${activeItems.length}`
+              : `${index + 1}/${activeItems.length}`}
+          </span>
+        </div>
       </div>
 
       {done ? (
@@ -233,38 +288,71 @@ function InlineFoundationQuiz({
                 )}
               </p>
               <ul className="mt-2.5 divide-y divide-outline-variant/70">
-                {missedItems.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-start justify-between gap-2.5 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-jp text-xs font-bold text-on-surface sm:text-sm">
-                        {item.prompt}
-                      </p>
-                      <p className="font-jp text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                        {t('Jawaban benar:', 'Correct:')}{' '}
-                        {item.options[item.correctIndex]}
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-on-surface-variant">
-                        {item.explanationId}
-                      </p>
-                    </div>
-                    {item.speechText && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          vibrateTap();
-                          speakJapanese(item.speechText!);
-                        }}
-                        aria-label={t('Putar audio jawaban', 'Play answer audio')}
-                        className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
-                      >
-                        <Volume2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {missedItems.map((item) => {
+                  const saved = isStudyItemSaved(studyNotes, 'fondasi', item.id);
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-start justify-between gap-2.5 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="font-jp text-xs font-bold text-on-surface sm:text-sm">
+                          {item.prompt}
+                        </p>
+                        <p className="font-jp text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                          {t('Jawaban benar:', 'Correct:')}{' '}
+                          {item.options[item.correctIndex]}
+                        </p>
+                        <p className="text-[11px] leading-relaxed text-on-surface-variant">
+                          {item.explanationId}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            vibrateTap();
+                            toggleStudyBookmark('fondasi', item.id);
+                          }}
+                          aria-pressed={saved}
+                          aria-label={
+                            saved
+                              ? t('Hapus dari daftar simpan', 'Remove from saved list')
+                              : t('Simpan soal ini untuk diulang', 'Save question for review')
+                          }
+                          title={
+                            saved
+                              ? t('Tersimpan untuk diulang', 'Saved for review')
+                              : t('Simpan untuk diulang', 'Save for review')
+                          }
+                          className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                            saved
+                              ? 'border-amber-500/50 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                              : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-4 w-4 ${saved ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {item.speechText && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              vibrateTap();
+                              speakJapanese(item.speechText!);
+                            }}
+                            aria-label={t('Putar audio jawaban', 'Play answer audio')}
+                            className="m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
+                          >
+                            <Volume2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -374,15 +462,40 @@ function InlineFoundationQuiz({
                 </strong>{' '}
                 {current.explanationId}
               </p>
-              <button
-                type="button"
-                onClick={handleNext}
-                className="m3-tactile min-h-[46px] w-full rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover sm:w-auto"
-              >
-                {index + 1 >= activeItems.length
-                  ? t('Selesai & Lihat Skor', 'Finish & See Score')
-                  : t('Soal Berikutnya', 'Next Question')}
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    toggleStudyBookmark('fondasi', current.id);
+                  }}
+                  aria-pressed={currentSaved}
+                  className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                    currentSaved
+                      ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                      : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                  }`}
+                >
+                  <Bookmark
+                    className={`h-3.5 w-3.5 shrink-0 ${currentSaved ? 'fill-current' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {currentSaved
+                      ? t('Tersimpan untuk Diulang', 'Saved for Review')
+                      : t('Simpan untuk Diulang', 'Save for Review')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="m3-tactile min-h-[46px] w-full rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover sm:w-auto"
+                >
+                  {index + 1 >= activeItems.length
+                    ? t('Selesai & Lihat Skor', 'Finish & See Score')
+                    : t('Soal Berikutnya', 'Next Question')}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -1033,7 +1146,7 @@ function MiniChoukaiCard({
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={playFullDialogue}
@@ -1054,6 +1167,8 @@ function MiniChoukaiCard({
                 : t('Putar Dialog', 'Play Dialogue')}
             </span>
           </button>
+
+          <QuickSpeechRateToggle compact />
 
           <button
             type="button"
@@ -2435,8 +2550,8 @@ export function FondasiSection({
       </div>
 
       {/* Row 2: Unified Slim Action & Level Progress Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3">
-        <div className="min-w-0 flex-1 space-y-0.5">
+      <div className="flex flex-col gap-3 border-b border-outline-variant pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-0.5">
           <p className="text-xs leading-relaxed text-on-surface-variant">
             {t(activeSlotMeta.descId, activeSlotMeta.descEn)}
           </p>
@@ -2456,41 +2571,38 @@ export function FondasiSection({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <QuickSpeechRateToggle />
-          {activeSlot !== 'mini-practice' && (
-            <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  setSubMode('guide');
-                }}
-                className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
-                  subMode === 'guide'
-                    ? 'bg-surface-container-low text-on-surface shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {t('Panduan', 'Guide')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  setSubMode('quiz');
-                }}
-                className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
-                  subMode === 'quiz'
-                    ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {t('Latihan', 'Drill')}
-              </button>
-            </div>
-          )}
-        </div>
+        {activeSlot !== 'mini-practice' && (
+          <div className="grid w-full grid-cols-2 gap-1 rounded-xl bg-surface-container p-1 sm:inline-grid sm:w-auto sm:shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setSubMode('guide');
+              }}
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-colors ${
+                subMode === 'guide'
+                  ? 'bg-surface-container-low text-on-surface shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              {t('Panduan', 'Guide')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setSubMode('quiz');
+              }}
+              className={`min-h-[38px] whitespace-nowrap rounded-lg px-3.5 text-xs font-bold transition-colors ${
+                subMode === 'quiz'
+                  ? 'bg-surface-container-low text-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              {t('Latihan', 'Drill')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Active Level-Specific Content */}

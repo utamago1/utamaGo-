@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bookmark,
   CheckCircle2,
   Headphones,
   RotateCcw,
@@ -21,6 +22,13 @@ import {
 } from '../utils/japaneseSpeech';
 import { kanaToRomaji } from '../utils/kanjiData';
 import type { KosakataEntry } from '../utils/kosakataData';
+import {
+  isStudyItemSaved,
+  loadStudyNotes,
+  subscribeStudyNotes,
+  toggleStudyBookmark,
+  type StudyNotesStore,
+} from '../utils/studyNotes';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
 interface AudioListeningDrillModalProps {
@@ -58,6 +66,11 @@ export function AudioListeningDrillModal({
   const [missedEntries, setMissedEntries] = useState<KosakataEntry[]>([]);
   const [done, setDone] = useState(false);
   const [playCount, setPlayCount] = useState(0);
+  const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
+    loadStudyNotes(),
+  );
+
+  useEffect(() => subscribeStudyNotes(setStudyNotes), []);
 
   const scoreRef = useRef(0);
   scoreRef.current = score;
@@ -327,44 +340,77 @@ export function AudioListeningDrillModal({
                     )}
                   </p>
                   <ul className="mt-2.5 divide-y divide-outline-variant/70">
-                    {missedEntries.map((entry) => (
-                      <li
-                        key={entry.id}
-                        className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2">
-                            <span className="font-jp text-base font-bold text-on-surface">
-                              {entry.kata}
-                            </span>
-                            {entry.baca && entry.baca !== entry.kata && (
-                              <span className="font-jp text-xs text-on-surface-variant">
-                                {entry.baca}
+                    {missedEntries.map((entry) => {
+                      const saved = isStudyItemSaved(studyNotes, 'vocab', entry.id);
+                      return (
+                        <li
+                          key={entry.id}
+                          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="font-jp text-base font-bold text-on-surface">
+                                {entry.kata}
                               </span>
+                              {entry.baca && entry.baca !== entry.kata && (
+                                <span className="font-jp text-xs text-on-surface-variant">
+                                  {entry.baca}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                              {entry.arti}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                vibrateTap();
+                                toggleStudyBookmark('vocab', entry.id);
+                              }}
+                              aria-pressed={saved}
+                              aria-label={
+                                saved
+                                  ? t('Hapus kata dari favorit', 'Remove word from saved')
+                                  : t('Simpan kata untuk diulang', 'Save word for review')
+                              }
+                              title={
+                                saved
+                                  ? t('Tersimpan di Favorit Kamus', 'Saved in Dictionary Favorites')
+                                  : t('Simpan ke Favorit untuk diulang', 'Save to Favorites for review')
+                              }
+                              className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                                saved
+                                  ? 'border-amber-500/50 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                              }`}
+                            >
+                              <Bookmark
+                                className={`h-4 w-4 ${saved ? 'fill-current' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            {speechSupported && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  vibrateTap();
+                                  playTargetAudio(entry);
+                                }}
+                                aria-label={t(
+                                  `Putar suara ${entry.kata}`,
+                                  `Play audio for ${entry.kata}`,
+                                )}
+                                className="m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface text-primary hover:border-primary/40"
+                              >
+                                <Volume2 className="h-4 w-4" aria-hidden="true" />
+                              </button>
                             )}
                           </div>
-                          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            {entry.arti}
-                          </p>
-                        </div>
-                        {speechSupported && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              vibrateTap();
-                              playTargetAudio(entry);
-                            }}
-                            aria-label={t(
-                              `Putar suara ${entry.kata}`,
-                              `Play audio for ${entry.kata}`,
-                            )}
-                            className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface text-primary hover:border-primary/40"
-                          >
-                            <Volume2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        )}
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -426,7 +472,7 @@ export function AudioListeningDrillModal({
                       ? t('Jawaban & Pelafalan', 'Answer & Pronunciation')
                       : t('Dengarkan baik-baik', 'Listen carefully')}
                   </span>
-                  <QuickSpeechRateToggle />
+                  <QuickSpeechRateToggle compact />
                 </div>
 
                 {!speechSupported ? (
@@ -546,44 +592,77 @@ export function AudioListeningDrillModal({
               </div>
 
               {/* Feedback & Next CTA */}
-              {answered && (
-                <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    {wasCorrect ? (
-                      <>
-                        <CheckCircle2
-                          className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        <span className="text-emerald-700 dark:text-emerald-300">
-                          {t('Benar! Cocok dengan audionya.', 'Correct! Matches the audio.')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <XCircle
-                          className="h-4.5 w-4.5 shrink-0 text-red-600 dark:text-red-400"
-                          aria-hidden="true"
-                        />
-                        <span className="text-red-700 dark:text-red-300">
-                          {t('Arti yang tepat:', 'Correct meaning:')}{' '}
-                          {current.target.arti}
-                        </span>
-                      </>
-                    )}
-                  </div>
+              {answered && (() => {
+                const currentSaved = isStudyItemSaved(
+                  studyNotes,
+                  'vocab',
+                  current.target.id,
+                );
+                return (
+                  <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      {wasCorrect ? (
+                        <>
+                          <CheckCircle2
+                            className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            aria-hidden="true"
+                          />
+                          <span className="text-emerald-700 dark:text-emerald-300">
+                            {t('Benar! Cocok dengan audionya.', 'Correct! Matches the audio.')}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle
+                            className="h-4.5 w-4.5 shrink-0 text-red-600 dark:text-red-400"
+                            aria-hidden="true"
+                          />
+                          <span className="text-red-700 dark:text-red-300">
+                            {t('Arti yang tepat:', 'Correct meaning:')}{' '}
+                            {current.target.arti}
+                          </span>
+                        </>
+                      )}
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="m3-tactile inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover"
-                  >
-                    {index + 1 >= questions.length
-                      ? t('Selesai & Lihat Skor', 'Finish & See Score')
-                      : t('Soal Berikutnya', 'Next Question')}
-                  </button>
-                </div>
-              )}
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          toggleStudyBookmark('vocab', current.target.id);
+                        }}
+                        aria-pressed={currentSaved}
+                        className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                          currentSaved
+                            ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                            : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                        }`}
+                      >
+                        <Bookmark
+                          className={`h-3.5 w-3.5 shrink-0 ${currentSaved ? 'fill-current' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {currentSaved
+                            ? t('Tersimpan', 'Saved')
+                            : t('Simpan untuk Diulang', 'Save for Review')}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="m3-tactile inline-flex min-h-[46px] items-center justify-center whitespace-nowrap rounded-2xl bg-primary px-5 py-2.5 text-xs font-extrabold text-on-primary hover:bg-primary-hover"
+                      >
+                        {index + 1 >= questions.length
+                          ? t('Selesai & Lihat Skor', 'Finish & See Score')
+                          : t('Soal Berikutnya', 'Next Question')}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : null}
         </div>

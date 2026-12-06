@@ -96,3 +96,17 @@ test('getStudyNoteScopeForCardKind and filterSavedItemsById unify Anki and Mater
     ['n5-word-2'],
   );
 });
+
+test('studyNotes supports fondasi and kana scopes for drill review bookmarks', () => {
+  const store = sanitizeStudyNotesStore({
+    'fondasi:n5-conj-1': { bookmarked: true, note: '', updatedAt: 100 },
+    'kana:hiragana:shi': { bookmarked: true, note: '', updatedAt: 200 },
+    'unknown:abc': { bookmarked: true, note: '', updatedAt: 300 },
+  });
+
+  assert.equal(isStudyItemSaved(store, 'fondasi', 'n5-conj-1'), true);
+  assert.equal(isStudyItemSaved(store, 'kana', 'hiragana:shi'), true);
+  assert.equal(countSavedStudyItems(store, 'fondasi'), 1);
+  assert.equal(countSavedStudyItems(store, 'kana'), 1);
+  assert.equal(Object.keys(store).length, 2);
+});

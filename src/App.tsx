@@ -615,6 +615,39 @@ export default function App() {
   );
   const loadedUserIdRef = useRef<string | null>(null);
 
+  // Global quick search shortcut (Ctrl+K / Cmd+K or / outside text inputs)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setDictionaryOpen((prev) => !prev);
+        return;
+      }
+      if (
+        event.key === '/' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !dictionaryOpen
+      ) {
+        const target = event.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (
+          tag === 'input' ||
+          tag === 'textarea' ||
+          tag === 'select' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        event.preventDefault();
+        setDictionaryOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dictionaryOpen]);
+
   // Sync unified state to user-scoped localStorage cleanly
   useEffect(() => {
     saveUnifiedAppState(appState, activeUserIdRef.current);
@@ -3943,6 +3976,7 @@ export default function App() {
         onToggleDarkLight={toggleDarkLight}
         onOpenSettings={handleOpenSettings}
         onOpenHelp={handleOpenHelp}
+        onOpenSearch={() => setDictionaryOpen(true)}
         onLogoSecretTrigger={handleLogoSecretTrigger}
         adminUnlocked={Boolean(adminSessionToken)}
         unreadMessagesCount={adminOpenMessagesCount}
@@ -3957,6 +3991,7 @@ export default function App() {
           onToggleDarkLight={toggleDarkLight}
           onOpenSettings={handleOpenSettings}
           onOpenHelp={handleOpenHelp}
+          onOpenSearch={() => setDictionaryOpen(true)}
           onLogoSecretTrigger={handleLogoSecretTrigger}
         />
 

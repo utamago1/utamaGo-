@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Clock,
   PenTool,
   Search,
   Volume2,
@@ -49,6 +50,11 @@ import {
   type DictionaryLevelFilter,
   type DictionaryStatusFilter,
 } from '../utils/practiceGenerators';
+import {
+  clearRecentSearches,
+  loadRecentSearches,
+  recordRecentSearch,
+} from '../utils/recentSearches';
 import {
   extractNotesMapById,
   extractSavedItemIdSet,
@@ -131,6 +137,7 @@ const LEVEL_RANK: Record<string, number> = {
 
 const PAGE_SIZE = 30;
 const ALL_PREVIEW_LIMIT = 6;
+const STARTER_SEARCH_HINTS = ['taberu', 'ありがとう', 'は vs が', '水'] as const;
 
 function formatStatusLabel(status: DictionaryCardStatus): {
   text: string;
@@ -253,10 +260,39 @@ export function VocabDictionaryModal({
     () => getCachedAllKanjiLevels() ?? [],
   );
   const [kanjiLoading, setKanjiLoading] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(() =>
+    loadRecentSearches(),
+  );
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return subscribeStudyNotes(setStudyNotes);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setRecentSearches(loadRecentSearches());
+    const timer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 60);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  const commitQueryToHistory = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    setRecentSearches(recordRecentSearch(trimmed));
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -1256,13 +1292,24 @@ export function VocabDictionaryModal({
                 aria-hidden="true"
               />
               <input
+                ref={searchInputRef}
                 type="search"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setVisibleCount(PAGE_SIZE);
                 }}
-                placeholder="Cari Kanji, Kosakata, Bunpou, Kana, partikel, atau konjugasi..."
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && query.trim().length > 0) {
+                    commitQueryToHistory(query);
+                  }
+                }}
+                onBlur={() => {
+                  if (query.trim().length >= 2) {
+                    commitQueryToHistory(query);
+                  }
+                }}
+                placeholder="Ketik arti Indonesia, romaji (taberu), hiragana, atau kanji..."
                 aria-label="Cari Kanji, Kosakata, Bunpou, Kana, dan Fondasi"
                 className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-10 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant/75 focus:border-primary focus:outline-none"
               />
@@ -1272,6 +1319,7 @@ export function VocabDictionaryModal({
                   onClick={() => {
                     setQuery('');
                     setVisibleCount(PAGE_SIZE);
+                    searchInputRef.current?.focus();
                   }}
                   aria-label="Hapus kata pencarian"
                   className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
@@ -1280,6 +1328,64 @@ export function VocabDictionaryModal({
                 </button>
               )}
             </div>
+
+            {query.trim().length === 0 && (
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-0.5 pt-0.5">
+                {recentSearches.length > 0 ? (
+                  <>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-on-surface-variant">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      <span>Terakhir:</span>
+                    </span>
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          setQuery(term);
+                          setVisibleCount(PAGE_SIZE);
+                        }}
+                        className="m3-tactile shrink-0 rounded-lg border border-outline-variant bg-surface px-2.5 py-1 text-xs font-medium text-on-surface hover:border-primary/40 hover:text-primary"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setRecentSearches(clearRecentSearches());
+                      }}
+                      className="shrink-0 px-1.5 py-1 text-[11px] font-semibold text-on-surface-variant hover:text-primary"
+                    >
+                      Hapus
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="shrink-0 text-[11px] font-semibold text-on-surface-variant">
+                      Coba cari:
+                    </span>
+                    {STARTER_SEARCH_HINTS.map((hint) => (
+                      <button
+                        key={hint}
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          setQuery(hint);
+                          setVisibleCount(PAGE_SIZE);
+                          commitQueryToHistory(hint);
+                        }}
+                        className="m3-tactile shrink-0 rounded-lg border border-outline-variant bg-surface px-2.5 py-1 text-xs font-medium text-on-surface hover:border-primary/40 hover:text-primary"
+                      >
+                        {hint}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
 
             {queryVariants.isRomajiQuery && queryVariants.hiragana && (
               <p className="flex flex-wrap items-center gap-1.5 px-1 text-xs text-on-surface-variant">

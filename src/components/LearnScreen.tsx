@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Lock, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Lock, Search, SlidersHorizontal } from 'lucide-react';
 import {
   FONDASI_LEVEL_DESCRIPTIONS,
 } from '../data/jlptLevelFoundationsData';
@@ -135,6 +135,15 @@ const MATERI_TAB_ITEMS: ReadonlyArray<{
   { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar' },
   { id: 'fondasi', labelId: 'Fondasi', labelEn: 'Basics' },
 ];
+
+const LEVEL_FRIENDLY_NAME: Record<KanjiLevel, { id: string; en: string }> = {
+  N5: { id: 'Pemula', en: 'Beginner' },
+  N4: { id: 'Dasar', en: 'Elementary' },
+  N3: { id: 'Menengah', en: 'Intermediate' },
+  N2: { id: 'Lanjut', en: 'Upper-Int.' },
+  N1: { id: 'Mahir', en: 'Advanced' },
+  N0: { id: 'Non-JLPT', en: 'Non-JLPT' },
+};
 
 export function LearnScreen({
   unlockedLevel,
@@ -659,13 +668,55 @@ export function LearnScreen({
 
   return (
     <div className="w-full min-w-0 space-y-4 pb-8 font-sans lg:space-y-5 lg:pb-10">
-      {/* Row 1: Editorial Header + Mode toggle + Kamus */}
-      <header className="flex w-full min-w-0 items-center justify-between gap-2.5">
+      {/* Row 1: Editorial Header + Compact Mobile Level Picker + Romaji + Kamus */}
+      <header className="flex w-full min-w-0 items-center justify-between gap-2">
         <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
           {t('Materi Belajar', 'Study Materials')}
         </h2>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {/* Compact Level Picker on Mobile so there are no stacked tab bars */}
+          {subTab !== 'kana' && (
+            <div className="relative sm:hidden">
+              <select
+                aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
+                value={subTab === 'kanji' ? kanjiLevel : selectedLevel}
+                onChange={(e) => {
+                  const val = e.target.value as KanjiLevel;
+                  if (subTab === 'kanji') {
+                    handleSelectKanjiLevel(val);
+                  } else if (val !== 'N0') {
+                    handleSelectLevel(val);
+                  }
+                }}
+                className="min-h-[44px] appearance-none rounded-xl border border-primary/40 bg-primary-container/35 py-2 pr-8 pl-3 font-mono text-xs font-extrabold text-primary focus:border-primary focus:outline-none"
+              >
+                {(subTab === 'kanji' ? KANJI_LEVELS : JLPT_LEVELS_ASC).map(
+                  (lvl) => {
+                    const showLock =
+                      subTab === 'bunpou' &&
+                      lvl !== 'N0' &&
+                      !isJlptLevelUnlocked(lvl, unlockedLevel);
+                    const friendly = t(
+                      LEVEL_FRIENDLY_NAME[lvl].id,
+                      LEVEL_FRIENDLY_NAME[lvl].en,
+                    );
+                    return (
+                      <option key={lvl} value={lvl}>
+                        {lvl} · {friendly}
+                        {showLock ? ` (${t('Terkunci', 'Locked')})` : ''}
+                      </option>
+                    );
+                  },
+                )}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-primary"
+                aria-hidden="true"
+              />
+            </div>
+          )}
+
           <button
             type="button"
             role="switch"
@@ -679,7 +730,7 @@ export function LearnScreen({
                 ? 'Bacaan latin (Romaji) dimatikan — ketuk untuk menyalakan'
                 : 'Bacaan latin (Romaji) menyala untuk membantu membaca huruf Jepang'
             }
-            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 ${
               !modeMahir
                 ? 'border-primary/35 bg-primary-container/40 text-on-surface hover:border-primary'
                 : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'
@@ -707,7 +758,7 @@ export function LearnScreen({
                 'Buka Kamus — Cari Kanji, Kosakata & Bunpou',
                 'Open Dictionary — Search Kanji, Vocab & Grammar',
               )}
-              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
+              className="m3-tactile hidden min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-container sm:inline-flex"
             >
               <Search className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
               <span>{t('Kamus', 'Dictionary')}</span>
@@ -789,14 +840,18 @@ export function LearnScreen({
       {subTab !== 'kana' && (
         <div
           className={
-            mobileDetailOpen ? 'hidden space-y-3 lg:block' : 'space-y-3'
+            mobileDetailOpen
+              ? 'hidden space-y-3 lg:block'
+              : subTab === 'fondasi'
+                ? 'hidden space-y-3 sm:block'
+                : 'space-y-3'
           }
         >
           {subTab === 'kanji' ? (
           <div
             role="tablist"
             aria-label={t('Pilih Level Kanji', 'Select Kanji Level')}
-            className="grid w-full grid-cols-6 gap-1 rounded-xl bg-surface-container p-1"
+            className="hidden w-full grid-cols-6 gap-1 rounded-xl bg-surface-container p-1 sm:grid"
           >
             {KANJI_LEVELS.map((lvl) => {
               const selected = kanjiLevel === lvl;
@@ -825,7 +880,7 @@ export function LearnScreen({
           <div
             role="tablist"
             aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
-            className="grid w-full grid-cols-5 gap-1 rounded-xl bg-surface-container p-1"
+            className="hidden w-full grid-cols-5 gap-1 rounded-xl bg-surface-container p-1 sm:grid"
           >
             {JLPT_LEVELS_ASC.map((lvl) => {
               const selected = selectedLevel === lvl;

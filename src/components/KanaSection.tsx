@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bookmark,
   CheckCircle2,
   Headphones,
   PenTool,
@@ -30,6 +31,13 @@ import {
 } from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese } from '../utils/japaneseSpeech';
+import {
+  isStudyItemSaved,
+  loadStudyNotes,
+  subscribeStudyNotes,
+  toggleStudyBookmark,
+  type StudyNotesStore,
+} from '../utils/studyNotes';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
 type KanaSubView = 'seion' | 'dakuten' | 'youon' | 'rules' | 'quiz';
@@ -87,8 +95,30 @@ export function KanaSection({
   const [progress, setProgress] = useState<FoundationsProgressStore>(() =>
     loadFoundationsProgress(),
   );
+  const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
+    loadStudyNotes(),
+  );
 
   useEffect(() => subscribeFoundationsProgress(setProgress), []);
+  useEffect(() => subscribeStudyNotes(setStudyNotes), []);
+
+  const kanaSaveId = useCallback(
+    (entry: KanaCharEntry) => `${script}:${entry.romaji}`,
+    [script],
+  );
+
+  const savedKanaEntries = useMemo(() => {
+    const seen = new Set<string>();
+    const out: KanaCharEntry[] = [];
+    for (const entry of ALL_KANA_ENTRIES) {
+      if (seen.has(entry.romaji)) continue;
+      if (isStudyItemSaved(studyNotes, 'kana', `${script}:${entry.romaji}`)) {
+        seen.add(entry.romaji);
+        out.push(entry);
+      }
+    }
+    return out;
+  }, [script, studyNotes]);
 
   const studiedKeySet = useMemo(
     () => new Set(progress.kana.studiedKeys),
@@ -163,6 +193,20 @@ export function KanaSection({
     setMissedEntries([]);
     setQuizFinished(false);
   }, [missedEntries, quizScope]);
+
+  const startPracticeSavedKana = useCallback(() => {
+    if (savedKanaEntries.length === 0) return;
+    vibrateTap();
+    setIsRetryMode(true);
+    setQuizQuestions(
+      buildKanaQuizBatch(ALL_KANA_ENTRIES, savedKanaEntries.length, savedKanaEntries),
+    );
+    setQuizIndex(0);
+    setPickedRomaji(null);
+    setQuizScore(0);
+    setMissedEntries([]);
+    setQuizFinished(false);
+  }, [savedKanaEntries]);
 
   // Auto-play audio on each new question in Audio-Only Listening Drill mode
   useEffect(() => {
@@ -270,26 +314,23 @@ export function KanaSection({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <QuickSpeechRateToggle />
-          {onOpenKanaWriting && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenKanaWriting(script);
-              }}
-              className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary"
-            >
-              <PenTool className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>
-                {script === 'hiragana'
-                  ? t('Latihan Tulis Hiragana', 'Practice Writing Hiragana')
-                  : t('Latihan Tulis Katakana', 'Practice Writing Katakana')}
-              </span>
-            </button>
-          )}
-        </div>
+        {onOpenKanaWriting && (
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              onOpenKanaWriting(script);
+            }}
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary"
+          >
+            <PenTool className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>
+              {script === 'hiragana'
+                ? t('Latihan Tulis Hiragana', 'Practice Writing Hiragana')
+                : t('Latihan Tulis Katakana', 'Practice Writing Katakana')}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Compact Editorial Mastery Strip */}
@@ -665,6 +706,21 @@ export function KanaSection({
                   {t('Semua 104', 'All 104')}
                 </button>
               </div>
+              {savedKanaEntries.length > 0 && (
+                <button
+                  type="button"
+                  onClick={startPracticeSavedKana}
+                  className="m3-tactile inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-500/40 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:border-amber-500 dark:bg-amber-950/40 dark:text-amber-200"
+                >
+                  <Bookmark className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>
+                    {t(
+                      `Disimpan (${savedKanaEntries.length})`,
+                      `Saved (${savedKanaEntries.length})`,
+                    )}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -701,44 +757,81 @@ export function KanaSection({
                     </span>
                   </p>
                   <ul className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
-                    {missedEntries.map(({ entry, pickedRomaji: wrongPick }) => (
-                      <li
-                        key={`${entry.romaji}-${entry.hiragana}`}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="font-jp text-2xl font-extrabold text-on-surface">
-                            {displayChar(entry)}
-                          </span>
-                          <div className="min-w-0 text-xs">
-                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                              <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 dark:text-emerald-300">
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{entry.romaji}</span>
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-mono text-red-700 dark:text-red-300">
-                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{wrongPick}</span>
-                              </span>
-                            </div>
-                            <p className="truncate text-on-surface-variant">
-                              {pairChar(entry)} · {entry.exampleJa} ({entry.exampleId})
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            vibrateTap();
-                            speakJapanese(entry.hiragana);
-                          }}
-                          aria-label={t('Putar pelafalan', 'Play audio')}
-                          className="m3-tactile inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
+                    {missedEntries.map(({ entry, pickedRomaji: wrongPick }) => {
+                      const saved = isStudyItemSaved(
+                        studyNotes,
+                        'kana',
+                        kanaSaveId(entry),
+                      );
+                      return (
+                        <li
+                          key={`${entry.romaji}-${entry.hiragana}`}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                         >
-                          <Volume2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="font-jp text-2xl font-extrabold text-on-surface">
+                              {displayChar(entry)}
+                            </span>
+                            <div className="min-w-0 text-xs">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{entry.romaji}</span>
+                                </span>
+                                <span className="inline-flex items-center gap-1 font-mono text-red-700 dark:text-red-300">
+                                  <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{wrongPick}</span>
+                                </span>
+                              </div>
+                              <p className="truncate text-on-surface-variant">
+                                {pairChar(entry)} · {entry.exampleJa} ({entry.exampleId})
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                vibrateTap();
+                                toggleStudyBookmark('kana', kanaSaveId(entry));
+                              }}
+                              aria-pressed={saved}
+                              aria-label={
+                                saved
+                                  ? t('Hapus huruf dari daftar simpan', 'Remove from saved list')
+                                  : t('Simpan huruf untuk diulang', 'Save character for review')
+                              }
+                              title={
+                                saved
+                                  ? t('Tersimpan untuk diulang', 'Saved for review')
+                                  : t('Simpan untuk diulang', 'Save for review')
+                              }
+                              className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                                saved
+                                  ? 'border-amber-500/50 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                              }`}
+                            >
+                              <Bookmark
+                                className={`h-4 w-4 ${saved ? 'fill-current' : ''}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                vibrateTap();
+                                speakJapanese(entry.hiragana);
+                              }}
+                              aria-label={t('Putar pelafalan', 'Play audio')}
+                              className="m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-primary hover:border-primary/40"
+                            >
+                              <Volume2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -789,34 +882,37 @@ export function KanaSection({
                 </p>
 
                 {quizMode === 'listening' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      vibrateTap();
-                      speakJapanese(currentQuestion.target.hiragana);
-                    }}
-                    className="m3-tactile flex h-28 w-44 flex-col items-center justify-center gap-1.5 rounded-2xl border border-primary/35 bg-primary-container/35 px-4 text-on-surface transition-colors hover:border-primary"
-                  >
-                    {pickedRomaji !== null ? (
-                      <>
-                        <span className="font-jp text-4xl font-extrabold text-primary">
-                          {displayChar(currentQuestion.target)}
-                        </span>
-                        <span className="font-mono text-xs font-bold text-on-surface-variant">
-                          {currentQuestion.target.romaji} · {t('Putar lagi', 'Replay')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-on-primary">
-                          <Volume2 className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="text-xs font-bold text-primary">
-                          {t('Putar Suara', 'Play Audio')}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex flex-col items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        speakJapanese(currentQuestion.target.hiragana);
+                      }}
+                      className="m3-tactile flex h-28 w-44 flex-col items-center justify-center gap-1.5 rounded-2xl border border-primary/35 bg-primary-container/35 px-4 text-on-surface transition-colors hover:border-primary"
+                    >
+                      {pickedRomaji !== null ? (
+                        <>
+                          <span className="font-jp text-4xl font-extrabold text-primary">
+                            {displayChar(currentQuestion.target)}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-on-surface-variant">
+                            {currentQuestion.target.romaji} · {t('Putar lagi', 'Replay')}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-on-primary">
+                            <Volume2 className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                          <span className="text-xs font-bold text-primary">
+                            {t('Putar Suara', 'Play Audio')}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                    <QuickSpeechRateToggle compact />
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -881,28 +977,63 @@ export function KanaSection({
                 })}
               </div>
 
-              {pickedRomaji !== null && (
-                <div className="flex flex-col items-center justify-between gap-3 border-t border-outline-variant pt-4 sm:flex-row">
-                  <p className="text-xs text-on-surface-variant">
-                    <strong className="font-jp text-on-surface">
-                      {currentQuestion.target.hiragana} /{' '}
-                      {currentQuestion.target.katakana}
-                    </strong>{' '}
-                    ({currentQuestion.target.romaji}) —{' '}
-                    {currentQuestion.target.exampleJa} (
-                    {currentQuestion.target.exampleId})
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleNextQuizQuestion}
-                    className="m3-tactile min-h-[46px] w-full shrink-0 rounded-2xl bg-primary px-5 py-2 text-xs font-extrabold text-on-primary hover:bg-primary-hover sm:w-auto"
-                  >
-                    {quizIndex + 1 >= quizQuestions.length
-                      ? t('Lihat Skor', 'See Score')
-                      : t('Soal Berikutnya', 'Next Question')}
-                  </button>
-                </div>
-              )}
+              {pickedRomaji !== null && (() => {
+                const currentSaved = isStudyItemSaved(
+                  studyNotes,
+                  'kana',
+                  kanaSaveId(currentQuestion.target),
+                );
+                return (
+                  <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs text-on-surface-variant">
+                      <strong className="font-jp text-on-surface">
+                        {currentQuestion.target.hiragana} /{' '}
+                        {currentQuestion.target.katakana}
+                      </strong>{' '}
+                      ({currentQuestion.target.romaji}) —{' '}
+                      {currentQuestion.target.exampleJa} (
+                      {currentQuestion.target.exampleId})
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          toggleStudyBookmark(
+                            'kana',
+                            kanaSaveId(currentQuestion.target),
+                          );
+                        }}
+                        aria-pressed={currentSaved}
+                        className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                          currentSaved
+                            ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                            : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                        }`}
+                      >
+                        <Bookmark
+                          className={`h-3.5 w-3.5 shrink-0 ${currentSaved ? 'fill-current' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {currentSaved
+                            ? t('Tersimpan', 'Saved')
+                            : t('Simpan untuk Diulang', 'Save for Review')}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleNextQuizQuestion}
+                        className="m3-tactile min-h-[46px] w-full shrink-0 rounded-2xl bg-primary px-5 py-2 text-xs font-extrabold text-on-primary hover:bg-primary-hover sm:w-auto"
+                      >
+                        {quizIndex + 1 >= quizQuestions.length
+                          ? t('Lihat Skor', 'See Score')
+                          : t('Soal Berikutnya', 'Next Question')}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : null}
         </section>

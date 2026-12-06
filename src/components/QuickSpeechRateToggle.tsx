@@ -13,6 +13,7 @@ import {
 
 interface QuickSpeechRateToggleProps {
   className?: string;
+  compact?: boolean;
 }
 
 const QUICK_RATE_OPTIONS = [
@@ -22,6 +23,7 @@ const QUICK_RATE_OPTIONS = [
 
 export function QuickSpeechRateToggle({
   className = '',
+  compact = false,
 }: QuickSpeechRateToggleProps) {
   const { t } = useLanguage();
   const [prefs, setPrefs] = useState<SpeechPreferences>(() =>
@@ -31,6 +33,37 @@ export function QuickSpeechRateToggle({
   useEffect(() => subscribeSpeechPreferences(setPrefs), []);
 
   if (!isJapaneseSpeechSupported()) return null;
+
+  const isSlow = prefs.rate < 0.9;
+
+  if (compact) {
+    const nextRate = isSlow ? 1.0 : 0.75;
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          vibrateTap();
+          saveSpeechPreferences({ rate: nextRate });
+        }}
+        aria-label={t(
+          `Kecepatan suara ${formatSpeechRateLabel(prefs.rate)}. Ketuk untuk ubah ke ${nextRate === 0.75 ? '0.75x lambat' : '1x normal'}`,
+          `Audio speed ${formatSpeechRateLabel(prefs.rate)}. Tap to switch to ${nextRate === 0.75 ? '0.75x slow' : '1x normal'}`,
+        )}
+        title={t(
+          'Ketuk untuk ubah kecepatan suara (0.75x / 1x)',
+          'Tap to toggle audio speed (0.75x / 1x)',
+        )}
+        className={`m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold tabular-nums transition-colors ${
+          isSlow
+            ? 'border-primary/40 bg-primary-container/35 text-primary'
+            : 'border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
+        } ${className}`}
+      >
+        <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{formatSpeechRateLabel(prefs.rate)}</span>
+      </button>
+    );
+  }
 
   const isCustomRate =
     Math.abs(prefs.rate - 0.75) >= 0.03 && Math.abs(prefs.rate - 1.0) >= 0.03;

@@ -6,6 +6,7 @@ import {
   Home,
   Layers,
   Moon,
+  Search,
   Settings,
   ShieldCheck,
   Star,
@@ -36,6 +37,7 @@ interface AppShellNavProps {
   onToggleDarkLight: () => void;
   onOpenSettings: () => void;
   onOpenHelp?: () => void;
+  onOpenSearch?: () => void;
   onLogoSecretTrigger?: () => void;
   adminUnlocked?: boolean;
   unreadMessagesCount?: number;
@@ -125,6 +127,7 @@ export function MobileTopAppBar({
   onToggleDarkLight,
   onOpenSettings,
   onOpenHelp,
+  onOpenSearch,
   onLogoSecretTrigger,
 }: Pick<
   AppShellNavProps,
@@ -134,6 +137,7 @@ export function MobileTopAppBar({
   | 'onToggleDarkLight'
   | 'onOpenSettings'
   | 'onOpenHelp'
+  | 'onOpenSearch'
   | 'onLogoSecretTrigger'
 >) {
   const isOnline = useOnlineStatus();
@@ -179,6 +183,23 @@ export function MobileTopAppBar({
 
         <div className="flex shrink-0 items-center gap-0.5">
           <PWAInstallButton variant="compact" />
+          {onOpenSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenSearch();
+              }}
+              aria-label={t(
+                'Cari Kamus, Kanji, Kosakata & Materi',
+                'Search Dictionary, Kanji, Vocab & Study Materials',
+              )}
+              title={t('Cari Cepat (Kamus & Materi)', 'Quick Search')}
+              className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           {onOpenHelp && (
             <button
               type="button"
@@ -346,6 +367,7 @@ export function DesktopNavigationRail({
   onToggleDarkLight,
   onOpenSettings,
   onOpenHelp,
+  onOpenSearch,
   onLogoSecretTrigger,
   adminUnlocked = false,
   unreadMessagesCount = 0,
@@ -427,9 +449,32 @@ export function DesktopNavigationRail({
           </div>
         </div>
 
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              onOpenSearch();
+            }}
+            aria-label={t(
+              'Cari Kamus & Materi (Ctrl+K)',
+              'Search Dictionary & Materials (Ctrl+K)',
+            )}
+            className="m3-tactile mt-4 flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-medium text-on-surface-variant transition-colors hover:border-primary/40 hover:text-on-surface"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Search className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="truncate">{t('Cari kata / materi...', 'Search anything...')}</span>
+            </span>
+            <kbd className="shrink-0 rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-[10px] font-semibold text-on-surface-variant">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
+
         <nav
           aria-label={t('Menu Aplikasi', 'App Menu')}
-          className="mt-5 space-y-1"
+          className="mt-4 space-y-1"
         >
           {visibleTabs.map((item) => {
             const Icon = item.icon;
