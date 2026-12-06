@@ -1,3 +1,15 @@
+export interface ConjugationForms {
+  dictionary: string;
+  polite: string;
+  teForm: string;
+  naiForm: string;
+  taForm: string;
+  potential: string;
+  volitional: string;
+  passive: string;
+  causative: string;
+}
+
 export interface ConjugationEntry {
   id: string;
   word: string;
@@ -6,17 +18,8 @@ export interface ConjugationEntry {
   group: 'godan' | 'ichidan' | 'irregular' | 'i-adj' | 'na-adj';
   groupLabel: string;
   ruleNoteId: string;
-  forms: {
-    dictionary: string;
-    polite: string;
-    teForm: string;
-    naiForm: string;
-    taForm: string;
-    potential: string;
-    volitional: string;
-    passive: string;
-    causative: string;
-  };
+  forms: ConjugationForms;
+  formReadings?: Partial<ConjugationForms>;
 }
 
 export interface FoundationQuizItem {
@@ -40,7 +43,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Akhiran う・つ・る → て形 menjadi って, ない形 pakai わ (khusus う bukan あ).',
     forms: {
-      dictionary: '買う (かう)',
+      dictionary: '買う',
       polite: '買います',
       teForm: '買って',
       naiForm: '買わない',
@@ -49,6 +52,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '買おう',
       passive: '買われる',
       causative: '買わせる',
+    },
+    formReadings: {
+      dictionary: 'かう',
+      polite: 'かいます',
+      teForm: 'かって',
+      naiForm: 'かわない',
+      taForm: 'かった',
+      potential: 'かえる',
+      volitional: 'かおう',
+      passive: 'かわれる',
+      causative: 'かわせる',
     },
   },
   {
@@ -61,7 +75,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Akhiran む・ぶ・ぬ → て形 menjadi んで, た形 menjadi んだ.',
     forms: {
-      dictionary: '飲む (のむ)',
+      dictionary: '飲む',
       polite: '飲みます',
       teForm: '飲んで',
       naiForm: '飲まない',
@@ -70,6 +84,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '飲もう',
       passive: '飲まれる',
       causative: '飲ませる',
+    },
+    formReadings: {
+      dictionary: 'のむ',
+      polite: 'のみます',
+      teForm: 'のんで',
+      naiForm: 'のまない',
+      taForm: 'のんだ',
+      potential: 'のめる',
+      volitional: 'のもう',
+      passive: 'のまれる',
+      causative: 'のませる',
     },
   },
   {
@@ -82,7 +107,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Akhiran く → て形 menjadi いて (kecuali 行く → 行って!).',
     forms: {
-      dictionary: '書く (かく)',
+      dictionary: '書く',
       polite: '書きます',
       teForm: '書いて',
       naiForm: '書かない',
@@ -91,6 +116,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '書こう',
       passive: '書かれる',
       causative: '書かせる',
+    },
+    formReadings: {
+      dictionary: 'かく',
+      polite: 'かきます',
+      teForm: 'かいて',
+      naiForm: 'かかない',
+      taForm: 'かいた',
+      potential: 'かける',
+      volitional: 'かこう',
+      passive: 'かかれる',
+      causative: 'かかせる',
     },
   },
   {
@@ -103,7 +139,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Akhiran ぐ → て形 menjadi いで, た形 menjadi いだ (berdengung).',
     forms: {
-      dictionary: '泳ぐ (およぐ)',
+      dictionary: '泳ぐ',
       polite: '泳ぎます',
       teForm: '泳いで',
       naiForm: '泳がない',
@@ -112,6 +148,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '泳ごう',
       passive: '泳がれる',
       causative: '泳がせる',
+    },
+    formReadings: {
+      dictionary: 'およぐ',
+      polite: 'およぎます',
+      teForm: 'およいで',
+      naiForm: 'およがない',
+      taForm: 'およいだ',
+      potential: 'およげる',
+      volitional: 'およごう',
+      passive: 'およがれる',
+      causative: 'およがせる',
     },
   },
   {
@@ -123,7 +170,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     groupLabel: 'Grup 1 (Godan · す)',
     ruleNoteId: 'Akhiran す → て形 menjadi して, た形 menjadi した.',
     forms: {
-      dictionary: '話す (はなす)',
+      dictionary: '話す',
       polite: '話します',
       teForm: '話して',
       naiForm: '話さない',
@@ -133,18 +180,29 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       passive: '話される',
       causative: '話させる',
     },
+    formReadings: {
+      dictionary: 'はなす',
+      polite: 'はなします',
+      teForm: 'はなして',
+      naiForm: 'はなさない',
+      taForm: 'はなした',
+      potential: 'はなせる',
+      volitional: 'はなそう',
+      passive: 'はなされる',
+      causative: 'はなさせる',
+    },
   },
   {
     id: 'v-iku',
     word: '行く',
     reading: 'いく',
-    meaningId: 'pergi (pengecualian!)',
+    meaningId: 'pergi (pengecualian)',
     group: 'godan',
     groupLabel: 'Grup 1 (Pengecualian 行く)',
     ruleNoteId:
       'Wajib hafal: walau berakhiran く, 行く menjadi 行って / 行った (bukan いいて).',
     forms: {
-      dictionary: '行く (いく)',
+      dictionary: '行く',
       polite: '行きます',
       teForm: '行って',
       naiForm: '行かない',
@@ -153,6 +211,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '行こう',
       passive: '行かれる',
       causative: '行かせる',
+    },
+    formReadings: {
+      dictionary: 'いく',
+      polite: 'いきます',
+      teForm: 'いって',
+      naiForm: 'いかない',
+      taForm: 'いった',
+      potential: 'いける',
+      volitional: 'いこう',
+      passive: 'いかれる',
+      causative: 'いかせる',
     },
   },
   {
@@ -165,7 +234,7 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Paling mudah! Cukup buang る lalu tempel ます・て・ない・た・られる・よう・させる.',
     forms: {
-      dictionary: '食べる (たべる)',
+      dictionary: '食べる',
       polite: '食べます',
       teForm: '食べて',
       naiForm: '食べない',
@@ -174,6 +243,17 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       volitional: '食べよう',
       passive: '食べられる',
       causative: '食べさせる',
+    },
+    formReadings: {
+      dictionary: 'たべる',
+      polite: 'たべます',
+      teForm: 'たべて',
+      naiForm: 'たべない',
+      taForm: 'たべた',
+      potential: 'たべられる',
+      volitional: 'たべよう',
+      passive: 'たべられる',
+      causative: 'たべさせる',
     },
   },
   {
@@ -207,15 +287,26 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
     ruleNoteId:
       'Perhatikan perubahan bacaan Kanji 来: く(る) → き(ます/て) → こ(ない/られる/よう).',
     forms: {
-      dictionary: '来る (くる)',
-      polite: '来ます (きます)',
-      teForm: '来て (きて)',
-      naiForm: '来ない (こない)',
-      taForm: '来た (きた)',
-      potential: '来られる (こられる)',
-      volitional: '来よう (こよう)',
-      passive: '来られる (こられる)',
-      causative: '来させる (こさせる)',
+      dictionary: '来る',
+      polite: '来ます',
+      teForm: '来て',
+      naiForm: '来ない',
+      taForm: '来た',
+      potential: '来られる',
+      volitional: '来よう',
+      passive: '来られる',
+      causative: '来させる',
+    },
+    formReadings: {
+      dictionary: 'くる',
+      polite: 'きます',
+      teForm: 'きて',
+      naiForm: 'こない',
+      taForm: 'きた',
+      potential: 'こられる',
+      volitional: 'こよう',
+      passive: 'こられる',
+      causative: 'こさせる',
     },
   },
   {
@@ -233,17 +324,28 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       teForm: '高くて',
       naiForm: '高くない',
       taForm: '高かった',
-      potential: '高くなかった (lampau negatif)',
-      volitional: '高く (keterangan)',
-      passive: '高くなる (menjadi)',
-      causative: '高ければ (jika)',
+      potential: '高くなかった',
+      volitional: '高く',
+      passive: '高くなる',
+      causative: '高ければ',
+    },
+    formReadings: {
+      dictionary: 'たかい',
+      polite: 'たかいです',
+      teForm: 'たかくて',
+      naiForm: 'たかくない',
+      taForm: 'たかかった',
+      potential: 'たかくなかった',
+      volitional: 'たかく',
+      passive: 'たかくなる',
+      causative: 'たかければ',
     },
   },
   {
     id: 'adj-ii',
-    word: 'いい (良い)',
+    word: 'いい',
     reading: 'いい / よい',
-    meaningId: 'bagus / baik (pengecualian!)',
+    meaningId: 'bagus / baik (pengecualian)',
     group: 'i-adj',
     groupLabel: 'Kata Sifat-い (Pengecualian)',
     ruleNoteId:
@@ -254,15 +356,26 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       teForm: 'よくて',
       naiForm: 'よくない',
       taForm: 'よかった',
-      potential: 'よくなかった (lampau negatif)',
-      volitional: 'よく (dengan baik)',
-      passive: 'よくなる (membaik)',
-      causative: 'よければ (jika baik)',
+      potential: 'よくなかった',
+      volitional: 'よく',
+      passive: 'よくなる',
+      causative: 'よければ',
+    },
+    formReadings: {
+      dictionary: 'いい・よい',
+      polite: 'いいです',
+      teForm: 'よくて',
+      naiForm: 'よくない',
+      taForm: 'よかった',
+      potential: 'よくなかった',
+      volitional: 'よく',
+      passive: 'よくなる',
+      causative: 'よければ',
     },
   },
   {
     id: 'adj-shizuka',
-    word: '静か (な)',
+    word: '静か',
     reading: 'しずか',
     meaningId: 'tenang / sepi',
     group: 'na-adj',
@@ -275,10 +388,21 @@ export const CONJUGATION_ENTRIES: ConjugationEntry[] = [
       teForm: '静かで',
       naiForm: '静かじゃない',
       taForm: '静かだった',
-      potential: '静かじゃなかった (lampau neg.)',
-      volitional: '静かに (dengan tenang)',
-      passive: '静かになる (menjadi)',
-      causative: '静かなら (jika)',
+      potential: '静かじゃなかった',
+      volitional: '静かに',
+      passive: '静かになる',
+      causative: '静かなら',
+    },
+    formReadings: {
+      dictionary: 'しずかだ',
+      polite: 'しずかです',
+      teForm: 'しずかで',
+      naiForm: 'しずかじゃない',
+      taForm: 'しずかだった',
+      potential: 'しずかじゃなかった',
+      volitional: 'しずかに',
+      passive: 'しずかになる',
+      causative: 'しずかなら',
     },
   },
 ];
@@ -607,13 +731,17 @@ export const PARTICLE_QUIZ: FoundationQuizItem[] = [
 
 export interface CounterGroup {
   id: string;
+  shortTab: string;
   title: string;
   usageId: string;
   questionWord: string;
+  allSpecialNote?: string;
+  kind?: 'numbered' | 'reference';
   entries: Array<{
     num: string;
     kanji: string;
     reading: string;
+    speechText?: string;
     irregular?: boolean;
   }>;
 }
@@ -621,9 +749,11 @@ export interface CounterGroup {
 export const COUNTER_GROUPS: CounterGroup[] = [
   {
     id: 'counter-tsu',
+    shortTab: '〜つ Benda',
     title: '〜つ (Benda Umum 1–10)',
-    usageId: 'Dipakai untuk benda umum, buah, pertanyaan, usia tradisional.',
+    usageId: 'Dipakai untuk benda umum, buah, pertanyaan, dan barang tanpa counter khusus.',
     questionWord: 'いくつ (berapa buah?)',
+    allSpecialNote: 'Semua hitungan 1–10 di grup ini memakai bacaan asli Jepang (kunyomi).',
     entries: [
       { num: '1', kanji: '一つ', reading: 'ひとつ', irregular: true },
       { num: '2', kanji: '二つ', reading: 'ふたつ', irregular: true },
@@ -639,8 +769,9 @@ export const COUNTER_GROUPS: CounterGroup[] = [
   },
   {
     id: 'counter-nin',
+    shortTab: '〜人 Orang',
     title: '〜人 (Jumlah Orang)',
-    usageId: 'Wajib hafal: 1 orang (ひとり) dan 2 orang (ふたり) bacaan khusus!',
+    usageId: 'Wajib hafal: 1 orang (ひとり), 2 orang (ふたり), dan 4 orang (よにん) berbeda dari pola biasa.',
     questionWord: '何人 (なんにん · berapa orang?)',
     entries: [
       { num: '1', kanji: '一人', reading: 'ひとり', irregular: true },
@@ -657,8 +788,9 @@ export const COUNTER_GROUPS: CounterGroup[] = [
   },
   {
     id: 'counter-hon',
+    shortTab: '〜本 Panjang',
     title: '〜本 (Benda Panjang & Silinder)',
-    usageId: 'Pulpen, payung, botol, pohon, pisang, jadwal kereta/film.',
+    usageId: 'Pulpen, payung, botol, pohon, pisang, dan jadwal kereta/film.',
     questionWord: '何本 (なんぼん · berapa batang?)',
     entries: [
       { num: '1', kanji: '一本', reading: 'いっぽん', irregular: true },
@@ -675,9 +807,11 @@ export const COUNTER_GROUPS: CounterGroup[] = [
   },
   {
     id: 'counter-dates',
-    title: '〜日 (Tanggal 1–10, 14, 20, 24)',
-    usageId: 'Sangat sering muncul di Choukai JLPT N5–N3!',
+    shortTab: '〜日 Tanggal',
+    title: '〜日 (Tanggal Khusus 1–10, 14, 20, 24)',
+    usageId: 'Sangat sering muncul di Choukai JLPT N5–N3. Tanggal lain cukup angka + にち.',
     questionWord: '何日 (なんにち · tanggal berapa?)',
+    allSpecialNote: 'Daftar ini khusus tanggal yang bacaannya berubah; selain ini pakai pola biasa (misal 11 = じゅういちにち).',
     entries: [
       { num: 'Tgl 1', kanji: '一日', reading: 'ついたち', irregular: true },
       { num: 'Tgl 2', kanji: '二日', reading: 'ふつか', irregular: true },
@@ -696,9 +830,11 @@ export const COUNTER_GROUPS: CounterGroup[] = [
   },
   {
     id: 'counter-time',
-    title: '〜時 · 〜分 (Jam & Menit)',
-    usageId: 'Perhatikan jam 4 (よじ), 7 (しちじ), 9 (くじ) dan perubahan ふん/ぷん.',
+    shortTab: '〜時・〜分 Jam',
+    title: '〜時 · 〜分 (Jam & Menit Khusus)',
+    usageId: 'Perhatikan jam 4 (よじ), 7 (しちじ), 9 (くじ) dan perubahan bunyi ふん / ぷん.',
     questionWord: '何時何分 (なんじなんぷん?)',
+    allSpecialNote: 'Menit biasa pakai ふん (2=にふん, 5=ごふん, 7=ななふん, 9=きゅうふん). Di bawah ini yang berubah bunyi.',
     entries: [
       { num: '4:00', kanji: '四時', reading: 'よじ', irregular: true },
       { num: '7:00', kanji: '七時', reading: 'しちじ', irregular: true },
@@ -709,21 +845,56 @@ export const COUNTER_GROUPS: CounterGroup[] = [
       { num: '6 mnt', kanji: '六分', reading: 'ろっぷん', irregular: true },
       { num: '8 mnt', kanji: '八分', reading: 'はっぷん', irregular: true },
       { num: '10 mnt', kanji: '十分', reading: 'じゅっぷん', irregular: true },
-      { num: '30 mnt', kanji: '半', reading: 'はん (setengah)' },
+      { num: '30 mnt', kanji: '半', reading: 'はん (setengah)', speechText: 'はん' },
     ],
   },
   {
     id: 'counter-others',
-    title: 'Counter Penting Lainnya (枚 · 匹 · 台 · 冊 · 階)',
-    usageId: 'Wajib kenal untuk Moji-Goi dan kehidupan sehari-hari di Jepang.',
-    questionWord: '何枚 / 何匹 / 何台 / 何冊 / 何階',
+    shortTab: 'Lainnya',
+    title: 'Counter Penting Lainnya (枚 · 匹 · 台 · 冊 · 階 · 回)',
+    usageId: 'Wajib kenal untuk Moji-Goi dan percakapan sehari-hari di Jepang.',
+    questionWord: '何枚 / 何匹 / 何台 / 何冊 / 何階 / 何回',
+    kind: 'reference',
     entries: [
-      { num: 'Tipis', kanji: '〜枚 (まい)', reading: 'kertas, baju, tiket, piring' },
-      { num: 'Hewan', kanji: '〜匹 (ひき)', reading: '1=いっぴき, 3=さんびき, 6=ろっぴき', irregular: true },
-      { num: 'Mesin', kanji: '〜台 (だい)', reading: 'mobil, sepeda, HP, komputer' },
-      { num: 'Buku', kanji: '〜冊 (さつ)', reading: '1=いっさつ, 8=はっさつ, 10=じゅっさつ', irregular: true },
-      { num: 'Lantai', kanji: '〜階 (かい)', reading: '1=いっかい, 3=さんがい, 6=ろっかい', irregular: true },
-      { num: 'Kali', kanji: '〜回 (かい)', reading: 'frekuensi: 1=いっかい, 6=ろっかい' },
+      {
+        num: 'Tipis & Datar',
+        kanji: '〜枚 (まい)',
+        reading: 'Kertas, baju, tiket, piring · contoh: 一枚 (いちまい)',
+        speechText: 'いちまい',
+      },
+      {
+        num: 'Hewan Kecil',
+        kanji: '〜匹 (ひき)',
+        reading: 'Kucing, ikan, serangga · khusus: 1=いっぴき, 3=さんびき, 6=ろっぴき',
+        speechText: 'いっぴき、さんびき',
+        irregular: true,
+      },
+      {
+        num: 'Mesin & Kendaraan',
+        kanji: '〜台 (だい)',
+        reading: 'Mobil, sepeda, HP, laptop · contoh: 一台 (いちだい)',
+        speechText: 'いちだい',
+      },
+      {
+        num: 'Buku & Majalah',
+        kanji: '〜冊 (さつ)',
+        reading: 'Buku, kamus, komik · khusus: 1=いっさつ, 8=はっさつ, 10=じゅっさつ',
+        speechText: 'いっさつ、はっさつ',
+        irregular: true,
+      },
+      {
+        num: 'Lantai Gedung',
+        kanji: '〜階 (かい)',
+        reading: 'Tingkat bangunan · khusus: 1=いっかい, 3=さんがい, 6=ろっかい',
+        speechText: 'いっかい、さんがい',
+        irregular: true,
+      },
+      {
+        num: 'Frekuensi',
+        kanji: '〜回 (かい)',
+        reading: 'Berapa kali · khusus: 1=いっかい, 6=ろっかい, 10=じゅっかい',
+        speechText: 'いっかい、にかい',
+      },
     ],
   },
 ];
@@ -882,8 +1053,8 @@ export const KEIGO_TABLE: KeigoRow[] = [
     meaningId: 'memberi (kepada saya) / menerima',
     plain: 'くれる / もらう',
     teineigo: 'くれます / もらいます',
-    sonkeigo: 'くださる (memberi)',
-    kenjougo: 'いただく (menerima)',
+    sonkeigo: 'くださる',
+    kenjougo: 'いただく',
     exampleJa: 'お時間をいただき、ありがとうございます。',
     exampleId: 'Terima kasih telah meluangkan waktu untuk saya.',
   },

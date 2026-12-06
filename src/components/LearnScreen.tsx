@@ -1,5 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Lock, Search, SlidersHorizontal } from 'lucide-react';
+import {
+  FONDASI_LEVEL_DESCRIPTIONS,
+} from '../data/jlptLevelFoundationsData';
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { AnkiSrsMap } from '../utils/ankiSrs';
@@ -770,14 +773,16 @@ export function LearnScreen({
                       'Grammar patterns (Bunpou) for building accurate Japanese sentences.',
                     )
                   : t(
-                      'Materi pondasi: angka, waktu, partikel kalimat, perubahan kata kerja, dan bahasa sopan.',
-                      'Core foundations: numbers, time, particles, verb conjugations, and polite speech.',
+                      FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].id,
+                      FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].en,
                     )}
         </span>
         {subTab === 'kana' && <TermInfoButton term="seion" />}
         {subTab === 'kanji' && <TermInfoButton term="onyomi" />}
         {subTab === 'bunpou' && <TermInfoButton term="bunpou" />}
-        {subTab === 'fondasi' && <TermInfoButton term="keigo" />}
+        {subTab === 'fondasi' && selectedLevel !== 'N5' && (
+          <TermInfoButton term="keigo" />
+        )}
       </div>
 
       {/* Row 2: Calm Segmented Level Selector + 1-Line Editorial Progress Strip */}
@@ -998,6 +1003,7 @@ export function LearnScreen({
         <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Fondasi" />}>
           <LazyFondasiSection
             selectedLevel={selectedLevel}
+            onSelectLevel={handleSelectLevel}
             onAwardPracticeXp={onAwardPracticeXp}
           />
         </Suspense>

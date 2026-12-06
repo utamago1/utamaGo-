@@ -20,6 +20,7 @@ export interface FoundationsProgressStore {
   };
   fondasi: {
     quizzes: Record<FondasiQuizTopicId, MasteryScoreRecord>;
+    levelQuizzes?: Record<string, MasteryScoreRecord>;
     dokkai: Record<string, MasteryScoreRecord>;
     choukai: Record<string, MasteryScoreRecord>;
   };
@@ -47,6 +48,7 @@ export function createDefaultFoundationsProgress(): FoundationsProgressStore {
         counter: { ...EMPTY_SCORE },
         keigo: { ...EMPTY_SCORE },
       },
+      levelQuizzes: {},
       dokkai: {},
       choukai: {},
     },
@@ -129,6 +131,7 @@ export function sanitizeFoundationsProgress(
         counter: sanitizeScoreRecord(rawQuizzes.counter),
         keigo: sanitizeScoreRecord(rawQuizzes.keigo),
       },
+      levelQuizzes: sanitizeRecordMap(rawFondasi.levelQuizzes),
       dokkai: sanitizeRecordMap(rawFondasi.dokkai),
       choukai: sanitizeRecordMap(rawFondasi.choukai),
     },
@@ -260,6 +263,10 @@ export function mergeFoundationsProgress(
           cleanRemote.fondasi.quizzes.keigo,
         ),
       },
+      levelQuizzes: mergeScoreRecordMaps(
+        cleanLocal.fondasi.levelQuizzes ?? {},
+        cleanRemote.fondasi.levelQuizzes ?? {},
+      ),
       dokkai: mergeScoreRecordMaps(
         cleanLocal.fondasi.dokkai,
         cleanRemote.fondasi.dokkai,
@@ -285,6 +292,9 @@ export function hasAnyFoundationsProgress(
   if (
     Object.values(progress.fondasi.quizzes).some((rec) => rec.attempts > 0)
   ) {
+    return true;
+  }
+  if (Object.keys(progress.fondasi.levelQuizzes ?? {}).length > 0) {
     return true;
   }
   return (
@@ -413,6 +423,30 @@ export function recordFondasiQuizResult(
             total,
             nowIso,
           ),
+        },
+      },
+    },
+    storage,
+  );
+}
+
+export function recordFondasiLevelQuizResult(
+  quizKey: string,
+  score: number,
+  total: number,
+  nowIso = new Date().toISOString(),
+  storage?: Pick<Storage, 'getItem' | 'setItem'> | null,
+): FoundationsProgressStore {
+  const current = loadFoundationsProgress(storage);
+  const prevMap = current.fondasi.levelQuizzes ?? {};
+  return saveFoundationsProgress(
+    {
+      ...current,
+      fondasi: {
+        ...current.fondasi,
+        levelQuizzes: {
+          ...prevMap,
+          [quizKey]: updateMasteryScore(prevMap[quizKey], score, total, nowIso),
         },
       },
     },

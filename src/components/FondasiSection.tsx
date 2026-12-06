@@ -19,9 +19,35 @@ import {
   KEIGO_QUIZ,
   KEIGO_TABLE,
   PARTICLE_COMPARISON_GROUPS,
-  PARTICLE_QUIZ,
   type FoundationQuizItem,
+  type ParticleComparisonGroup,
 } from '../data/jlptFoundationsData';
+import {
+  N1_CLASSICAL_PATTERNS,
+  N1_CLASSICAL_QUIZ,
+  N1_CONTRAST_GROUPS,
+  N1_CONTRAST_QUIZ,
+  N1_FORMAL_KEIGO,
+  N1_FORMAL_KEIGO_QUIZ,
+  N2_COMPOUND_QUIZ,
+  N2_COMPOUND_VERBS,
+  N2_CONNECTOR_GROUPS,
+  N2_CONNECTOR_QUIZ,
+  N2_WRITTEN_PATTERNS,
+  N2_WRITTEN_QUIZ,
+  N3_KEIGO_PITFALLS,
+  N3_KEIGO_QUIZ,
+  N3_PARTICLE_GROUPS,
+  N3_PARTICLE_QUIZ,
+  N3_TRANSITIVE_PAIRS,
+  N3_VERB_QUIZ,
+  N4_EXTRA_PARTICLE_GROUPS,
+  N4_PARTICLE_QUIZ,
+  N5_PARTICLE_QUIZ,
+  type KeigoPitfallEntry,
+  type PatternCardEntry,
+  type TransitivePairEntry,
+} from '../data/jlptLevelFoundationsData';
 import {
   MINI_CHOUKAI_DIALOGUES,
   MINI_DOKKAI_PASSAGES,
@@ -31,13 +57,12 @@ import {
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
-  getFondasiMasteryCounts,
   isScoreMastered,
   loadFoundationsProgress,
+  recordFondasiLevelQuizResult,
   recordFondasiQuizResult,
   recordMiniPracticeResult,
   subscribeFoundationsProgress,
-  type FondasiQuizTopicId,
   type FoundationsProgressStore,
   type MasteryScoreRecord,
 } from '../utils/foundationsProgress';
@@ -45,16 +70,20 @@ import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 
-type FondasiTopic =
-  | 'konjugasi'
-  | 'partikel'
-  | 'counter'
-  | 'keigo'
-  | 'mini-practice';
+type FondasiSlot = 'slot1' | 'slot2' | 'slot3' | 'mini-practice';
 
 interface FondasiSectionProps {
   selectedLevel: JlptLevel;
+  onSelectLevel?: (level: JlptLevel) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
+}
+
+function cleanSpeechPhrase(raw: string): string {
+  return raw
+    .replace(/\s*\(.*?\)/g, '')
+    .split('/')[0]
+    .replace(/^〜/, '')
+    .trim();
 }
 
 function InlineFoundationQuiz({
@@ -78,6 +107,16 @@ function InlineFoundationQuiz({
   const [score, setScore] = useState(0);
   const [missedItems, setMissedItems] = useState<FoundationQuizItem[]>([]);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    setActiveItems(items);
+    setIsRetryMode(false);
+    setIndex(0);
+    setPicked(null);
+    setScore(0);
+    setMissedItems([]);
+    setDone(false);
+  }, [items]);
 
   const reset = () => {
     vibrateTap();
@@ -352,6 +391,317 @@ function InlineFoundationQuiz({
   );
 }
 
+function ComparisonGroupList({
+  groups,
+}: {
+  groups: ParticleComparisonGroup[];
+}) {
+  const { t } = useLanguage();
+  return (
+    <div className="space-y-4">
+      {groups.map((group) => (
+        <section
+          key={group.id}
+          className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-outline-variant px-4 py-3.5 sm:px-5">
+            <h3 className="font-display text-sm font-bold text-on-surface sm:text-base">
+              <span className="mr-2 font-jp text-primary">
+                {group.pairLabel}
+              </span>
+              {t(group.titleId, group.titleEn)}
+            </h3>
+            <span className="font-mono text-xs font-bold tabular-nums text-on-surface-variant">
+              {group.levelTag}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 divide-y divide-outline-variant md:grid-cols-2 md:divide-x md:divide-y-0">
+            {group.items.map((item) => (
+              <div
+                key={item.particle}
+                className="flex flex-col justify-between gap-3 p-4 sm:p-5"
+              >
+                <div className="space-y-1">
+                  <p className="font-jp text-base font-extrabold text-primary">
+                    {item.particle}
+                  </p>
+                  <p className="text-xs leading-relaxed text-on-surface-variant sm:text-[13px]">
+                    {item.roleId}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    speakJapanese(item.exampleJa);
+                  }}
+                  className="m3-tactile flex min-h-[56px] items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-jp text-sm font-bold text-on-surface">
+                      {item.exampleJa}
+                    </p>
+                    <p className="font-mono text-[11px] text-on-surface-variant">
+                      {item.exampleReading}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      {item.exampleId}
+                    </p>
+                  </div>
+                  <Volume2
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-outline-variant bg-surface/60 px-4 py-2.5 text-xs text-on-surface sm:px-5">
+            {group.memoryTrickId}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function TransitivePairsView({ pairs }: { pairs: TransitivePairEntry[] }) {
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3.5 text-xs leading-relaxed text-on-surface-variant sm:px-5">
+        <strong className="text-on-surface">Kunci N3 自動詞 vs 他動詞:</strong>{' '}
+        <span className="font-jp font-bold text-on-surface">自動詞 (Intransitif · が)</span>{' '}
+        menggambarkan perubahan yang terjadi dengan sendirinya atau kondisi hasil, sedangkan{' '}
+        <span className="font-jp font-bold text-primary">他動詞 (Transitif · を)</span>{' '}
+        menekankan tindakan yang sengaja dilakukan oleh pelaku terhadap objek.
+      </div>
+
+      <div className="space-y-3">
+        {pairs.map((pair) => (
+          <section
+            key={pair.id}
+            className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-outline-variant px-4 py-3 sm:px-5">
+              <h3 className="font-display text-sm font-bold text-on-surface sm:text-base">
+                {pair.meaningId}
+              </h3>
+              <span className="font-jp text-xs font-semibold text-on-surface-variant">
+                {pair.intransitive.word} ↔ {pair.transitive.word}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 divide-y divide-outline-variant md:grid-cols-2 md:divide-x md:divide-y-0">
+              {/* Intransitive */}
+              <div className="space-y-2.5 p-4 sm:p-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold text-on-surface-variant">
+                      自動詞 · Intransitif (pakai が)
+                    </p>
+                    <p className="mt-0.5 font-jp text-lg font-extrabold text-on-surface">
+                      {pair.intransitive.word}{' '}
+                      <span className="text-xs font-medium text-on-surface-variant">
+                        ({pair.intransitive.reading})
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    speakJapanese(pair.intransitive.exampleJa);
+                  }}
+                  className="m3-tactile flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-jp text-sm font-bold text-on-surface">
+                      {pair.intransitive.exampleJa}
+                    </p>
+                    <p className="font-mono text-[11px] text-on-surface-variant">
+                      {pair.intransitive.exampleReading}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      {pair.intransitive.exampleId}
+                    </p>
+                  </div>
+                  <Volume2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Transitive */}
+              <div className="space-y-2.5 p-4 sm:p-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold text-primary">
+                      他動詞 · Transitif (pakai を)
+                    </p>
+                    <p className="mt-0.5 font-jp text-lg font-extrabold text-on-surface">
+                      {pair.transitive.word}{' '}
+                      <span className="text-xs font-medium text-on-surface-variant">
+                        ({pair.transitive.reading})
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    speakJapanese(pair.transitive.exampleJa);
+                  }}
+                  className="m3-tactile flex min-h-[54px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-jp text-sm font-bold text-on-surface">
+                      {pair.transitive.exampleJa}
+                    </p>
+                    <p className="font-mono text-[11px] text-on-surface-variant">
+                      {pair.transitive.exampleReading}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      {pair.transitive.exampleId}
+                    </p>
+                  </div>
+                  <Volume2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-outline-variant bg-surface/60 px-4 py-2.5 text-xs text-on-surface sm:px-5">
+              {pair.tipId}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PatternDeckView({ entries }: { entries: PatternCardEntry[] }) {
+  return (
+    <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+      {entries.map((entry) => (
+        <div key={entry.id} className="space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <h3 className="font-jp text-base font-extrabold text-on-surface sm:text-lg">
+                {entry.pattern}
+              </h3>
+              <span className="font-jp text-xs font-medium text-on-surface-variant">
+                {entry.reading}
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-primary">
+              {entry.tag}
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-on-surface">{entry.meaningId}</p>
+            <p className="text-xs leading-relaxed text-on-surface-variant sm:text-[13px]">
+              {entry.usageId}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            {entry.examples.map((ex, idx) => (
+              <button
+                key={`${entry.id}-ex-${idx}`}
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(ex.ja);
+                }}
+                className="m3-tactile flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-jp text-sm font-bold text-on-surface">
+                    {ex.ja}
+                  </p>
+                  <p className="font-mono text-[11px] text-on-surface-variant">
+                    {ex.reading}
+                  </p>
+                  <p className="text-xs text-on-surface-variant">{ex.id}</p>
+                </div>
+                <Volume2 className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function KeigoPitfallsView({ items }: { items: KeigoPitfallEntry[] }) {
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3.5 text-xs leading-relaxed text-on-surface-variant sm:px-5">
+        <strong className="text-on-surface">Fokus Keigo N3 (Kerja & Anti-Keigo Ganda):</strong>{' '}
+        Di level N3 kamu sudah kenal dasar Sonkeigo/Kenjougo—kini fokus menghindari{' '}
+        <span className="font-jp font-bold text-on-surface">二重敬語</span> (menumpuk dua bentuk hormat sekaligus) dan memakai pola profesional seperti{' '}
+        <span className="font-jp font-bold text-primary">お/ご〜いただく</span> &{' '}
+        <span className="font-jp font-bold text-primary">〜させていただく</span>.
+      </div>
+
+      <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+        {items.map((item) => (
+          <div key={item.id} className="space-y-3 p-4 sm:p-5">
+            <h3 className="font-display text-sm font-bold text-on-surface sm:text-base">
+              {item.titleId}
+            </h3>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 dark:border-red-900/60 dark:bg-red-950/30">
+                <p className="text-[11px] font-bold text-red-700 dark:text-red-300">
+                  Hindari / Kurang Tepat
+                </p>
+                <p className="mt-0.5 font-jp text-sm font-bold text-red-900 dark:text-red-200">
+                  {item.wrongJa}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(item.correctJa.replace(/^○\s*/, '').split('/')[0]);
+                }}
+                className="m3-tactile flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-left transition-colors hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    Bentuk Tepat · Klik dengar
+                  </p>
+                  <p className="mt-0.5 font-jp text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                    {item.correctJa}
+                  </p>
+                  <p className="font-mono text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                    {item.reading}
+                  </p>
+                </div>
+                <Volume2
+                  className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-on-surface-variant">
+              {item.explanationId}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MiniDokkaiCard({
   passage,
   savedRecord,
@@ -367,6 +717,11 @@ function MiniDokkaiCard({
   const [showTranslation, setShowTranslation] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const awardedRef = useRef(false);
+
+  const allAnswered = Object.keys(answers).length === passage.questions.length;
+  const currentScore = passage.questions.filter(
+    (q) => answers[q.id] === q.correctIndex,
+  ).length;
 
   const handleSelect = (qId: string, optIdx: number, correctIdx: number) => {
     if (answers[qId] !== undefined) return;
@@ -397,7 +752,11 @@ function MiniDokkaiCard({
               {passage.level}
             </span>
             <span>
-              · {t(`Bacaan ~${passage.readTimeMin} mnt`, `~${passage.readTimeMin} min read`)}
+              ·{' '}
+              {t(
+                `Bacaan ~${passage.readTimeMin} mnt`,
+                `~${passage.readTimeMin} min read`,
+              )}
             </span>
             {savedRecord && savedRecord.attempts > 0 && (
               <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
@@ -418,7 +777,7 @@ function MiniDokkaiCard({
               vibrateTap();
               speakJapanese(passage.bodyJa);
             }}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface hover:border-primary/40 hover:text-primary"
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface hover:border-primary/40 hover:text-primary"
           >
             <Volume2 className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>{t('Dengar', 'Listen')}</span>
@@ -429,14 +788,18 @@ function MiniDokkaiCard({
               vibrateTap();
               setShowTranslation((prev) => !prev);
             }}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface"
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface"
           >
             {showTranslation ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Eye className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>{showTranslation ? t('Tutup Arti', 'Hide') : t('Terjemahan', 'Translate')}</span>
+            <span>
+              {showTranslation
+                ? t('Tutup Arti', 'Hide')
+                : t('Terjemahan', 'Translate')}
+            </span>
           </button>
         </div>
       </div>
@@ -451,8 +814,7 @@ function MiniDokkaiCard({
         </p>
       )}
 
-      {/* Key vocabulary line (zero pill boxes) */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
         <span className="font-bold text-on-surface">
           {t('Kosakata kunci:', 'Key vocab:')}
         </span>
@@ -473,7 +835,6 @@ function MiniDokkaiCard({
         ))}
       </div>
 
-      {/* Comprehension questions */}
       <div className="space-y-4 border-t border-outline-variant pt-4">
         {passage.questions.map((q, qIdx) => {
           const picked = answers[q.id];
@@ -532,6 +893,28 @@ function MiniDokkaiCard({
             </div>
           );
         })}
+
+        {allAnswered && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3 text-xs">
+            <span className="font-semibold text-on-surface">
+              {t('Skor bacaan ini:', 'Score for this passage:')}{' '}
+              <strong className="font-mono tabular-nums text-primary">
+                {currentScore}/{passage.questions.length}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setAnswers({});
+              }}
+              className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-bold text-on-surface hover:border-outline"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('Coba Jawab Lagi', 'Try Again')}</span>
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -554,6 +937,11 @@ function MiniChoukaiCard({
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const cancelPlaybackRef = useRef(false);
   const awardedRef = useRef(false);
+
+  const allAnswered = Object.keys(answers).length === dialogue.questions.length;
+  const currentScore = dialogue.questions.filter(
+    (q) => answers[q.id] === q.correctIndex,
+  ).length;
 
   useEffect(() => {
     return () => {
@@ -649,7 +1037,7 @@ function MiniChoukaiCard({
           <button
             type="button"
             onClick={playFullDialogue}
-            className={`m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
+            className={`m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
               playingLineIdx !== null
                 ? 'bg-on-surface text-surface'
                 : 'bg-primary text-on-primary hover:bg-primary-hover'
@@ -673,14 +1061,18 @@ function MiniChoukaiCard({
               vibrateTap();
               setShowScript((prev) => !prev);
             }}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface"
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-bold text-on-surface-variant hover:text-on-surface"
           >
             {showScript ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Eye className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>{showScript ? t('Tutup Transkrip', 'Hide Script') : t('Transkrip', 'Script')}</span>
+            <span>
+              {showScript
+                ? t('Tutup Transkrip', 'Hide Script')
+                : t('Transkrip', 'Script')}
+            </span>
           </button>
         </div>
       </div>
@@ -702,7 +1094,9 @@ function MiniChoukaiCard({
                   });
                 }}
                 className={`flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
-                  active ? 'bg-primary-container/45' : 'hover:bg-surface-container-low'
+                  active
+                    ? 'bg-primary-container/45'
+                    : 'hover:bg-surface-container-low'
                 }`}
               >
                 <div className="min-w-0 space-y-0.5">
@@ -789,9 +1183,215 @@ function MiniChoukaiCard({
             </div>
           );
         })}
+
+        {allAnswered && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3 text-xs">
+            <span className="font-semibold text-on-surface">
+              {t('Skor dialog ini:', 'Score for this dialogue:')}{' '}
+              <strong className="font-mono tabular-nums text-primary">
+                {currentScore}/{dialogue.questions.length}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setAnswers({});
+              }}
+              className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-bold text-on-surface hover:border-outline"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('Coba Jawab Lagi', 'Try Again')}</span>
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );
+}
+
+interface LevelSlotMeta {
+  slot: FondasiSlot;
+  labelId: string;
+  labelEn: string;
+  descId: string;
+  descEn: string;
+  quizKey?: string;
+}
+
+function getLevelSlots(level: JlptLevel): LevelSlotMeta[] {
+  switch (level) {
+    case 'N5':
+      return [
+        {
+          slot: 'slot1',
+          labelId: 'Konjugasi Dasar',
+          labelEn: 'Basic Conjugation',
+          descId: 'Bentuk kamus, ます, て, ない, dan た untuk kata kerja Grup 1–3 & kata sifat.',
+          descEn: 'Dictionary, ます, て, ない, and た forms for verbs & adjectives.',
+          quizKey: 'legacy:konjugasi',
+        },
+        {
+          slot: 'slot2',
+          labelId: 'Partikel Dasar',
+          labelEn: 'Basic Particles',
+          descId: 'Perbedaan partikel inti N5 (は vs が, に vs で, を · へ) dengan romaji & audio.',
+          descEn: 'Core N5 particles (は vs が, に vs で, を · へ) with readings & audio.',
+          quizKey: 'N5:partikel',
+        },
+        {
+          slot: 'slot3',
+          labelId: 'Counter & Waktu',
+          labelEn: 'Counters & Time',
+          descId: 'Bacaan angka benda, orang, tanggal, jam, dan menit yang wajib dikuasai di N5.',
+          descEn: 'Essential Japanese counters, dates, and time readings for N5.',
+          quizKey: 'legacy:counter',
+        },
+        {
+          slot: 'mini-practice',
+          labelId: 'Dokkai & Choukai',
+          labelEn: 'Reading & Listening',
+          descId: 'Latihan bacaan & dialog singkat 3 menit khusus JLPT N5.',
+          descEn: 'Quick 3-minute reading & listening drills for JLPT N5.',
+        },
+      ];
+    case 'N4':
+      return [
+        {
+          slot: 'slot1',
+          labelId: 'Konjugasi Lanjutan',
+          labelEn: 'Advanced Forms',
+          descId: 'Lengkap 9 bentuk termasuk Potensial (可能), Ajakan (意向), Pasif (受身), dan Kausatif (使役).',
+          descEn: 'All 9 forms including Potential, Volitional, Passive, and Causative.',
+          quizKey: 'N4:konjugasi',
+        },
+        {
+          slot: 'slot2',
+          labelId: 'Partikel & Penghubung',
+          labelEn: 'N4 Connectors',
+          descId: 'Perbandingan まで vs までに, だけ vs しか, ので vs のに, serta あげる・くれる・もらう.',
+          descEn: 'Key N4 distinctions: まで/までに, だけ/しか, ので/のに, and giving/receiving.',
+          quizKey: 'N4:partikel',
+        },
+        {
+          slot: 'slot3',
+          labelId: 'Keigo Dasar',
+          labelEn: 'Basic Keigo',
+          descId: 'Pilar Teineigo, Sonkeigo (tindakan lawan), dan Kenjougo (tindakan sendiri) dengan audio.',
+          descEn: 'Core Teineigo, Sonkeigo, and Kenjougo verb conversions with audio.',
+          quizKey: 'legacy:keigo',
+        },
+        {
+          slot: 'mini-practice',
+          labelId: 'Dokkai & Choukai',
+          labelEn: 'Reading & Listening',
+          descId: 'Latihan bacaan & dialog singkat 3 menit khusus JLPT N4.',
+          descEn: 'Quick 3-minute reading & listening drills for JLPT N4.',
+        },
+      ];
+    case 'N3':
+      return [
+        {
+          slot: 'slot1',
+          labelId: 'Jidou · Tadoushi',
+          labelEn: 'Transitive Pairs',
+          descId: 'Pasangan kata kerja intransitif (が) vs transitif (を) wajib N3 plus bentuk Pasif-Kausatif.',
+          descEn: 'Essential N3 intransitive vs transitive verb pairs and causative-passive.',
+          quizKey: 'N3:verb',
+        },
+        {
+          slot: 'slot2',
+          labelId: 'Partikel Majemuk',
+          labelEn: 'Compound Particles',
+          descId: 'Pasangan penghubung N3 yang paling sering tertukar: について/に対して, によって/にとって, おかげで/せいで.',
+          descEn: 'Most tested N3 compound particles and contrast pairs.',
+          quizKey: 'N3:partikel',
+        },
+        {
+          slot: 'slot3',
+          labelId: 'Keigo Kerja',
+          labelEn: 'Workplace Keigo',
+          descId: 'Pola sopan aktif di kantor dan cara menghindari jebakan Keigo ganda (二重敬語).',
+          descEn: 'Active workplace Keigo patterns and double-Keigo pitfalls to avoid.',
+          quizKey: 'N3:keigo',
+        },
+        {
+          slot: 'mini-practice',
+          labelId: 'Dokkai & Choukai',
+          labelEn: 'Reading & Listening',
+          descId: 'Latihan bacaan & dialog singkat 3 menit khusus JLPT N3.',
+          descEn: 'Quick 3-minute reading & listening drills for JLPT N3.',
+        },
+      ];
+    case 'N2':
+      return [
+        {
+          slot: 'slot1',
+          labelId: 'Kata Kerja Majemuk',
+          labelEn: 'Compound Verbs',
+          descId: 'Akhiran 複合動詞 kunci N2 (〜出す・〜切る・〜抜く・〜かける・〜直す・〜合う) dalam kalimat nyata.',
+          descEn: 'Key N2 compound verb suffixes with real spoken & written examples.',
+          quizKey: 'N2:compound',
+        },
+        {
+          slot: 'slot2',
+          labelId: 'Nuansa Penghubung',
+          labelEn: 'N2 Nuances',
+          descId: 'Pembedaan tajam につれて/に伴って, をめぐって/をもとに, trio わけ, dan にもかかわらず/ものの.',
+          descEn: 'High-frequency N2 connector contrasts and わけ nuances.',
+          quizKey: 'N2:connector',
+        },
+        {
+          slot: 'slot3',
+          labelId: 'Bahasa Tulis & Bisnis',
+          labelEn: 'Written & Business',
+          descId: 'Bentuk tulis resmi (〜ず, 〜ざるを得ない, 〜かねる) dan nuansa bisnis N2.',
+          descEn: 'Formal written structures and business expressions for JLPT N2.',
+          quizKey: 'N2:written',
+        },
+        {
+          slot: 'mini-practice',
+          labelId: 'Dokkai & Choukai',
+          labelEn: 'Reading & Listening',
+          descId: 'Latihan bacaan & dialog singkat 3 menit khusus JLPT N2.',
+          descEn: 'Quick 3-minute reading & listening drills for JLPT N2.',
+        },
+      ];
+    case 'N1':
+      return [
+        {
+          slot: 'slot1',
+          labelId: 'Bentuk Klasik & Sastra',
+          labelEn: 'Classical Forms',
+          descId: 'Struktur klasik yang hidup di teks JLPT N1 (〜べからず・〜まい・〜んばかり・〜ごとし・〜たりとも).',
+          descEn: 'Classical & literary grammar forms frequently tested in JLPT N1.',
+          quizKey: 'N1:classical',
+        },
+        {
+          slot: 'slot2',
+          labelId: 'Nuansa Kontras',
+          labelEn: 'N1 Contrasts',
+          descId: 'Perbandingan presisi をよそに/をものともせず, にとどまらず/はおろか, に即して/に照らして.',
+          descEn: 'Precision N1 contrast and condition distinctions.',
+          quizKey: 'N1:contrast',
+        },
+        {
+          slot: 'slot3',
+          labelId: 'Keigo Resmi',
+          labelEn: 'Executive Keigo',
+          descId: 'Ungkapan Keigo tingkat tinggi untuk surat resmi, pidato, dan dokumen bisnis Jepang.',
+          descEn: 'Executive Keigo expressions for official correspondence and speeches.',
+          quizKey: 'N1:keigo',
+        },
+        {
+          slot: 'mini-practice',
+          labelId: 'Dokkai & Choukai',
+          labelEn: 'Reading & Listening',
+          descId: 'Latihan bacaan & dialog singkat 3 menit khusus JLPT N1.',
+          descEn: 'Quick 3-minute reading & listening drills for JLPT N1.',
+        },
+      ];
+  }
 }
 
 export function FondasiSection({
@@ -799,10 +1399,14 @@ export function FondasiSection({
   onAwardPracticeXp,
 }: FondasiSectionProps) {
   const { t } = useLanguage();
-  const [topic, setTopic] = useState<FondasiTopic>('konjugasi');
+  const [activeSlot, setActiveSlot] = useState<FondasiSlot>('slot1');
   const [subMode, setSubMode] = useState<'guide' | 'quiz'>('guide');
+  const [showAdvancedFormsInN5, setShowAdvancedFormsInN5] = useState(false);
   const [selectedVerbId, setSelectedVerbId] = useState<string>(
     CONJUGATION_ENTRIES[0].id,
+  );
+  const [selectedCounterGroupId, setSelectedCounterGroupId] = useState<string>(
+    COUNTER_GROUPS[0].id,
   );
   const [miniKind, setMiniKind] = useState<'dokkai' | 'choukai'>('dokkai');
   const [progress, setProgress] = useState<FoundationsProgressStore>(() =>
@@ -811,26 +1415,43 @@ export function FondasiSection({
 
   useEffect(() => subscribeFoundationsProgress(setProgress), []);
 
-  const masteryCounts = useMemo(
-    () => getFondasiMasteryCounts(progress),
+  // Reset subMode cleanly when switching JLPT level
+  useEffect(() => {
+    stopJapaneseSpeech();
+    setSubMode('guide');
+  }, [selectedLevel]);
+
+  const levelSlots = useMemo(
+    () => getLevelSlots(selectedLevel),
+    [selectedLevel],
+  );
+  const activeSlotMeta =
+    levelSlots.find((s) => s.slot === activeSlot) ?? levelSlots[0];
+
+  const getQuizRecord = useCallback(
+    (quizKey: string | undefined): MasteryScoreRecord | undefined => {
+      if (!quizKey) return undefined;
+      if (quizKey === 'legacy:konjugasi') return progress.fondasi.quizzes.konjugasi;
+      if (quizKey === 'legacy:counter') return progress.fondasi.quizzes.counter;
+      if (quizKey === 'legacy:keigo') return progress.fondasi.quizzes.keigo;
+      return progress.fondasi.levelQuizzes?.[quizKey];
+    },
     [progress],
   );
 
-  const isTopicMastered = (id: FondasiTopic) => {
-    if (id === 'mini-practice') {
-      return (
-        masteryCounts.completedDokkai >= MINI_DOKKAI_PASSAGES.length &&
-        masteryCounts.completedChoukai >= MINI_CHOUKAI_DIALOGUES.length
-      );
-    }
-    return isScoreMastered(progress.fondasi.quizzes[id as FondasiQuizTopicId]);
-  };
-
-  const selectedVerb = useMemo(
-    () =>
-      CONJUGATION_ENTRIES.find((item) => item.id === selectedVerbId) ??
-      CONJUGATION_ENTRIES[0],
-    [selectedVerbId],
+  const saveQuizRecord = useCallback(
+    (quizKey: string, score: number, total: number) => {
+      if (quizKey === 'legacy:konjugasi') {
+        recordFondasiQuizResult('konjugasi', score, total);
+      } else if (quizKey === 'legacy:counter') {
+        recordFondasiQuizResult('counter', score, total);
+      } else if (quizKey === 'legacy:keigo') {
+        recordFondasiQuizResult('keigo', score, total);
+      } else {
+        recordFondasiLevelQuizResult(quizKey, score, total);
+      }
+    },
+    [],
   );
 
   const levelDokkai = useMemo(
@@ -842,539 +1463,652 @@ export function FondasiSection({
     [selectedLevel],
   );
 
-  const topics: ReadonlyArray<{ id: FondasiTopic; label: string }> = [
-    { id: 'konjugasi', label: t('Konjugasi', 'Conjugation') },
-    { id: 'partikel', label: t('Partikel', 'Particles') },
-    { id: 'counter', label: t('Counter & Waktu', 'Counters & Time') },
-    { id: 'keigo', label: 'Keigo' },
-    { id: 'mini-practice', label: t('Dokkai · Choukai Mini', 'Mini Reading · Listening') },
-  ];
+  const levelMasteredDrills = useMemo(
+    () =>
+      levelSlots.filter(
+        (s) => s.quizKey && isScoreMastered(getQuizRecord(s.quizKey)),
+      ).length,
+    [levelSlots, getQuizRecord],
+  );
+  const levelCompletedDokkai = useMemo(
+    () =>
+      levelDokkai.filter((p) => (progress.fondasi.dokkai[p.id]?.attempts ?? 0) > 0)
+        .length,
+    [levelDokkai, progress.fondasi.dokkai],
+  );
+  const levelCompletedChoukai = useMemo(
+    () =>
+      levelChoukai.filter(
+        (d) => (progress.fondasi.choukai[d.id]?.attempts ?? 0) > 0,
+      ).length,
+    [levelChoukai, progress.fondasi.choukai],
+  );
 
-  const handleChangeTopic = (next: FondasiTopic) => {
-    vibrateTap();
-    stopJapaneseSpeech();
-    setTopic(next);
-    setSubMode('guide');
+  const isSlotMastered = (meta: LevelSlotMeta) => {
+    if (meta.slot === 'mini-practice') {
+      return (
+        levelDokkai.length > 0 &&
+        levelCompletedDokkai >= levelDokkai.length &&
+        levelChoukai.length > 0 &&
+        levelCompletedChoukai >= levelChoukai.length
+      );
+    }
+    return isScoreMastered(getQuizRecord(meta.quizKey));
   };
 
-  const conjugationRows = [
-    { label: '辞書形 · Kamus', value: selectedVerb.forms.dictionary },
-    { label: 'ます形 · Sopan', value: selectedVerb.forms.polite },
-    { label: 'て形 · Sambung', value: selectedVerb.forms.teForm },
-    { label: 'ない形 · Negatif', value: selectedVerb.forms.naiForm },
-    { label: 'た形 · Lampau', value: selectedVerb.forms.taForm },
+  // N5 / N4 conjugation helpers
+  const verbEntries = useMemo(
+    () =>
+      CONJUGATION_ENTRIES.filter(
+        (item) => item.group !== 'i-adj' && item.group !== 'na-adj',
+      ),
+    [],
+  );
+  const adjEntries = useMemo(
+    () =>
+      CONJUGATION_ENTRIES.filter(
+        (item) => item.group === 'i-adj' || item.group === 'na-adj',
+      ),
+    [],
+  );
+  const selectedVerb = useMemo(
+    () =>
+      CONJUGATION_ENTRIES.find((item) => item.id === selectedVerbId) ??
+      CONJUGATION_ENTRIES[0],
+    [selectedVerbId],
+  );
+  const activeCounterGroup = useMemo(
+    () =>
+      COUNTER_GROUPS.find((g) => g.id === selectedCounterGroupId) ??
+      COUNTER_GROUPS[0],
+    [selectedCounterGroupId],
+  );
+
+  const n5ParticleGroups = useMemo(
+    () =>
+      PARTICLE_COMPARISON_GROUPS.filter((g) =>
+        ['wa-vs-ga', 'ni-vs-de', 'o-vs-e'].includes(g.id),
+      ),
+    [],
+  );
+  const n4ParticleGroups = useMemo(
+    () => [
+      ...PARTICLE_COMPARISON_GROUPS.filter((g) =>
+        ['kara-made', 'dake-shika', 'node-noni'].includes(g.id),
+      ),
+      ...N4_EXTRA_PARTICLE_GROUPS,
+    ],
+    [],
+  );
+
+  const isAdjective =
+    selectedVerb.group === 'i-adj' || selectedVerb.group === 'na-adj';
+
+  const allConjugationRows = [
     {
-      label:
-        selectedVerb.group === 'i-adj' || selectedVerb.group === 'na-adj'
-          ? 'Lampau Negatif'
-          : '可能形 · Bisa',
+      key: 'dictionary' as const,
+      tier: 'N5' as const,
+      label: t('Bentuk Kamus · 辞書形', 'Dictionary · 辞書形'),
+      value: selectedVerb.forms.dictionary,
+      reading: selectedVerb.formReadings?.dictionary,
+    },
+    {
+      key: 'polite' as const,
+      tier: 'N5' as const,
+      label: t('Sopan · ます形', 'Polite · ます形'),
+      value: selectedVerb.forms.polite,
+      reading: selectedVerb.formReadings?.polite,
+    },
+    {
+      key: 'teForm' as const,
+      tier: 'N5' as const,
+      label: t('Sambung · て形', 'Te-form · て形'),
+      value: selectedVerb.forms.teForm,
+      reading: selectedVerb.formReadings?.teForm,
+    },
+    {
+      key: 'naiForm' as const,
+      tier: 'N5' as const,
+      label: t('Negatif · ない形', 'Negative · ない形'),
+      value: selectedVerb.forms.naiForm,
+      reading: selectedVerb.formReadings?.naiForm,
+    },
+    {
+      key: 'taForm' as const,
+      tier: 'N5' as const,
+      label: t('Lampau · た形', 'Past · た形'),
+      value: selectedVerb.forms.taForm,
+      reading: selectedVerb.formReadings?.taForm,
+    },
+    {
+      key: 'potential' as const,
+      tier: 'N4' as const,
+      label: isAdjective
+        ? t('Lampau Negatif', 'Past Negative')
+        : t('Bisa · 可能形', 'Potential · 可能形'),
       value: selectedVerb.forms.potential,
+      reading: selectedVerb.formReadings?.potential,
     },
     {
-      label:
-        selectedVerb.group === 'i-adj' || selectedVerb.group === 'na-adj'
-          ? 'Keterangan'
-          : '意向形 · Ajakan',
+      key: 'volitional' as const,
+      tier: 'N4' as const,
+      label: isAdjective
+        ? t('Kata Keterangan', 'Adverbial')
+        : t('Ajakan · 意向形', 'Volitional · 意向形'),
       value: selectedVerb.forms.volitional,
+      reading: selectedVerb.formReadings?.volitional,
     },
     {
-      label:
-        selectedVerb.group === 'i-adj' || selectedVerb.group === 'na-adj'
-          ? 'Menjadi'
-          : '受身形 · Pasif',
+      key: 'passive' as const,
+      tier: 'N4' as const,
+      label: isAdjective
+        ? t('Menjadi (〜なる)', 'Become (〜なる)')
+        : t('Pasif · 受身形', 'Passive · 受身形'),
       value: selectedVerb.forms.passive,
+      reading: selectedVerb.formReadings?.passive,
     },
     {
-      label:
-        selectedVerb.group === 'i-adj' || selectedVerb.group === 'na-adj'
-          ? 'Pengandaian'
-          : '使役形 · Menyuruh',
+      key: 'causative' as const,
+      tier: 'N4' as const,
+      label: isAdjective
+        ? t('Pengandaian (Jika)', 'Conditional (If)')
+        : t('Menyuruh · 使役形', 'Causative · 使役形'),
       value: selectedVerb.forms.causative,
+      reading: selectedVerb.formReadings?.causative,
     },
   ];
 
-  return (
+  const visibleConjugationRows =
+    selectedLevel === 'N5' && !showAdvancedFormsInN5
+      ? allConjugationRows.filter((row) => row.tier === 'N5')
+      : allConjugationRows;
+
+  const renderConjugationGuide = () => (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+      <aside className="rounded-2xl border border-outline-variant bg-surface-container-low p-3 lg:col-span-4">
+        {/* Mobile compact strip */}
+        <div className="space-y-2 lg:hidden">
+          <p className="px-1 text-[11px] font-bold text-on-surface-variant">
+            {t('Pilih Kata Contoh (12 Pola)', 'Choose Sample Word (12 Patterns)')}
+          </p>
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+            {CONJUGATION_ENTRIES.map((item) => {
+              const active = item.id === selectedVerb.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setSelectedVerbId(item.id);
+                  }}
+                  className={`m3-tactile inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                    active
+                      ? 'border-primary bg-primary text-on-primary'
+                      : 'border-outline-variant bg-surface text-on-surface'
+                  }`}
+                >
+                  <span className="font-jp text-sm font-bold">{item.word}</span>
+                  <span
+                    className={`text-[11px] ${
+                      active ? 'text-on-primary/85' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {item.meaningId.replace(/\s*\(.*?\)/g, '')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Desktop grouped selector */}
+        <div className="hidden space-y-3 lg:block">
+          <div>
+            <p className="px-2 pb-1.5 text-[11px] font-bold text-on-surface-variant">
+              {t('Kata Kerja (Grup 1–3)', 'Verbs (Group 1–3)')}
+            </p>
+            <div className="divide-y divide-outline-variant/60">
+              {verbEntries.map((item) => {
+                const active = item.id === selectedVerb.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      setSelectedVerbId(item.id);
+                    }}
+                    className={`m3-tactile flex min-h-[46px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                      active
+                        ? 'bg-primary-container/75 text-on-surface'
+                        : 'text-on-surface hover:bg-surface'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="font-jp text-sm font-bold">
+                        {item.word}
+                      </span>
+                      <span className="ml-2 text-xs text-on-surface-variant">
+                        {item.meaningId}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-jp text-[11px] text-on-surface-variant">
+                      {item.reading}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-outline-variant pt-3">
+            <p className="px-2 pb-1.5 text-[11px] font-bold text-on-surface-variant">
+              {t('Kata Sifat (い & な)', 'Adjectives (い & な)')}
+            </p>
+            <div className="divide-y divide-outline-variant/60">
+              {adjEntries.map((item) => {
+                const active = item.id === selectedVerb.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      setSelectedVerbId(item.id);
+                    }}
+                    className={`m3-tactile flex min-h-[46px] w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                      active
+                        ? 'bg-primary-container/75 text-on-surface'
+                        : 'text-on-surface hover:bg-surface'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="font-jp text-sm font-bold">
+                        {item.word}
+                      </span>
+                      <span className="ml-2 text-xs text-on-surface-variant">
+                        {item.meaningId}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-jp text-[11px] text-on-surface-variant">
+                      {item.reading}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:col-span-8">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant pb-4">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-primary">
+              {selectedVerb.groupLabel}
+            </p>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h3 className="font-jp text-2xl font-extrabold text-on-surface sm:text-3xl">
+                {selectedVerb.word}
+              </h3>
+              <span className="font-jp text-sm font-medium text-on-surface-variant">
+                {selectedVerb.reading}
+              </span>
+              <span className="text-sm font-semibold text-on-surface-variant">
+                · {selectedVerb.meaningId}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              vibrateTap();
+              speakJapanese(
+                `${selectedVerb.forms.dictionary}、${selectedVerb.forms.polite}、${selectedVerb.forms.teForm}`,
+              );
+            }}
+            className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+          >
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+            <span>{t('Dengar 3 Bentuk Utama', 'Play Main Forms')}</span>
+          </button>
+        </div>
+
+        <p className="rounded-xl bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-on-surface-variant">
+          <strong className="text-on-surface">
+            {t('Aturan kunci:', 'Key rule:')}
+          </strong>{' '}
+          {selectedVerb.ruleNoteId}
+        </p>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {visibleConjugationRows.map((row) => (
+            <button
+              key={row.key}
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                speakJapanese(cleanSpeechPhrase(row.value));
+              }}
+              className="m3-tactile group flex min-h-[76px] flex-col justify-between rounded-xl border border-outline-variant bg-surface p-3 text-left transition-colors hover:border-primary/50"
+            >
+              <div className="flex w-full items-start justify-between gap-1.5">
+                <span className="text-[11px] font-medium leading-tight text-on-surface-variant">
+                  {row.label}
+                </span>
+                <Volume2
+                  className="h-3.5 w-3.5 shrink-0 text-on-surface-variant/70 transition-colors group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </div>
+              <div className="mt-1.5">
+                <p className="font-jp text-base font-bold leading-snug text-on-surface">
+                  {row.value}
+                </p>
+                {row.reading && row.reading !== row.value && (
+                  <p className="font-jp text-[11px] text-on-surface-variant">
+                    {row.reading}
+                  </p>
+                )}
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {selectedLevel === 'N5' && (
+          <div className="flex justify-end pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setShowAdvancedFormsInN5((prev) => !prev);
+              }}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              {showAdvancedFormsInN5
+                ? t(
+                    'Sembunyikan 4 bentuk lanjutan (N4)',
+                    'Hide 4 advanced (N4) forms',
+                  )
+                : t(
+                    'Lihat juga 4 bentuk lanjutan (Bisa · Ajakan · Pasif · Menyuruh)',
+                    'Also preview 4 N4 forms (Potential · Passive · Causative)',
+                  )}
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+
+  const renderCountersGuide = () => (
     <div className="space-y-4">
-      {/* Topic Selector */}
       <div
         role="tablist"
-        aria-label={t('Topik Fondasi JLPT', 'JLPT Foundation Topics')}
-        className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl bg-surface-container p-1"
+        aria-label={t('Kategori Counter Jepang', 'Japanese Counter Categories')}
+        className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
       >
-        {topics.map((item) => {
-          const active = topic === item.id;
-          const mastered = isTopicMastered(item.id);
+        {COUNTER_GROUPS.map((group) => {
+          const active = group.id === activeCounterGroup.id;
           return (
             <button
-              key={item.id}
+              key={group.id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => handleChangeTopic(item.id)}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+              onClick={() => {
+                vibrateTap();
+                stopJapaneseSpeech();
+                setSelectedCounterGroupId(group.id);
+              }}
+              className={`m3-tactile min-h-[42px] shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-2 font-jp text-xs font-bold transition-colors ${
                 active
-                  ? 'bg-surface-container-low text-primary shadow-xs'
-                  : 'text-on-surface-variant hover:text-on-surface'
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-outline'
               }`}
             >
-              {mastered && (
-                <CheckCircle2
-                  className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
-              )}
-              <span>{item.label}</span>
+              {group.shortTab}
             </button>
           );
         })}
       </div>
 
-      {/* Compact Editorial Mastery Strip + Quick Audio Speed */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            {t('Progres Fondasi', 'Foundations Progress')} ·{' '}
-            <strong className="font-mono tabular-nums text-on-surface">
-              {masteryCounts.masteredQuizzes}/{masteryCounts.totalQuizzes}
-            </strong>{' '}
-            {t('latihan dikuasai', 'drills mastered')}
-          </span>
-          <span className="font-mono tabular-nums">
-            Dokkai {masteryCounts.completedDokkai}/{MINI_DOKKAI_PASSAGES.length} ·
-            Choukai {masteryCounts.completedChoukai}/{MINI_CHOUKAI_DIALOGUES.length}
-          </span>
-        </div>
-        <QuickSpeechRateToggle />
-      </div>
-
-      {/* Mode Switch (Panduan vs Latihan Cepat) for the 4 foundation guides */}
-      {topic !== 'mini-practice' && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-on-surface-variant">
-            {topic === 'konjugasi' &&
-              t(
-                'Aturan perubahan kata kerja Grup 1–3 & kata sifat dengan audio.',
-                'Verb Group 1–3 & adjective conjugation reference with audio.',
-              )}
-            {topic === 'partikel' &&
-              t(
-                'Perbandingan partikel JLPT yang paling sering tertukar.',
-                'Side-by-side guide for commonly confused JLPT particles.',
-              )}
-            {topic === 'counter' &&
-              t(
-                'Bacaan khusus tanggal, jam, menit, dan kata bantu bilangan.',
-                'Irregular readings for dates, time, and Japanese counters.',
-              )}
-            {topic === 'keigo' &&
-              t(
-                'Tabel Sonkeigo (meninggikan lawan) vs Kenjougo (merendahkan diri).',
-                'Respectful (Sonkeigo) vs Humble (Kenjougo) verb table.',
-              )}
-          </p>
-
-          <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setSubMode('guide');
-              }}
-              className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 text-xs font-bold ${
-                subMode === 'guide'
-                  ? 'bg-surface-container-low text-on-surface shadow-xs'
-                  : 'text-on-surface-variant'
-              }`}
-            >
-              {t('Panduan', 'Guide')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setSubMode('quiz');
-              }}
-              className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 text-xs font-bold ${
-                subMode === 'quiz'
-                  ? 'bg-surface-container-low text-primary shadow-xs'
-                  : 'text-on-surface-variant'
-              }`}
-            >
-              {t('Latihan', 'Drill')}
-            </button>
+      <section className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+        <div className="space-y-1 border-b border-outline-variant p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-base font-bold text-on-surface sm:text-lg">
+              {activeCounterGroup.title}
+            </h3>
+            <span className="font-jp text-xs font-semibold text-primary">
+              {t('Kata tanya:', 'Question:')} {activeCounterGroup.questionWord}
+            </span>
           </div>
+          <p className="text-xs leading-relaxed text-on-surface-variant">
+            {activeCounterGroup.usageId}
+          </p>
+          {activeCounterGroup.allSpecialNote && (
+            <p className="pt-0.5 text-xs font-medium text-on-surface">
+              {activeCounterGroup.allSpecialNote}
+            </p>
+          )}
         </div>
-      )}
 
-      {/* 1. KONJUGASI */}
-      {topic === 'konjugasi' &&
-        (subMode === 'quiz' ? (
-          <InlineFoundationQuiz
-            title={t('Latihan Cepat Konjugasi', 'Conjugation Quick Drill')}
-            items={CONJUGATION_QUIZ}
-            bestRecord={progress.fondasi.quizzes.konjugasi}
-            onComplete={(score, total) =>
-              recordFondasiQuizResult('konjugasi', score, total)
-            }
-            onAwardPracticeXp={onAwardPracticeXp}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-            {/* Word selector list */}
-            <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-3 lg:col-span-4">
-              <p className="px-2 pb-2 text-xs font-bold text-on-surface-variant">
-                {t('Pilih Kata Contoh (12 Pola)', 'Choose Sample Word (12 Patterns)')}
-              </p>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
-                {CONJUGATION_ENTRIES.map((item) => {
-                  const active = item.id === selectedVerb.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        vibrateTap();
-                        setSelectedVerbId(item.id);
-                      }}
-                      className={`m3-tactile flex min-h-[48px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
-                        active
-                          ? 'border-primary bg-primary-container/60 text-on-surface'
-                          : 'border-transparent bg-surface text-on-surface hover:border-outline-variant'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-jp text-sm font-bold">
-                          {item.word}
-                        </p>
-                        <p className="truncate text-[11px] text-on-surface-variant">
-                          {item.meaningId}
-                        </p>
-                      </div>
-                      <span className="shrink-0 font-jp text-[11px] text-on-surface-variant">
-                        {item.reading}
-                      </span>
-                    </button>
+        {activeCounterGroup.kind === 'reference' ? (
+          <div className="divide-y divide-outline-variant">
+            {activeCounterGroup.entries.map((entry) => (
+              <button
+                key={`${activeCounterGroup.id}-${entry.num}`}
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(
+                    entry.speechText ?? cleanSpeechPhrase(entry.kanji),
                   );
-                })}
-              </div>
-            </div>
-
-            {/* Conjugation table */}
-            <section className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6 lg:col-span-8">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant pb-4">
-                <div>
-                  <p className="text-xs font-semibold text-primary">
-                    {selectedVerb.groupLabel}
-                  </p>
-                  <h3 className="mt-0.5 font-jp text-2xl font-extrabold text-on-surface">
-                    {selectedVerb.word}{' '}
-                    <span className="text-base font-medium text-on-surface-variant">
-                      ({selectedVerb.reading})
+                }}
+                className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-jp text-base font-bold text-on-surface">
+                      {entry.kanji}
                     </span>
-                  </h3>
-                  <p className="mt-1 text-xs text-on-surface-variant">
-                    {selectedVerb.meaningId} · {selectedVerb.ruleNoteId}
+                    <span className="text-xs font-semibold text-primary">
+                      · {entry.num}
+                    </span>
+                  </div>
+                  <p className="font-jp text-xs leading-relaxed text-on-surface-variant">
+                    {entry.reading}
                   </p>
                 </div>
-
+                <Volume2
+                  className="h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 divide-y divide-outline-variant sm:grid-cols-2 sm:divide-y-0">
+            {activeCounterGroup.entries.map((entry, idx) => {
+              const showSpecialTag =
+                !activeCounterGroup.allSpecialNote && entry.irregular;
+              return (
                 <button
+                  key={`${activeCounterGroup.id}-${entry.num}`}
                   type="button"
                   onClick={() => {
                     vibrateTap();
                     speakJapanese(
-                      `${selectedVerb.word}、${selectedVerb.forms.polite}、${selectedVerb.forms.teForm}`,
+                      entry.speechText ?? cleanSpeechPhrase(entry.kanji),
                     );
                   }}
-                  className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                  className={`flex min-h-[52px] w-full items-center justify-between gap-3 border-outline-variant px-4 py-2.5 text-left transition-colors hover:bg-surface sm:border-b sm:px-5 ${
+                    idx % 2 === 0 ? 'sm:border-r' : ''
+                  }`}
                 >
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('Dengar', 'Listen')}</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {conjugationRows.map((row) => (
-                  <button
-                    key={row.label}
-                    type="button"
-                    onClick={() => {
-                      vibrateTap();
-                      speakJapanese(row.value.replace(/\s*\(.*?\)/g, ''));
-                    }}
-                    className="m3-tactile flex min-h-[60px] flex-col justify-between rounded-xl border border-outline-variant bg-surface p-3 text-left hover:border-primary/40"
-                  >
-                    <span className="text-[11px] font-medium text-on-surface-variant">
-                      {row.label}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="w-14 shrink-0 font-mono text-xs font-bold tabular-nums text-on-surface-variant">
+                      {entry.num}
                     </span>
-                    <span className="mt-1 font-jp text-base font-bold text-on-surface">
-                      {row.value}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        ))}
-
-      {/* 2. PARTIKEL */}
-      {topic === 'partikel' &&
-        (subMode === 'quiz' ? (
-          <InlineFoundationQuiz
-            title={t('Latihan Pilih Partikel JLPT', 'JLPT Particle Drill')}
-            items={PARTICLE_QUIZ}
-            bestRecord={progress.fondasi.quizzes.partikel}
-            onComplete={(score, total) =>
-              recordFondasiQuizResult('partikel', score, total)
-            }
-            onAwardPracticeXp={onAwardPracticeXp}
-          />
-        ) : (
-          <div className="space-y-4">
-            {PARTICLE_COMPARISON_GROUPS.map((group) => (
-              <section
-                key={group.id}
-                className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-base font-bold text-on-surface">
-                    <span className="mr-2 font-jp text-primary">
-                      {group.pairLabel}
-                    </span>
-                    {t(group.titleId, group.titleEn)}
-                  </h3>
-                  <span className="font-mono text-xs font-bold text-on-surface-variant">
-                    {group.levelTag}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {group.items.map((item) => (
-                    <div
-                      key={item.particle}
-                      className="flex flex-col justify-between space-y-2.5 rounded-xl border border-outline-variant bg-surface p-3.5"
-                    >
-                      <div>
-                        <p className="font-jp text-sm font-extrabold text-primary">
-                          {item.particle}
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                          {item.roleId}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          vibrateTap();
-                          speakJapanese(item.exampleJa);
-                        }}
-                        className="m3-tactile flex min-h-[48px] items-center justify-between gap-2 rounded-lg bg-surface-container-low px-3 py-2 text-left hover:bg-surface-container"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-jp text-sm font-bold text-on-surface">
-                            {item.exampleJa}
-                          </p>
-                          <p className="text-[11px] text-on-surface-variant">
-                            {item.exampleId}
-                          </p>
-                        </div>
-                        <Volume2
-                          className="h-4 w-4 shrink-0 text-primary"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-
-                <p className="border-t border-outline-variant pt-2.5 text-xs font-medium text-on-surface">
-                  {group.memoryTrickId}
-                </p>
-              </section>
-            ))}
-          </div>
-        ))}
-
-      {/* 3. COUNTER & WAKTU */}
-      {topic === 'counter' &&
-        (subMode === 'quiz' ? (
-          <InlineFoundationQuiz
-            title={t('Latihan Counter & Tanggal', 'Counters & Dates Drill')}
-            items={COUNTER_QUIZ}
-            bestRecord={progress.fondasi.quizzes.counter}
-            onComplete={(score, total) =>
-              recordFondasiQuizResult('counter', score, total)
-            }
-            onAwardPracticeXp={onAwardPracticeXp}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {COUNTER_GROUPS.map((group) => (
-              <section
-                key={group.id}
-                className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5"
-              >
-                <div>
-                  <h3 className="font-display text-base font-bold text-on-surface">
-                    {group.title}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-on-surface-variant">
-                    {group.usageId}
-                  </p>
-                  <p className="mt-1 font-jp text-xs font-semibold text-primary">
-                    {t('Kata tanya:', 'Question:')} {group.questionWord}
-                  </p>
-                </div>
-
-                <div className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
-                  {group.entries.map((entry) => (
-                    <button
-                      key={`${group.id}-${entry.num}`}
-                      type="button"
-                      onClick={() => {
-                        vibrateTap();
-                        speakJapanese(entry.kanji.replace(/\s*\(.*?\)/g, ''));
-                      }}
-                      className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-surface-container-low"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="w-12 shrink-0 font-mono font-bold tabular-nums text-on-surface-variant">
-                          {entry.num}
-                        </span>
-                        <span className="font-jp text-sm font-bold text-on-surface">
-                          {entry.kanji}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-right">
-                        <span className="font-jp font-semibold text-on-surface-variant">
-                          {entry.reading}
-                        </span>
-                        {entry.irregular && (
-                          <span className="font-mono text-[10px] font-bold text-primary">
-                            *Khusus
-                          </span>
-                        )}
-                        <Volume2
-                          className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ))}
-
-      {/* 4. KEIGO */}
-      {topic === 'keigo' &&
-        (subMode === 'quiz' ? (
-          <InlineFoundationQuiz
-            title={t('Latihan Keigo (Sonkeigo vs Kenjougo)', 'Keigo Quick Drill')}
-            items={KEIGO_QUIZ}
-            bestRecord={progress.fondasi.quizzes.keigo}
-            onComplete={(score, total) =>
-              recordFondasiQuizResult('keigo', score, total)
-            }
-            onAwardPracticeXp={onAwardPracticeXp}
-          />
-        ) : (
-          <div className="space-y-4">
-            <section className="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-3 sm:p-5">
-              <div>
-                <p className="font-display text-sm font-bold text-on-surface">
-                  1. Teineigo (丁寧語)
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  Bahasa sopan standar (<span className="font-jp">です・ます</span>). Aman dipakai ke siapa saja.
-                </p>
-              </div>
-              <div>
-                <p className="font-display text-sm font-bold text-primary">
-                  2. Sonkeigo (尊敬語)
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  Meninggikan tindakan <strong>lawan bicara / atasan / tamu</strong>. Pola umum: <span className="font-jp">お〜になる</span>.
-                </p>
-              </div>
-              <div>
-                <p className="font-display text-sm font-bold text-on-surface">
-                  3. Kenjougo (謙譲語)
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                  Merendahkan tindakan <strong>diri sendiri / tim kita</strong> demi menghormati lawan. Pola umum: <span className="font-jp">お〜する</span>.
-                </p>
-              </div>
-            </section>
-
-            <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-              {KEIGO_TABLE.map((row) => (
-                <div key={row.id} className="space-y-2.5 p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="font-display text-sm font-bold text-on-surface">
-                      {row.meaningId}
-                    </h3>
-                    <span className="font-jp text-xs text-on-surface-variant">
-                      {row.plain} → {row.teineigo}
+                    <span className="font-jp text-base font-bold text-on-surface">
+                      {entry.kanji}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
-                      <p className="text-[11px] font-bold text-primary">
-                        Sonkeigo (Tindakan Lawan)
-                      </p>
-                      <p className="mt-0.5 font-jp text-sm font-bold text-on-surface">
-                        {row.sonkeigo}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
-                      <p className="text-[11px] font-bold text-on-surface-variant">
-                        Kenjougo (Tindakan Diri Sendiri)
-                      </p>
-                      <p className="mt-0.5 font-jp text-sm font-bold text-on-surface">
-                        {row.kenjougo}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      vibrateTap();
-                      speakJapanese(row.exampleJa);
-                    }}
-                    className="m3-tactile flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2 text-left hover:bg-surface-container"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-jp text-xs font-bold text-on-surface sm:text-sm">
-                        {row.exampleJa}
-                      </p>
-                      <p className="text-[11px] text-on-surface-variant">
-                        {row.exampleId}
-                      </p>
-                    </div>
+                  <div className="flex items-center gap-2 text-right">
+                    <span
+                      className={`font-jp text-sm font-semibold ${
+                        showSpecialTag
+                          ? 'text-primary'
+                          : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {entry.reading}
+                    </span>
+                    {showSpecialTag && (
+                      <span className="text-[11px] font-semibold text-primary">
+                        · khusus
+                      </span>
+                    )}
                     <Volume2
-                      className="h-4 w-4 shrink-0 text-primary"
+                      className="h-4 w-4 shrink-0 text-on-surface-variant"
                       aria-hidden="true"
                     />
-                  </button>
-                </div>
-              ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+
+  const renderBasicKeigoGuide = () => (
+    <div className="space-y-4">
+      <section className="grid grid-cols-1 divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="p-4">
+          <p className="font-display text-sm font-bold text-on-surface">
+            1. Teineigo (丁寧語)
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+            Bahasa sopan standar (<span className="font-jp">です・ます</span>). Aman dipakai ke siapa saja.
+          </p>
+        </div>
+        <div className="p-4">
+          <p className="font-display text-sm font-bold text-primary">
+            2. Sonkeigo (尊敬語)
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+            Meninggikan tindakan <strong>lawan bicara / atasan / tamu</strong>. Pola umum:{' '}
+            <span className="font-jp">お〜になる</span>.
+          </p>
+        </div>
+        <div className="p-4">
+          <p className="font-display text-sm font-bold text-on-surface">
+            3. Kenjougo (謙譲語)
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+            Merendahkan tindakan <strong>diri sendiri / tim kita</strong> demi menghormati lawan. Pola umum:{' '}
+            <span className="font-jp">お〜する</span>.
+          </p>
+        </div>
+      </section>
+
+      <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+        {KEIGO_TABLE.map((row) => (
+          <div key={row.id} className="space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-display text-sm font-bold capitalize text-on-surface sm:text-base">
+                {row.meaningId}
+              </h3>
+              <span className="font-jp text-xs text-on-surface-variant">
+                {row.plain} → {row.teineigo}
+              </span>
             </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(cleanSpeechPhrase(row.sonkeigo));
+                }}
+                className="m3-tactile flex min-h-[54px] items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-primary">
+                    Sonkeigo · Tindakan Lawan
+                  </p>
+                  <p className="mt-0.5 font-jp text-sm font-bold text-on-surface">
+                    {row.sonkeigo}
+                  </p>
+                </div>
+                <Volume2
+                  className="h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(cleanSpeechPhrase(row.kenjougo));
+                }}
+                className="m3-tactile flex min-h-[54px] items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-on-surface-variant">
+                    Kenjougo · Tindakan Sendiri
+                  </p>
+                  <p className="mt-0.5 font-jp text-sm font-bold text-on-surface">
+                    {row.kenjougo}
+                  </p>
+                </div>
+                <Volume2
+                  className="h-4 w-4 shrink-0 text-on-surface-variant"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                speakJapanese(row.exampleJa);
+              }}
+              className="m3-tactile flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-outline-variant/80 bg-surface/60 px-3.5 py-2 text-left transition-colors hover:bg-surface"
+            >
+              <div className="min-w-0">
+                <p className="font-jp text-xs font-bold text-on-surface sm:text-sm">
+                  {row.exampleJa}
+                </p>
+                <p className="text-[11px] text-on-surface-variant">
+                  {row.exampleId}
+                </p>
+              </div>
+              <Volume2
+                className="h-4 w-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+            </button>
           </div>
         ))}
+      </div>
+    </div>
+  );
 
-      {/* 5. DOKKAI & CHOUKAI MINI */}
-      {topic === 'mini-practice' && (
+  // Resolve guide & quiz content cleanly by (selectedLevel, activeSlot)
+  const renderSlotBody = () => {
+    if (activeSlot === 'mini-practice') {
+      return (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-on-surface-variant">
-              {t(
-                `Latihan singkat 3 menit untuk level JLPT ${selectedLevel}. Ganti level N5–N1 di bilah atas.`,
-                `Quick 3-minute practice for JLPT ${selectedLevel}. Switch N5–N1 above.`,
-              )}
+            <p className="text-xs font-semibold text-on-surface">
+              {t(`Latihan Singkat JLPT ${selectedLevel}`, `JLPT ${selectedLevel} Mini Practice`)}
             </p>
             <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
               <button
@@ -1384,10 +2118,10 @@ export function FondasiSection({
                   stopJapaneseSpeech();
                   setMiniKind('dokkai');
                 }}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold ${
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
                   miniKind === 'dokkai'
                     ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1400,10 +2134,10 @@ export function FondasiSection({
                   stopJapaneseSpeech();
                   setMiniKind('choukai');
                 }}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold ${
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
                   miniKind === 'choukai'
                     ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
                 <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1447,7 +2181,320 @@ export function FondasiSection({
             </div>
           )}
         </div>
-      )}
+      );
+    }
+
+    const quizKey = activeSlotMeta.quizKey!;
+
+    // N5
+    if (selectedLevel === 'N5') {
+      if (activeSlot === 'slot1') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Konjugasi Dasar N5', 'N5 Basic Conjugation Drill')}
+            items={CONJUGATION_QUIZ.slice(0, 6)}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          renderConjugationGuide()
+        );
+      }
+      if (activeSlot === 'slot2') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Partikel Dasar N5', 'N5 Basic Particles Drill')}
+            items={N5_PARTICLE_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <ComparisonGroupList groups={n5ParticleGroups} />
+        );
+      }
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Counter & Tanggal N5', 'N5 Counters & Dates Drill')}
+          items={COUNTER_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        renderCountersGuide()
+      );
+    }
+
+    // N4
+    if (selectedLevel === 'N4') {
+      if (activeSlot === 'slot1') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Konjugasi Lanjutan N4', 'N4 Conjugation Drill')}
+            items={CONJUGATION_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          renderConjugationGuide()
+        );
+      }
+      if (activeSlot === 'slot2') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Penghubung & Partikel N4', 'N4 Connectors Drill')}
+            items={N4_PARTICLE_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <ComparisonGroupList groups={n4ParticleGroups} />
+        );
+      }
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Keigo Dasar N4', 'N4 Basic Keigo Drill')}
+          items={KEIGO_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        renderBasicKeigoGuide()
+      );
+    }
+
+    // N3
+    if (selectedLevel === 'N3') {
+      if (activeSlot === 'slot1') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Jidou · Tadoushi & Pasif N3', 'N3 Verb Pairs & Voice Drill')}
+            items={N3_VERB_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <TransitivePairsView pairs={N3_TRANSITIVE_PAIRS} />
+        );
+      }
+      if (activeSlot === 'slot2') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Partikel Majemuk N3', 'N3 Compound Particles Drill')}
+            items={N3_PARTICLE_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <ComparisonGroupList groups={N3_PARTICLE_GROUPS} />
+        );
+      }
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Keigo Kerja N3', 'N3 Workplace Keigo Drill')}
+          items={N3_KEIGO_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        <KeigoPitfallsView items={N3_KEIGO_PITFALLS} />
+      );
+    }
+
+    // N2
+    if (selectedLevel === 'N2') {
+      if (activeSlot === 'slot1') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Kata Kerja Majemuk N2', 'N2 Compound Verbs Drill')}
+            items={N2_COMPOUND_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <PatternDeckView entries={N2_COMPOUND_VERBS} />
+        );
+      }
+      if (activeSlot === 'slot2') {
+        return subMode === 'quiz' ? (
+          <InlineFoundationQuiz
+            title={t('Latihan Nuansa Penghubung N2', 'N2 Connector Nuances Drill')}
+            items={N2_CONNECTOR_QUIZ}
+            bestRecord={getQuizRecord(quizKey)}
+            onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+            onAwardPracticeXp={onAwardPracticeXp}
+          />
+        ) : (
+          <ComparisonGroupList groups={N2_CONNECTOR_GROUPS} />
+        );
+      }
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Bahasa Tulis & Bisnis N2', 'N2 Written & Business Drill')}
+          items={N2_WRITTEN_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        <PatternDeckView entries={N2_WRITTEN_PATTERNS} />
+      );
+    }
+
+    // N1
+    if (activeSlot === 'slot1') {
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Bentuk Klasik & Sastra N1', 'N1 Classical Forms Drill')}
+          items={N1_CLASSICAL_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        <PatternDeckView entries={N1_CLASSICAL_PATTERNS} />
+      );
+    }
+    if (activeSlot === 'slot2') {
+      return subMode === 'quiz' ? (
+        <InlineFoundationQuiz
+          title={t('Latihan Nuansa Kontras N1', 'N1 Contrast Nuances Drill')}
+          items={N1_CONTRAST_QUIZ}
+          bestRecord={getQuizRecord(quizKey)}
+          onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+          onAwardPracticeXp={onAwardPracticeXp}
+        />
+      ) : (
+        <ComparisonGroupList groups={N1_CONTRAST_GROUPS} />
+      );
+    }
+    return subMode === 'quiz' ? (
+      <InlineFoundationQuiz
+        title={t('Latihan Keigo Resmi N1', 'N1 Executive Keigo Drill')}
+        items={N1_FORMAL_KEIGO_QUIZ}
+        bestRecord={getQuizRecord(quizKey)}
+        onComplete={(score, total) => saveQuizRecord(quizKey, score, total)}
+        onAwardPracticeXp={onAwardPracticeXp}
+      />
+    ) : (
+      <PatternDeckView entries={N1_FORMAL_KEIGO} />
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Row 1: Level-Specific Fondasi Topic Tabs */}
+      <div
+        role="tablist"
+        aria-label={t(
+          `Topik Fondasi JLPT ${selectedLevel}`,
+          `JLPT ${selectedLevel} Foundation Topics`,
+        )}
+        className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl bg-surface-container p-1"
+      >
+        {levelSlots.map((meta) => {
+          const active = activeSlot === meta.slot;
+          const mastered = isSlotMastered(meta);
+          return (
+            <button
+              key={`${selectedLevel}-${meta.slot}`}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                vibrateTap();
+                stopJapaneseSpeech();
+                setActiveSlot(meta.slot);
+                setSubMode('guide');
+              }}
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+                active
+                  ? 'bg-surface-container-low text-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              {mastered && (
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{t(meta.labelId, meta.labelEn)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Row 2: Unified Slim Action & Level Progress Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3">
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-xs leading-relaxed text-on-surface-variant">
+            {t(activeSlotMeta.descId, activeSlotMeta.descEn)}
+          </p>
+          <p className="text-[11px] text-on-surface-variant">
+            {t(`Progres ${selectedLevel}:`, `${selectedLevel} Progress:`)}{' '}
+            <span className="font-mono font-bold tabular-nums text-on-surface">
+              {levelMasteredDrills}/3
+            </span>{' '}
+            {t('latihan dikuasai', 'drills mastered')} ·{' '}
+            <span className="font-mono tabular-nums">
+              Dokkai {levelCompletedDokkai}/{levelDokkai.length}
+            </span>{' '}
+            ·{' '}
+            <span className="font-mono tabular-nums">
+              Choukai {levelCompletedChoukai}/{levelChoukai.length}
+            </span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickSpeechRateToggle />
+          {activeSlot !== 'mini-practice' && (
+            <div className="inline-grid grid-cols-2 gap-1 rounded-xl bg-surface-container p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  setSubMode('guide');
+                }}
+                className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
+                  subMode === 'guide'
+                    ? 'bg-surface-container-low text-on-surface shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {t('Panduan', 'Guide')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  setSubMode('quiz');
+                }}
+                className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 text-xs font-bold transition-colors ${
+                  subMode === 'quiz'
+                    ? 'bg-surface-container-low text-primary shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {t('Latihan', 'Drill')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Active Level-Specific Content */}
+      {renderSlotBody()}
     </div>
   );
 }
