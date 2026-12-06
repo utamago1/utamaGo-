@@ -30,6 +30,17 @@ import {
 } from '../data/miniPracticeData';
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  getFondasiMasteryCounts,
+  isScoreMastered,
+  loadFoundationsProgress,
+  recordFondasiQuizResult,
+  recordMiniPracticeResult,
+  subscribeFoundationsProgress,
+  type FondasiQuizTopicId,
+  type FoundationsProgressStore,
+  type MasteryScoreRecord,
+} from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
 
@@ -48,10 +59,14 @@ interface FondasiSectionProps {
 function InlineFoundationQuiz({
   title,
   items,
+  bestRecord,
+  onComplete,
   onAwardPracticeXp,
 }: {
   title: string;
   items: FoundationQuizItem[];
+  bestRecord?: MasteryScoreRecord;
+  onComplete?: (score: number, total: number) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
 }) {
   const { t } = useLanguage();
@@ -89,6 +104,7 @@ function InlineFoundationQuiz({
     vibrateTap();
     if (index + 1 >= items.length) {
       setDone(true);
+      onComplete?.(score, items.length);
       onAwardPracticeXp?.(Math.max(10, score * 4), 'learn');
       return;
     }
@@ -98,8 +114,15 @@ function InlineFoundationQuiz({
 
   return (
     <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
-      <div className="flex items-center justify-between gap-2 border-b border-outline-variant pb-3 text-xs text-on-surface-variant">
-        <span className="font-display font-bold text-on-surface">{title}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3 text-xs text-on-surface-variant">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="font-display font-bold text-on-surface">{title}</span>
+          {bestRecord && bestRecord.attempts > 0 && (
+            <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
+              · {t('Terbaik', 'Best')} {bestRecord.bestScore}/{bestRecord.total}
+            </span>
+          )}
+        </div>
         <span className="font-mono font-bold tabular-nums">
           {done ? `${score}/${items.length}` : `${index + 1}/${items.length}`}
         </span>
@@ -220,9 +243,13 @@ function InlineFoundationQuiz({
 
 function MiniDokkaiCard({
   passage,
+  savedRecord,
+  onComplete,
   onAwardPracticeXp,
 }: {
   passage: MiniDokkaiPassage;
+  savedRecord?: MasteryScoreRecord;
+  onComplete?: (score: number, total: number) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
 }) {
   const { t } = useLanguage();
@@ -242,6 +269,10 @@ function MiniDokkaiCard({
       Object.keys(next).length === passage.questions.length
     ) {
       awardedRef.current = true;
+      const correctCount = passage.questions.filter(
+        (q) => next[q.id] === q.correctIndex,
+      ).length;
+      onComplete?.(correctCount, passage.questions.length);
       onAwardPracticeXp?.(15, 'learn');
     }
   };
@@ -250,11 +281,19 @@ function MiniDokkaiCard({
     <article className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs text-on-surface-variant">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-on-surface-variant">
             <span className="font-mono font-bold text-primary">
               {passage.level}
-            </span>{' '}
-            · {t(`Bacaan ~${passage.readTimeMin} mnt`, `~${passage.readTimeMin} min read`)}
+            </span>
+            <span>
+              · {t(`Bacaan ~${passage.readTimeMin} mnt`, `~${passage.readTimeMin} min read`)}
+            </span>
+            {savedRecord && savedRecord.attempts > 0 && (
+              <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                · <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {savedRecord.bestScore}/{savedRecord.total}
+              </span>
+            )}
           </p>
           <h3 className="mt-0.5 font-display text-base font-bold text-on-surface sm:text-lg">
             <span className="font-jp">{passage.titleJa}</span> — {passage.titleId}
@@ -389,9 +428,13 @@ function MiniDokkaiCard({
 
 function MiniChoukaiCard({
   dialogue,
+  savedRecord,
+  onComplete,
   onAwardPracticeXp,
 }: {
   dialogue: MiniChoukaiDialogue;
+  savedRecord?: MasteryScoreRecord;
+  onComplete?: (score: number, total: number) => void;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
 }) {
   const { t } = useLanguage();
@@ -456,6 +499,10 @@ function MiniChoukaiCard({
       Object.keys(next).length === dialogue.questions.length
     ) {
       awardedRef.current = true;
+      const correctCount = dialogue.questions.filter(
+        (q) => next[q.id] === q.correctIndex,
+      ).length;
+      onComplete?.(correctCount, dialogue.questions.length);
       onAwardPracticeXp?.(15, 'learn');
     }
   };
@@ -464,14 +511,20 @@ function MiniChoukaiCard({
     <article className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs text-on-surface-variant">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-on-surface-variant">
             <span className="font-mono font-bold text-primary">
               {dialogue.level}
-            </span>{' '}
-            · {t('Dialog Menyimak', 'Listening Dialogue')} ·{' '}
+            </span>
+            <span>· {t('Dialog Menyimak', 'Listening Dialogue')} ·</span>
             <span className="font-mono tabular-nums">
               {dialogue.lines.length} {t('baris', 'lines')}
             </span>
+            {savedRecord && savedRecord.attempts > 0 && (
+              <span className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                · <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {savedRecord.bestScore}/{savedRecord.total}
+              </span>
+            )}
           </p>
           <h3 className="mt-0.5 font-display text-base font-bold text-on-surface sm:text-lg">
             <span className="font-jp">{dialogue.titleJa}</span> — {dialogue.titleId}
@@ -641,6 +694,26 @@ export function FondasiSection({
     CONJUGATION_ENTRIES[0].id,
   );
   const [miniKind, setMiniKind] = useState<'dokkai' | 'choukai'>('dokkai');
+  const [progress, setProgress] = useState<FoundationsProgressStore>(() =>
+    loadFoundationsProgress(),
+  );
+
+  useEffect(() => subscribeFoundationsProgress(setProgress), []);
+
+  const masteryCounts = useMemo(
+    () => getFondasiMasteryCounts(progress),
+    [progress],
+  );
+
+  const isTopicMastered = (id: FondasiTopic) => {
+    if (id === 'mini-practice') {
+      return (
+        masteryCounts.completedDokkai >= MINI_DOKKAI_PASSAGES.length &&
+        masteryCounts.completedChoukai >= MINI_CHOUKAI_DIALOGUES.length
+      );
+    }
+    return isScoreMastered(progress.fondasi.quizzes[id as FondasiQuizTopicId]);
+  };
 
   const selectedVerb = useMemo(
     () =>
@@ -719,6 +792,7 @@ export function FondasiSection({
       >
         {topics.map((item) => {
           const active = topic === item.id;
+          const mastered = isTopicMastered(item.id);
           return (
             <button
               key={item.id}
@@ -726,16 +800,37 @@ export function FondasiSection({
               role="tab"
               aria-selected={active}
               onClick={() => handleChangeTopic(item.id)}
-              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                 active
                   ? 'bg-surface-container-low text-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              {item.label}
+              {mastered && (
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{item.label}</span>
             </button>
           );
         })}
+      </div>
+
+      {/* Compact Editorial Mastery Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
+        <span>
+          {t('Progres Fondasi', 'Foundations Progress')} ·{' '}
+          <strong className="font-mono tabular-nums text-on-surface">
+            {masteryCounts.masteredQuizzes}/{masteryCounts.totalQuizzes}
+          </strong>{' '}
+          {t('latihan dikuasai', 'drills mastered')}
+        </span>
+        <span className="font-mono tabular-nums">
+          Dokkai {masteryCounts.completedDokkai}/{MINI_DOKKAI_PASSAGES.length} ·
+          Choukai {masteryCounts.completedChoukai}/{MINI_CHOUKAI_DIALOGUES.length}
+        </span>
       </div>
 
       {/* Mode Switch (Panduan vs Latihan Cepat) for the 4 foundation guides */}
@@ -803,6 +898,10 @@ export function FondasiSection({
           <InlineFoundationQuiz
             title={t('Latihan Cepat Konjugasi', 'Conjugation Quick Drill')}
             items={CONJUGATION_QUIZ}
+            bestRecord={progress.fondasi.quizzes.konjugasi}
+            onComplete={(score, total) =>
+              recordFondasiQuizResult('konjugasi', score, total)
+            }
             onAwardPracticeXp={onAwardPracticeXp}
           />
         ) : (
@@ -909,6 +1008,10 @@ export function FondasiSection({
           <InlineFoundationQuiz
             title={t('Latihan Pilih Partikel JLPT', 'JLPT Particle Drill')}
             items={PARTICLE_QUIZ}
+            bestRecord={progress.fondasi.quizzes.partikel}
+            onComplete={(score, total) =>
+              recordFondasiQuizResult('partikel', score, total)
+            }
             onAwardPracticeXp={onAwardPracticeXp}
           />
         ) : (
@@ -984,6 +1087,10 @@ export function FondasiSection({
           <InlineFoundationQuiz
             title={t('Latihan Counter & Tanggal', 'Counters & Dates Drill')}
             items={COUNTER_QUIZ}
+            bestRecord={progress.fondasi.quizzes.counter}
+            onComplete={(score, total) =>
+              recordFondasiQuizResult('counter', score, total)
+            }
             onAwardPracticeXp={onAwardPracticeXp}
           />
         ) : (
@@ -1052,6 +1159,10 @@ export function FondasiSection({
           <InlineFoundationQuiz
             title={t('Latihan Keigo (Sonkeigo vs Kenjougo)', 'Keigo Quick Drill')}
             items={KEIGO_QUIZ}
+            bestRecord={progress.fondasi.quizzes.keigo}
+            onComplete={(score, total) =>
+              recordFondasiQuizResult('keigo', score, total)
+            }
             onAwardPracticeXp={onAwardPracticeXp}
           />
         ) : (
@@ -1193,6 +1304,10 @@ export function FondasiSection({
                 <MiniDokkaiCard
                   key={passage.id}
                   passage={passage}
+                  savedRecord={progress.fondasi.dokkai[passage.id]}
+                  onComplete={(score, total) =>
+                    recordMiniPracticeResult('dokkai', passage.id, score, total)
+                  }
                   onAwardPracticeXp={onAwardPracticeXp}
                 />
               ))}
@@ -1203,6 +1318,15 @@ export function FondasiSection({
                 <MiniChoukaiCard
                   key={dialogue.id}
                   dialogue={dialogue}
+                  savedRecord={progress.fondasi.choukai[dialogue.id]}
+                  onComplete={(score, total) =>
+                    recordMiniPracticeResult(
+                      'choukai',
+                      dialogue.id,
+                      score,
+                      total,
+                    )
+                  }
                   onAwardPracticeXp={onAwardPracticeXp}
                 />
               ))}

@@ -91,7 +91,7 @@ export function normalizeMascotGender(
 }
 
 /**
- * Returns the local public URL for a mascot animated GIF given stage, gender,
+ * Returns the local public URL for a mascot animated WebP given stage, gender,
  * and expression. Defaults gender to 'cowok' and expression to 'idle'.
  */
 export function getMascotGifPath(
@@ -105,7 +105,7 @@ export function getMascotGifPath(
       : stageOrNumber;
   const safeGender = normalizeMascotGender(gender);
   const spec = MASCOT_STAGE_ASSETS[safeGender][stage];
-  return `/assets/mascot/${spec.folder}/${spec.prefix}_${expression}.gif`;
+  return `/assets/mascot/${spec.folder}/${spec.prefix}_${expression}.webp`;
 }
 
 export const MASCOT_PRIORITY_PRELOAD_EXPRESSIONS: readonly MascotExpression[] = [

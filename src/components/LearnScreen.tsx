@@ -66,6 +66,7 @@ import {
   KosakataSection,
   type ExternalKosakataTarget,
 } from './KosakataSection';
+import { TermInfoButton } from './TermInfoButton';
 
 export interface ExternalLessonTarget {
   tab: MateriTab | 'quiz';
@@ -623,23 +624,27 @@ export function LearnScreen({
           <button
             type="button"
             role="switch"
-            aria-checked={modeMahir}
+            aria-checked={!modeMahir}
             onClick={() => {
               vibrateTap();
               setBeginnerModeMahir(!modeMahir);
             }}
             title={
               modeMahir
-                ? 'Mode Mahir aktif: romaji disembunyikan'
-                : 'Mode Pemula aktif: tampilkan bantuan romaji'
+                ? 'Bacaan latin (Romaji) dimatikan — ketuk untuk menyalakan'
+                : 'Bacaan latin (Romaji) menyala untuk membantu membaca huruf Jepang'
             }
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline"
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              !modeMahir
+                ? 'border-primary/35 bg-primary-container/40 text-on-surface hover:border-primary'
+                : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'
+            }`}
           >
             <SlidersHorizontal
-              className="h-3.5 w-3.5 text-on-surface-variant"
+              className="h-3.5 w-3.5 shrink-0"
               aria-hidden="true"
             />
-            <span>{modeMahir ? 'Mahir' : 'Pemula'}</span>
+            <span>{modeMahir ? 'Romaji: OFF' : 'Romaji: ON'}</span>
           </button>
 
           {onOpenDictionary && (
@@ -650,16 +655,17 @@ export function LearnScreen({
                 onOpenDictionary();
               }}
               aria-label={t(
-                'Cari Kanji, Kosakata & Bunpou',
-                'Search Kanji, Vocab & Grammar',
+                'Buka Kamus — Cari Kanji, Kosakata & Bunpou',
+                'Open Dictionary — Search Kanji, Vocab & Grammar',
               )}
               title={t(
-                'Cari Kanji, Kosakata & Bunpou',
-                'Search Kanji, Vocab & Grammar',
+                'Buka Kamus — Cari Kanji, Kosakata & Bunpou',
+                'Open Dictionary — Search Kanji, Vocab & Grammar',
               )}
-              className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-low text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
+              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-container"
             >
-              <Search className="h-4.5 w-4.5 text-on-surface-variant" aria-hidden="true" />
+              <Search className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
+              <span>{t('Kamus', 'Dictionary')}</span>
             </button>
           )}
         </div>
@@ -692,6 +698,44 @@ export function LearnScreen({
             );
           })}
         </nav>
+      </div>
+
+      {/* 1-Line Plain-Indonesian Helper for the Active Category */}
+      <div
+        className={`flex items-center gap-1 text-xs leading-relaxed text-on-surface-variant ${
+          mobileDetailOpen ? 'hidden lg:flex' : ''
+        }`}
+      >
+        <span>
+          {subTab === 'kana'
+            ? t(
+                'Huruf dasar Jepang (Hiragana & Katakana) lengkap dengan suara dan latihan baca.',
+                'Japanese basic scripts (Hiragana & Katakana) with audio and reading drills.',
+              )
+            : subTab === 'kanji'
+              ? t(
+                  'Huruf Kanji per bab lengkap dengan arti, cara baca, dan contoh katanya.',
+                  'Kanji by chapter with meanings, readings, and example words.',
+                )
+              : subTab === 'kosakata'
+                ? t(
+                    'Daftar kosakata penting per bab lengkap dengan suara dan contoh kalimat.',
+                    'Essential vocabulary by chapter with audio and example sentences.',
+                  )
+                : subTab === 'bunpou'
+                  ? t(
+                      'Pola tata bahasa (Bunpou) untuk menyusun kalimat bahasa Jepang dengan benar.',
+                      'Grammar patterns (Bunpou) for building accurate Japanese sentences.',
+                    )
+                  : t(
+                      'Materi pondasi: angka, waktu, partikel kalimat, perubahan kata kerja, dan bahasa sopan.',
+                      'Core foundations: numbers, time, particles, verb conjugations, and polite speech.',
+                    )}
+        </span>
+        {subTab === 'kana' && <TermInfoButton term="seion" />}
+        {subTab === 'kanji' && <TermInfoButton term="onyomi" />}
+        {subTab === 'bunpou' && <TermInfoButton term="bunpou" />}
+        {subTab === 'fondasi' && <TermInfoButton term="keigo" />}
       </div>
 
       {/* Row 2: Calm Segmented Level Selector + 1-Line Editorial Progress Strip */}

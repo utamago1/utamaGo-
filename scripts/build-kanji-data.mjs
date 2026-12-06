@@ -15,16 +15,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ASSETS_DIR = path.resolve(process.cwd(), 'public/assets/aistudio');
+const ASSETS_DIR = path.resolve(process.cwd(), 'scripts/raw-sources');
 const DEFAULT_INPUTS = [
-  'public/assets/aistudio/kanji_n5-n1_0246fcb5.txt',
-  'public/assets/aistudio/1_fef64a2f.txt',
-  'public/assets/aistudio/2_86eb2cbf.txt',
-  'public/assets/aistudio/3_5920b986.txt',
-  'public/assets/aistudio/4_2d2d97b6.txt',
-  'public/assets/aistudio/5_1d37aaa6.txt',
-  'public/assets/aistudio/6_cd07eb30.txt',
-  'public/assets/aistudio/7_a0289264.txt',
+  'scripts/raw-sources/kanji_n5-n1_0246fcb5.txt',
+  'scripts/raw-sources/1_fef64a2f.txt',
+  'scripts/raw-sources/2_86eb2cbf.txt',
+  'scripts/raw-sources/3_5920b986.txt',
+  'scripts/raw-sources/4_2d2d97b6.txt',
+  'scripts/raw-sources/5_1d37aaa6.txt',
+  'scripts/raw-sources/6_cd07eb30.txt',
+  'scripts/raw-sources/7_a0289264.txt',
 ];
 const DEFAULT_OUT_DIR = path.resolve(process.cwd(), 'public/data/kanji');
 

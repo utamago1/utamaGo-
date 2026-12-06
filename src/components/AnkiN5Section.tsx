@@ -102,6 +102,7 @@ import { RubyReading } from './RubyReading';
 import { AnkiDeckSkeleton } from './SkeletonLoaders';
 import { SpeechControlBar } from './SpeechControlBar';
 import { StudyNotePanel } from './StudyNotePanel';
+import { TermInfoButton } from './TermInfoButton';
 
 type AnkiMode = 'study' | 'browse' | 'options';
 type StudyScope = 'due' | 'favorites' | 'all';
@@ -1006,11 +1007,12 @@ export function AnkiN5Section({
       <header className="w-full min-w-0 space-y-3">
         <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              Flashcard Anki
+            <h2 className="flex items-center gap-1 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+              <span>Kartu Hafalan (Anki)</span>
+              <TermInfoButton term="anki" />
             </h2>
             <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
-              Ulang rutin biar makin nempel di ingatan.
+              Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis dijadwalkan ulang.
             </p>
           </div>
 
@@ -2959,59 +2961,69 @@ export function AnkiN5Section({
               {/* Modal Footer: Thumb Controls Always Reachable */}
               <div className="shrink-0 space-y-2.5 border-t border-outline-variant bg-surface-container/60 p-3.5 sm:p-4">
                 {!isFlipped ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      vibrateMedium();
-                      setIsFlipped(true);
-                    }}
-                    className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
-                  >
-                    <RotateCw className="h-4 w-4" aria-hidden="true" />
-                    <span>Lihat Jawaban</span>
-                  </button>
+                  <div className="space-y-1.5">
+                    <p className="text-center text-[11px] text-on-surface-variant">
+                      Coba tebak artinya dulu di kepala, lalu ketuk tombol di bawah.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateMedium();
+                        setIsFlipped(true);
+                      }}
+                      className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
+                    >
+                      <RotateCw className="h-4 w-4" aria-hidden="true" />
+                      <span>Lihat Jawaban</span>
+                    </button>
+                  </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleRateCard('again')}
-                      className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
-                    >
-                      <span className="text-xs font-bold">Ulangi</span>
-                      <span className="font-mono text-[10px] tabular-nums opacity-85">
-                        {intervalLabels.again}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRateCard('hard')}
-                      className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
-                    >
-                      <span className="text-xs font-bold">Sulit</span>
-                      <span className="font-mono text-[10px] tabular-nums opacity-85">
-                        {intervalLabels.hard}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRateCard('good')}
-                      className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
-                    >
-                      <span className="text-xs font-bold">Ingat</span>
-                      <span className="font-mono text-[10px] tabular-nums opacity-85">
-                        {intervalLabels.good}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRateCard('easy')}
-                      className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
-                    >
-                      <span className="text-xs font-bold">Mudah</span>
-                      <span className="font-mono text-[10px] tabular-nums opacity-85">
-                        {intervalLabels.easy}
-                      </span>
-                    </button>
+                  <div className="space-y-1.5">
+                    <p className="text-center text-[11px] text-on-surface-variant">
+                      Pilih seberapa ingat kamu — kartu otomatis muncul lagi saat waktunya diulang.
+                    </p>
+                    <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleRateCard('again')}
+                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
+                      >
+                        <span className="text-xs font-bold">Ulangi</span>
+                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                          {intervalLabels.again}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRateCard('hard')}
+                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
+                      >
+                        <span className="text-xs font-bold">Sulit</span>
+                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                          {intervalLabels.hard}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRateCard('good')}
+                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
+                      >
+                        <span className="text-xs font-bold">Ingat</span>
+                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                          {intervalLabels.good}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRateCard('easy')}
+                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
+                      >
+                        <span className="text-xs font-bold">Mudah</span>
+                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                          {intervalLabels.easy}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -3022,7 +3034,7 @@ export function AnkiN5Section({
                     className="m3-tactile inline-flex min-h-[42px] items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    <span>Prev</span>
+                    <span>Sebelumnya</span>
                   </button>
 
                   <button
@@ -3041,7 +3053,7 @@ export function AnkiN5Section({
                     onClick={() => handleStep(1)}
                     className="m3-tactile inline-flex min-h-[42px] items-center gap-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                   >
-                    <span>Next</span>
+                    <span>Berikutnya</span>
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>

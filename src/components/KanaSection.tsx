@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   PenTool,
@@ -17,6 +17,16 @@ import {
   type KanaScript,
 } from '../data/kanaCompleteData';
 import { useLanguage } from '../i18n/LanguageContext';
+import {
+  countStudiedKanaForScript,
+  isScoreMastered,
+  loadFoundationsProgress,
+  makeKanaStudiedKey,
+  recordKanaCharStudied,
+  recordKanaQuizResult,
+  subscribeFoundationsProgress,
+  type FoundationsProgressStore,
+} from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import { speakJapanese } from '../utils/japaneseSpeech';
 
@@ -67,6 +77,23 @@ export function KanaSection({
     ALL_KANA_ENTRIES[0],
   );
 
+  const [progress, setProgress] = useState<FoundationsProgressStore>(() =>
+    loadFoundationsProgress(),
+  );
+
+  useEffect(() => subscribeFoundationsProgress(setProgress), []);
+
+  const studiedKeySet = useMemo(
+    () => new Set(progress.kana.studiedKeys),
+    [progress.kana.studiedKeys],
+  );
+  const studiedCountForScript = useMemo(
+    () => countStudiedKanaForScript(progress, script),
+    [progress, script],
+  );
+  const scriptQuizRecord = progress.kana[script];
+  const scriptMastered = isScoreMastered(scriptQuizRecord);
+
   // Quiz state
   const [quizScope, setQuizScope] = useState<'seion' | 'all'>('seion');
   const [quizQuestions, setQuizQuestions] = useState<KanaQuizQuestion[]>(() =>
@@ -103,6 +130,7 @@ export function KanaSection({
   const handleSelectCell = (entry: KanaCharEntry) => {
     vibrateTap();
     setSelectedChar(entry);
+    recordKanaCharStudied(script, entry.romaji);
     speakJapanese(entry.hiragana);
   };
 
@@ -126,6 +154,7 @@ export function KanaSection({
     vibrateTap();
     if (quizIndex + 1 >= quizQuestions.length) {
       setQuizFinished(true);
+      recordKanaQuizResult(script, quizScore, quizQuestions.length);
       const earnedXp = Math.max(10, quizScore * 3);
       onAwardPracticeXp?.(earnedXp, 'learn');
       return;
@@ -206,6 +235,38 @@ export function KanaSection({
         )}
       </div>
 
+      {/* Compact Editorial Mastery Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
+        <span>
+          {script === 'hiragana' ? 'Hiragana' : 'Katakana'} ·{' '}
+          <span className="font-mono font-bold tabular-nums text-on-surface">
+            {studiedCountForScript}/{ALL_KANA_ENTRIES.length}
+          </span>{' '}
+          {t('huruf dipelajari', 'chars explored')}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          {scriptMastered && (
+            <CheckCircle2
+              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+          )}
+          <span>
+            {scriptQuizRecord.attempts > 0 ? (
+              <>
+                {t('Skor kuis terbaik:', 'Best quiz:')}{' '}
+                <strong className="font-mono tabular-nums text-on-surface">
+                  {scriptQuizRecord.bestScore}/{scriptQuizRecord.total}
+                </strong>
+                {scriptMastered ? ` · ${t('Dikuasai', 'Mastered')}` : ''}
+              </>
+            ) : (
+              t('Kuis belum dicoba', 'Quiz not attempted yet')
+            )}
+          </span>
+        </span>
+      </div>
+
       {/* Category Selector */}
       <div
         role="tablist"
@@ -283,17 +344,26 @@ export function KanaSection({
                       const active =
                         selectedChar.hiragana === cell.hiragana &&
                         selectedChar.romaji === cell.romaji;
+                      const studied = studiedKeySet.has(
+                        makeKanaStudiedKey(script, cell.romaji),
+                      );
                       return (
                         <button
                           key={`${row.id}-${cell.hiragana}`}
                           type="button"
                           onClick={() => handleSelectCell(cell)}
-                          className={`m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-1 py-1.5 transition-colors ${
+                          className={`m3-tactile relative flex min-h-[54px] flex-col items-center justify-center rounded-xl border px-1 py-1.5 transition-colors ${
                             active
                               ? 'border-primary bg-primary-container/65 text-on-surface'
                               : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
                           }`}
                         >
+                          {studied && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500"
+                            />
+                          )}
                           <span className="font-jp text-lg font-bold leading-none sm:text-xl">
                             {displayChar(cell)}
                           </span>

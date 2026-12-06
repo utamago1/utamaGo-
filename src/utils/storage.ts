@@ -890,6 +890,7 @@ const DELETED_ACCOUNT_EXTRA_KEYS = [
   'utamago_kanji_anki_queue_v1',
   'utamago_kosakata_anki_queue_v1',
   'utamago_tryout_explanations_v1',
+  'utamago_foundations_progress_v1',
 ];
 
 export function clearDeletedAccountLocalData(userId?: string | null): void {

@@ -3362,9 +3362,14 @@ async function startServer() {
 
   // Serve vertical promo MP4s with byte-range streaming & optional 1-click download
   const makePromoVideoHandler = (fileName: string, downloadName: string) => (req: Request, res: Response) => {
-    const prodPath = path.resolve(process.cwd(), 'dist/promo', fileName);
+    const mediaPath = path.resolve(process.cwd(), 'media/promo', fileName);
     const pubPath = path.resolve(process.cwd(), 'public/promo', fileName);
-    const filePath = fs.existsSync(pubPath) ? pubPath : prodPath;
+    const prodPath = path.resolve(process.cwd(), 'dist/promo', fileName);
+    const filePath = fs.existsSync(mediaPath)
+      ? mediaPath
+      : fs.existsSync(pubPath)
+        ? pubPath
+        : prodPath;
     if (!fs.existsSync(filePath)) {
       res.status(404).type('text/plain').send('Promo video not found.');
       return;

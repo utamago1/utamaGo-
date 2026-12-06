@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import {
   BookOpen,
   ClipboardCheck,
+  HelpCircle,
   Home,
   Layers,
   Moon,
@@ -34,6 +35,7 @@ interface AppShellNavProps {
   isDark: boolean;
   onToggleDarkLight: () => void;
   onOpenSettings: () => void;
+  onOpenHelp?: () => void;
   onLogoSecretTrigger?: () => void;
   adminUnlocked?: boolean;
   unreadMessagesCount?: number;
@@ -122,6 +124,7 @@ export function MobileTopAppBar({
   isDark,
   onToggleDarkLight,
   onOpenSettings,
+  onOpenHelp,
   onLogoSecretTrigger,
 }: Pick<
   AppShellNavProps,
@@ -130,6 +133,7 @@ export function MobileTopAppBar({
   | 'isDark'
   | 'onToggleDarkLight'
   | 'onOpenSettings'
+  | 'onOpenHelp'
   | 'onLogoSecretTrigger'
 >) {
   const isOnline = useOnlineStatus();
@@ -175,6 +179,20 @@ export function MobileTopAppBar({
 
         <div className="flex shrink-0 items-center gap-0.5">
           <PWAInstallButton variant="compact" />
+          {onOpenHelp && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenHelp();
+              }}
+              aria-label={t('Panduan Cara Pakai', 'How to Use Guide')}
+              title={t('Panduan Cara Pakai', 'How to Use')}
+              className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              <HelpCircle className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -327,6 +345,7 @@ export function DesktopNavigationRail({
   isDark,
   onToggleDarkLight,
   onOpenSettings,
+  onOpenHelp,
   onLogoSecretTrigger,
   adminUnlocked = false,
   unreadMessagesCount = 0,
@@ -457,6 +476,25 @@ export function DesktopNavigationRail({
               </button>
             );
           })}
+
+          {onOpenHelp && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onOpenHelp();
+                }}
+                className="m3-tactile flex min-h-[44px] w-full items-center gap-3 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-sm font-semibold text-on-surface-variant transition-colors hover:border-primary/40 hover:text-on-surface"
+              >
+                <HelpCircle
+                  className="h-4 w-4 text-primary"
+                  aria-hidden="true"
+                />
+                <span>{t('Panduan Cara Pakai', 'How to Use')}</span>
+              </button>
+            </div>
+          )}
         </nav>
       </div>
 

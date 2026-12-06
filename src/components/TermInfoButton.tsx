@@ -2,9 +2,21 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
 import { vibrateTap } from '../utils/haptics';
 
-export type BeginnerTermKey = 'onyomi' | 'kunyomi' | 'furigana' | 'bunpou';
+export type BeginnerTermKey =
+  | 'onyomi'
+  | 'kunyomi'
+  | 'furigana'
+  | 'bunpou'
+  | 'anki'
+  | 'srs'
+  | 'dokkai'
+  | 'choukai'
+  | 'keigo'
+  | 'seion'
+  | 'dakuten'
+  | 'youon';
 
-const TERM_DEFINITIONS: Record<
+export const TERM_DEFINITIONS: Record<
   BeginnerTermKey,
   { title: string; summary: string }
 > = {
@@ -21,12 +33,52 @@ const TERM_DEFINITIONS: Record<
   furigana: {
     title: 'Furigana',
     summary:
-      'Huruf hiragana kecil sebagai petunjuk cara membaca kanji agar kamu lebih mudah melafalkannya.',
+      'Huruf hiragana kecil di atas atau samping kanji sebagai petunjuk cara membacanya.',
   },
   bunpou: {
-    title: 'Bunpou',
+    title: 'Bunpou (Tata Bahasa)',
     summary:
-      'Pola tata bahasa Jepang untuk menyusun kalimat dengan urutan dan nuansa yang tepat.',
+      'Pola kalimat bahasa Jepang untuk menyusun kata dengan urutan dan nuansa yang tepat.',
+  },
+  anki: {
+    title: 'Anki (Kartu Hafalan Pintar)',
+    summary:
+      'Metode kartu bolak-balik yang otomatis menjadwalkan ulang kartu tepat sebelum kamu lupa, jadi hafalan lebih cepat menempel.',
+  },
+  srs: {
+    title: 'Pengulangan Berkala (SRS)',
+    summary:
+      'Kartu yang masih sulit akan muncul lagi lebih cepat, sedangkan kartu yang sudah kamu ingat akan muncul beberapa hari kemudian.',
+  },
+  dokkai: {
+    title: 'Dokkai (Membaca)',
+    summary:
+      'Latihan memahami isi bacaan bahasa Jepang, mulai dari pengumuman singkat sampai artikel panjang.',
+  },
+  choukai: {
+    title: 'Choukai (Mendengarkan)',
+    summary:
+      'Latihan mendengarkan percakapan dan pengumuman bahasa Jepang lalu menjawab pertanyaan dari audio.',
+  },
+  keigo: {
+    title: 'Keigo (Bahasa Sopan)',
+    summary:
+      'Tingkatan bahasa hormat Jepang yang dipakai saat berbicara dengan atasan, pelanggan, atau dalam situasi kerja formal.',
+  },
+  seion: {
+    title: 'Seion (Huruf Dasar)',
+    summary:
+      '46 huruf dasar Hiragana atau Katakana sebelum diberi tanda titik dua atau gabungan huruf kecil.',
+  },
+  dakuten: {
+    title: 'Dakuten & Handakuten',
+    summary:
+      'Tanda titik dua (゛) atau lingkaran kecil (゜) di kanan atas huruf kana untuk mengubah bunyinya, misalnya か (ka) jadi が (ga).',
+  },
+  youon: {
+    title: 'Youon (Huruf Gabungan)',
+    summary:
+      'Gabungan huruf kana dengan や・ゆ・よ kecil untuk membuat bunyi baru, misalnya き + ゃ menjadi きゃ (kya).',
   },
 };
 

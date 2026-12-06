@@ -24,6 +24,7 @@ import {
   MobileTopAppBar,
   type AppTab,
 } from './components/AppShellNav';
+import { BeginnerHelpModal } from './components/BeginnerHelpModal';
 import { BeginnerOnboardingModal } from './components/BeginnerOnboardingModal';
 import { BetaFeedbackModal } from './components/BetaFeedbackModal';
 import { ChallengeRunnerModal } from './components/ChallengeRunnerModal';
@@ -330,6 +331,7 @@ export default function App() {
   const [justCompletedSession, setJustCompletedSession] = useState(false);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
   const [deleteAccountModalOpen, setDeleteAccountModalOpen] = useState(false);
@@ -1007,6 +1009,7 @@ export default function App() {
   const navSnapshotRef = useRef({
     exitConfirm,
     settingsOpen,
+    helpModalOpen,
     feedbackModalOpen,
     legalModalTab,
     deleteAccountModalOpen,
@@ -1028,6 +1031,7 @@ export default function App() {
   navSnapshotRef.current = {
     exitConfirm,
     settingsOpen,
+    helpModalOpen,
     feedbackModalOpen,
     legalModalTab,
     deleteAccountModalOpen,
@@ -1193,6 +1197,12 @@ export default function App() {
       // 1b. Close Settings modal if open
       if (snap.settingsOpen) {
         setSettingsOpen(false);
+        return;
+      }
+
+      // 1b-2. Close Beginner Help modal if open
+      if (snap.helpModalOpen) {
+        setHelpModalOpen(false);
         return;
       }
 
@@ -1714,6 +1724,31 @@ export default function App() {
       popHistoryOnUiClose();
     }
   }, [popHistoryOnUiClose, settingsOpen]);
+
+  const handleOpenHelp = useCallback(() => {
+    if (!helpModalOpen) {
+      pushNavHistory('help');
+      setHelpModalOpen(true);
+    }
+  }, [helpModalOpen, pushNavHistory]);
+
+  const handleCloseHelp = useCallback(() => {
+    if (helpModalOpen) {
+      setHelpModalOpen(false);
+      popHistoryOnUiClose();
+    }
+  }, [helpModalOpen, popHistoryOnUiClose]);
+
+  const handleJumpToKanaFromHelp = useCallback(() => {
+    saveMateriTab('kana');
+    setExternalLessonTarget({
+      tab: 'kana',
+      level: 'N5',
+      chapterNumber: 1,
+      nonce: Date.now(),
+    });
+    handleSelectTab('learn');
+  }, [handleSelectTab]);
 
   const handleLoginSuccess = useCallback(
     (profile: AuthenticatedUserProfile) => {
@@ -3490,6 +3525,7 @@ export default function App() {
         isDark={isDark}
         onToggleDarkLight={toggleDarkLight}
         onOpenSettings={handleOpenSettings}
+        onOpenHelp={handleOpenHelp}
         onLogoSecretTrigger={handleLogoSecretTrigger}
         adminUnlocked={Boolean(adminSessionToken)}
         unreadMessagesCount={adminOpenMessagesCount}
@@ -3503,6 +3539,7 @@ export default function App() {
           isDark={isDark}
           onToggleDarkLight={toggleDarkLight}
           onOpenSettings={handleOpenSettings}
+          onOpenHelp={handleOpenHelp}
           onLogoSecretTrigger={handleLogoSecretTrigger}
         />
 
@@ -3899,6 +3936,19 @@ export default function App() {
         email={authProfile.email}
         onClose={() => setDeleteAccountModalOpen(false)}
         onDeleted={handleAccountDeleted}
+      />
+
+      <BeginnerHelpModal
+        open={helpModalOpen}
+        onClose={handleCloseHelp}
+        onJumpToKana={handleJumpToKanaFromHelp}
+        onJumpToAnki={() => handleSelectTab('anki')}
+        onJumpToLearn={() => handleSelectTab('learn')}
+        onJumpToTryOut={() => handleSelectTab('tryout')}
+        onOpenSettings={() => {
+          setHelpModalOpen(false);
+          setSettingsOpen(true);
+        }}
       />
 
       {activeChallengeStage && (
