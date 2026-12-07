@@ -1123,155 +1123,106 @@ export function ReportAndSimSection({
                     : 'text-on-surface-variant'
                 }`}
               >
-                {levelUnlockedCount}/{levelPackets.length} terbuka
+                {levelUnlockedCount} paket siap
               </span>
             </div>
 
-            <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-              {levelPackets.map((packet) => {
-                const isUnlocked = isTryOutPacketUnlocked(
-                  packet.id,
-                  completedFirstPacketParts,
-                );
-                const stats = packetCatalogStatsMap[packet.id];
-                const isDone = Boolean(stats?.isDone);
+            {(() => {
+              const readyLevelPackets = levelPackets.filter((packet) =>
+                isTryOutPacketUnlocked(packet.id, completedFirstPacketParts),
+              );
+              const upcomingCount = levelPackets.length - readyLevelPackets.length;
+              return (
+                <>
+                  <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+                    {readyLevelPackets.map((packet) => {
+                      const stats = packetCatalogStatsMap[packet.id];
+                      const isDone = Boolean(stats?.isDone);
 
-                return (
-                  <div key={packet.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isUnlocked) {
-                          vibrateError();
-                          setPacketFeedback({
-                            packetId: packet.id,
-                            tone: 'warning',
-                            message: `${packet.title} sementara terkunci menunggu verifikasi soal & kunci resmi. Saat ini 15 paket terverifikasi (5 N3, 6 N2, dan 4 N1) sudah siap dikerjakan.`,
-                          });
-                          return;
-                        }
+                      return (
+                        <div key={packet.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              vibrateTap();
+                              setPacketFeedback(null);
+                              onSelectPacket(packet.id);
+                              onPacketOpenedChange(true);
+                            }}
+                            className="m3-tactile group flex w-full min-w-0 flex-col gap-3 px-4 py-4 text-left transition-colors hover:bg-surface-container/60 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                          >
+                            <div className="flex items-start gap-4">
+                              <span
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-extrabold ${
+                                  isDone
+                                    ? 'bg-success text-white'
+                                    : 'bg-primary-container text-on-primary-container transition-colors group-hover:bg-primary group-hover:text-on-primary'
+                                }`}
+                              >
+                                {isDone ? (
+                                  <Check className="h-4 w-4" aria-hidden="true" />
+                                ) : (
+                                  packet.order
+                                )}
+                              </span>
 
-                        vibrateTap();
-                        setPacketFeedback(null);
-                        onSelectPacket(packet.id);
-                        onPacketOpenedChange(true);
-                      }}
-                      aria-disabled={!isUnlocked}
-                      className={`m3-tactile group flex w-full min-w-0 flex-col gap-3 px-4 py-4 text-left transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-6 ${
-                        !isUnlocked
-                          ? 'bg-surface-container/40 text-[#4b4b53] opacity-75 dark:text-[#b4b4c0]'
-                          : 'hover:bg-surface-container/60'
-                      }`}
-                    >
-                      <div className="flex items-start gap-4">
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-extrabold ${
-                            !isUnlocked
-                              ? 'bg-surface-container-high text-on-surface-variant'
-                              : isDone
-                                ? 'bg-success text-white'
-                                : 'bg-primary-container text-on-primary-container transition-colors group-hover:bg-primary group-hover:text-on-primary'
-                          }`}
-                        >
-                          {!isUnlocked ? (
-                            <Lock className="h-4 w-4" aria-hidden="true" />
-                          ) : isDone ? (
-                            <Check className="h-4 w-4" aria-hidden="true" />
-                          ) : (
-                            packet.order
-                          )}
-                        </span>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold">
+                                  <span
+                                    className={
+                                      isDone ? 'text-success' : 'text-primary'
+                                    }
+                                  >
+                                    {isDone ? 'Selesai' : 'Siap Dikerjakan'}
+                                  </span>
+                                  <span aria-hidden="true" className="text-outline">
+                                    ·
+                                  </span>
+                                  <span className="font-mono text-on-surface">
+                                    {packet.examCode} ({packet.yearLabel})
+                                  </span>
+                                  <span aria-hidden="true" className="text-outline">
+                                    ·
+                                  </span>
+                                  <span className="inline-flex items-center gap-0.5 font-mono text-warning">
+                                    <Zap
+                                      className="h-3 w-3 fill-amber-400 text-amber-500"
+                                      aria-hidden="true"
+                                    />
+                                    +{packet.xpReward} XP
+                                  </span>
+                                </div>
 
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold">
-                            <span
-                              className={
-                                !isUnlocked
-                                  ? 'text-on-surface-variant'
-                                  : isDone
-                                    ? 'text-success'
-                                    : 'text-primary'
-                              }
-                            >
-                              {!isUnlocked
-                                ? 'Terkunci'
-                                : isDone
-                                  ? 'Selesai'
-                                  : 'Terverifikasi'}
+                                <h4 className="mt-0.5 font-display text-base font-extrabold text-on-surface">
+                                  {packet.title}
+                                </h4>
+
+                                <p className="mt-1 font-mono text-xs tabular-nums text-on-surface-variant">
+                                  {`${stats?.answered ?? 0}/${stats?.total ?? packet.questionCount} soal · ${stats?.completedCount ?? 0}/${stats?.totalParts ?? 3} bagian`}
+                                </p>
+                              </div>
+                            </div>
+
+                            <span className="inline-flex shrink-0 items-center gap-1 self-end whitespace-nowrap text-xs font-bold text-primary sm:self-center">
+                              <span>{isDone ? 'Ulas' : 'Buka'}</span>
+                              <ChevronRight
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
                             </span>
-                            <span aria-hidden="true" className="text-outline">
-                              ·
-                            </span>
-                            <span className="font-mono text-on-surface">
-                              {packet.examCode} ({packet.yearLabel})
-                            </span>
-                            {isUnlocked && (
-                              <>
-                                <span
-                                  aria-hidden="true"
-                                  className="text-outline"
-                                >
-                                  ·
-                                </span>
-                                <span className="inline-flex items-center gap-0.5 font-mono text-warning">
-                                  <Zap
-                                    className="h-3 w-3 fill-amber-400 text-amber-500"
-                                    aria-hidden="true"
-                                  />
-                                  +{packet.xpReward} XP
-                                </span>
-                              </>
-                            )}
-                          </div>
-
-                          <h4 className="mt-0.5 font-display text-base font-extrabold text-on-surface">
-                            {packet.title}
-                          </h4>
-
-                          <p className="mt-1 font-mono text-xs tabular-nums text-on-surface-variant">
-                            {isUnlocked
-                              ? `${stats?.answered ?? 0}/${stats?.total ?? packet.questionCount} soal · ${stats?.completedCount ?? 0}/${stats?.totalParts ?? 3} bagian`
-                              : 'Segera hadir'}
-                          </p>
+                          </button>
                         </div>
-                      </div>
-
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 self-end whitespace-nowrap text-xs font-bold sm:self-center ${
-                          !isUnlocked
-                            ? 'text-on-surface-variant'
-                            : 'text-primary'
-                        }`}
-                      >
-                        {!isUnlocked ? (
-                          <>
-                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Terkunci</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>{isDone ? 'Ulas' : 'Buka'}</span>
-                            <ChevronRight
-                              className="h-4 w-4"
-                              aria-hidden="true"
-                            />
-                          </>
-                        )}
-                      </span>
-                    </button>
-
-                    {packetFeedback?.packetId === packet.id && (
-                      <p
-                        role="status"
-                        className="border-t border-outline-variant bg-warning-container px-5 py-3 text-xs font-semibold text-on-warning-container"
-                      >
-                        {packetFeedback.message}
-                      </p>
-                    )}
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
+                  {upcomingCount > 0 && (
+                    <p className="px-1 text-xs leading-relaxed text-on-surface-variant">
+                      {upcomingCount} paket soal JLPT {selectedLevel} lainnya sedang diverifikasi kunci jawaban &amp; audionya dan akan ditambahkan bertahap.
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </div>
         ) : (
           <div className="w-full min-w-0 space-y-4">

@@ -26,7 +26,6 @@ import { vibrateTap } from '../utils/haptics';
 import {
   createEmptyArcadeRecords,
   getTotalStarsEarned,
-  isJlptLevelUnlocked,
   isStageUnlocked,
   JLPT_LEVELS_ASC,
   type ArcadeRecords,
@@ -59,8 +58,6 @@ function formatCleanStageTitle(title: string): string {
 export function ChallengeArenaView({
   completedLevels,
   arcadeRecords,
-  unlockedLevel,
-  arenaUnlockedLevel,
   dailyDrillDoneToday = false,
   onClose,
   onStartStage,
@@ -69,7 +66,6 @@ export function ChallengeArenaView({
   onStartSurvival,
 }: ChallengeArenaViewProps) {
   const { t } = useLanguage();
-  const freePlayMaxLevel = arenaUnlockedLevel ?? unlockedLevel;
   const resolvedArcade = arcadeRecords ?? createEmptyArcadeRecords();
   const stageIds = useMemo(() => CHALLENGE_STAGES.map((s) => s.id), []);
 
@@ -151,13 +147,9 @@ export function ChallengeArenaView({
     return () => window.removeEventListener('keydown', onKey);
   }, [mixedSheetOpen]);
 
-  // Free-play level stays synced with the selected tab when unlocked, else falls back to highest unlocked level
+  // All JLPT levels N5–N1 are freely playable in Free Play modes
   const effectiveArcadeLevel: JlptLevel =
-    selectedTab !== 'ALL' && isJlptLevelUnlocked(selectedTab, freePlayMaxLevel)
-      ? selectedTab
-      : isJlptLevelUnlocked(nextStage.jlptLevel, freePlayMaxLevel)
-        ? nextStage.jlptLevel
-        : freePlayMaxLevel;
+    selectedTab !== 'ALL' ? selectedTab : nextStage.jlptLevel;
 
   const blitzBest = resolvedArcade.blitzBestByLevel[effectiveArcadeLevel];
   const survivalBest = resolvedArcade.survivalBestByLevel[effectiveArcadeLevel];
@@ -263,7 +255,7 @@ export function ChallengeArenaView({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display text-sm font-extrabold text-on-surface">
-                    {t('Blitz 60s', 'Blitz 60s')}
+                    {t('Kejar Waktu 60s', '60s Time Rush')}
                   </span>
                   <span className="font-mono text-[11px] font-bold text-primary">
                     {effectiveArcadeLevel}
@@ -275,7 +267,7 @@ export function ChallengeArenaView({
                         `Rekor ${blitzBest.bestScore} poin · x${blitzBest.bestCombo}`,
                         `Best ${blitzBest.bestScore} pts · x${blitzBest.bestCombo}`,
                       )
-                    : t('Kejar skor cepat & kombo', 'Fast score & combo rush')}
+                    : t('Jawab cepat sebelum waktu habis', 'Answer fast before time runs out')}
                 </p>
               </div>
             </div>
@@ -285,7 +277,7 @@ export function ChallengeArenaView({
             />
           </button>
 
-          {/* Card 2: Survival Tanpa Batas */}
+          {/* Card 2: Tahan 3 Nyawa */}
           <button
             type="button"
             onClick={() => {
@@ -301,7 +293,7 @@ export function ChallengeArenaView({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display text-sm font-extrabold text-on-surface">
-                    {t('Survival', 'Survival')}
+                    {t('Tahan 3 Nyawa', '3-Life Survival')}
                   </span>
                   <span className="font-mono text-[11px] font-bold text-primary">
                     {effectiveArcadeLevel}
@@ -313,7 +305,7 @@ export function ChallengeArenaView({
                         `Rekor ${survivalBest.bestCleared} soal · ${survivalBest.bestScore} poin`,
                         `Best ${survivalBest.bestCleared} Qs · ${survivalBest.bestScore} pts`,
                       )
-                    : t('3 nyawa · Soal tanpa batas', '3 lives · Endless waves')}
+                    : t('Soal berlanjut selama nyawa tersisa', 'Endless questions with 3 lives')}
                 </p>
               </div>
             </div>
@@ -323,7 +315,7 @@ export function ChallengeArenaView({
             />
           </button>
 
-          {/* Card 3: Latihan Campuran (Simplified card -> opens Bottom Sheet / Modal) */}
+          {/* Card 3: Latihan Harian */}
           <button
             type="button"
             onClick={() => {
@@ -339,7 +331,7 @@ export function ChallengeArenaView({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-display text-sm font-extrabold text-on-surface">
-                    {t('Latihan Campuran', 'Mixed Drill')}
+                    {t('Latihan Harian', 'Daily Mix')}
                   </span>
                   {dailyDrillDoneToday && (
                     <Check
@@ -350,8 +342,8 @@ export function ChallengeArenaView({
                 </div>
                 <p className="mt-0.5 line-clamp-1 text-xs text-on-surface-variant">
                   {t(
-                    'Kata sulit, kosakata & bunpou adaptif',
-                    'Difficult words, vocab & grammar mix',
+                    'Campuran 5 atau 10 soal ringan',
+                    'Quick 5 or 10 mixed questions',
                   )}
                 </p>
               </div>
@@ -618,11 +610,11 @@ export function ChallengeArenaView({
                             ? t('Susun Kalimat ★', 'Sentence Order ★')
                             : stage.stageKind === 'blitz-mission'
                               ? t(
-                                  `Blitz 60s · Target ${stage.targetCorrect ?? 6}`,
-                                  `Blitz 60s · Goal ${stage.targetCorrect ?? 6}`,
+                                  `Kejar Waktu 60s · Target ${stage.targetCorrect ?? 6}`,
+                                  `60s Rush · Goal ${stage.targetCorrect ?? 6}`,
                                 )
                               : stage.stageKind === 'survival-mission'
-                                ? t('Survival · 8 Soal', 'Survival · 8 Qs')
+                                ? t('Tahan Nyawa · 8 Soal', 'Survival · 8 Qs')
                                 : isBossStage
                                   ? `Boss · ${stage.bossMaxHp ?? stage.questions.length} HP`
                                   : t('Pilihan Ganda', 'Multiple Choice');
@@ -803,8 +795,8 @@ export function ChallengeArenaView({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-primary">
-                  {t('Daily Drill Adaptif', 'Adaptive Daily Drill')} ·{' '}
-                  {unlockedLevel}
+                  {t('Latihan Harian', 'Daily Practice')} ·{' '}
+                  {effectiveArcadeLevel}
                   {dailyDrillDoneToday
                     ? t(' · Selesai hari ini', ' · Done today')
                     : ''}

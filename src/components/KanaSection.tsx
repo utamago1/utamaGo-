@@ -756,7 +756,7 @@ export function KanaSection({
                       {missedEntries.length} {t('huruf', 'chars')}
                     </span>
                   </p>
-                  <ul className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
+                  <ul className="divide-y divide-outline-variant border-t border-outline-variant">
                     {missedEntries.map(({ entry, pickedRomaji: wrongPick }) => {
                       const saved = isStudyItemSaved(
                         studyNotes,
@@ -766,7 +766,7 @@ export function KanaSection({
                       return (
                         <li
                           key={`${entry.romaji}-${entry.hiragana}`}
-                          className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                          className="flex items-center justify-between gap-3 py-2.5"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <span className="font-jp text-2xl font-extrabold text-on-surface">

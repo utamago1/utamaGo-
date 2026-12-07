@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Lock, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
 import {
   FONDASI_LEVEL_DESCRIPTIONS,
 } from '../data/jlptLevelFoundationsData';
@@ -47,10 +47,11 @@ import {
   makeKosakataLessonId,
   type KosakataEntry,
 } from '../utils/kosakataData';
+import { JLPT_LEVELS_ASC } from '../utils/levelProgression';
 import {
-  isJlptLevelUnlocked,
-  JLPT_LEVELS_ASC,
-} from '../utils/levelProgression';
+  buildLastVisitedStudy,
+  saveLastVisitedStudy,
+} from '../utils/lastVisitedStudy';
 import {
   loadMateriLevel,
   loadMateriTab,
@@ -242,6 +243,17 @@ export function LearnScreen({
       saveMateriLevel(urlSync.level);
     }
   }, [urlSync, subTab, selectedLevel]);
+
+  // Remember exact last-visited Materi tab & level for 1-tap Resume on HomeScreen
+  useEffect(() => {
+    saveLastVisitedStudy(
+      buildLastVisitedStudy({
+        tab: subTab,
+        level: selectedLevel,
+        chapterNumber: pendingChapterOpen?.chapterNumber ?? null,
+      }),
+    );
+  }, [subTab, selectedLevel, pendingChapterOpen]);
 
   const activeProgress = useMemo(
     () => beginnerProgress ?? createDefaultBeginnerProgress(),
@@ -693,10 +705,6 @@ export function LearnScreen({
               >
                 {(subTab === 'kanji' ? KANJI_LEVELS : JLPT_LEVELS_ASC).map(
                   (lvl) => {
-                    const showLock =
-                      subTab === 'bunpou' &&
-                      lvl !== 'N0' &&
-                      !isJlptLevelUnlocked(lvl, unlockedLevel);
                     const friendly = t(
                       LEVEL_FRIENDLY_NAME[lvl].id,
                       LEVEL_FRIENDLY_NAME[lvl].en,
@@ -704,7 +712,6 @@ export function LearnScreen({
                     return (
                       <option key={lvl} value={lvl}>
                         {lvl} · {friendly}
-                        {showLock ? ` (${t('Terkunci', 'Locked')})` : ''}
                       </option>
                     );
                   },
@@ -727,8 +734,8 @@ export function LearnScreen({
             }}
             title={
               modeMahir
-                ? 'Bacaan latin (Romaji) dimatikan — ketuk untuk menyalakan'
-                : 'Bacaan latin (Romaji) menyala untuk membantu membaca huruf Jepang'
+                ? 'Bacaan latin (Romaji) mati. Ketuk untuk menyalakan.'
+                : 'Bacaan latin (Romaji) menyala agar huruf Jepang mudah dibaca.'
             }
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 ${
               !modeMahir
@@ -740,7 +747,7 @@ export function LearnScreen({
               className="h-3.5 w-3.5 shrink-0"
               aria-hidden="true"
             />
-            <span>{modeMahir ? 'Romaji: OFF' : 'Romaji: ON'}</span>
+            <span>{modeMahir ? 'Latin: OFF' : 'Latin: ON'}</span>
           </button>
 
           {onOpenDictionary && (
@@ -805,23 +812,23 @@ export function LearnScreen({
         <span>
           {subTab === 'kana'
             ? t(
-                'Huruf dasar Jepang (Hiragana & Katakana) lengkap dengan suara dan latihan baca.',
-                'Japanese basic scripts (Hiragana & Katakana) with audio and reading drills.',
+                'Huruf dasar Hiragana & Katakana dengan suara dan latihan baca.',
+                'Basic Hiragana & Katakana scripts with audio and reading drills.',
               )
             : subTab === 'kanji'
               ? t(
-                  'Huruf Kanji per bab lengkap dengan arti, cara baca, dan contoh katanya.',
+                  'Huruf Kanji per bab beserta arti, cara baca, dan contoh kata.',
                   'Kanji by chapter with meanings, readings, and example words.',
                 )
               : subTab === 'kosakata'
                 ? t(
-                    'Daftar kosakata penting per bab lengkap dengan suara dan contoh kalimat.',
+                    'Kosakata penting per bab dengan suara dan contoh kalimat.',
                     'Essential vocabulary by chapter with audio and example sentences.',
                   )
                 : subTab === 'bunpou'
                   ? t(
-                      'Pola tata bahasa (Bunpou) untuk menyusun kalimat bahasa Jepang dengan benar.',
-                      'Grammar patterns (Bunpou) for building accurate Japanese sentences.',
+                      'Tata bahasa (Bunpou) untuk menyusun kalimat bahasa Jepang.',
+                      'Grammar patterns (Bunpou) for building Japanese sentences.',
                     )
                   : t(
                       FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].id,
@@ -884,19 +891,13 @@ export function LearnScreen({
           >
             {JLPT_LEVELS_ASC.map((lvl) => {
               const selected = selectedLevel === lvl;
-              const unlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
-              const showLock = subTab === 'bunpou' && !unlocked;
               return (
                 <button
                   key={lvl}
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  aria-label={
-                    showLock
-                      ? `JLPT ${lvl} (${t('Terkunci', 'Locked')})`
-                      : `JLPT ${lvl}`
-                  }
+                  aria-label={`JLPT ${lvl}`}
                   onClick={() => handleSelectLevel(lvl)}
                   className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-2 font-mono text-xs font-bold tabular-nums transition-colors sm:text-[13px] ${
                     selected
@@ -904,9 +905,6 @@ export function LearnScreen({
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  {showLock && (
-                    <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
                   <span>{lvl}</span>
                 </button>
               );

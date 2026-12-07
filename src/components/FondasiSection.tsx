@@ -280,7 +280,7 @@ function InlineFoundationQuiz({
           </div>
 
           {missedItems.length > 0 && (
-            <div className="rounded-xl border border-outline-variant bg-surface p-3.5 text-left">
+            <div className="border-t border-outline-variant pt-4 text-left">
               <p className="text-xs font-bold text-on-surface">
                 {t(
                   `Perlu Diulang (${missedItems.length} soal)`,
@@ -1193,7 +1193,7 @@ function MiniChoukaiCard({
       </div>
 
       {showScript ? (
-        <div className="divide-y divide-outline-variant rounded-xl border border-outline-variant bg-surface">
+        <div className="divide-y divide-outline-variant border-t border-outline-variant">
           {dialogue.lines.map((line, idx) => {
             const active = playingLineIdx === idx;
             return (
@@ -1208,10 +1208,10 @@ function MiniChoukaiCard({
                     onEnd: () => setPlayingLineIdx(null),
                   });
                 }}
-                className={`flex w-full items-start justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
+                className={`flex w-full items-start justify-between gap-3 py-3 text-left transition-colors ${
                   active
-                    ? 'bg-primary-container/45'
-                    : 'hover:bg-surface-container-low'
+                    ? 'rounded-xl bg-primary-container/45 px-3'
+                    : 'hover:bg-surface/60'
                 }`}
               >
                 <div className="min-w-0 space-y-0.5">
@@ -1232,10 +1232,10 @@ function MiniChoukaiCard({
           })}
         </div>
       ) : (
-        <p className="rounded-xl bg-surface px-4 py-3 text-xs text-on-surface-variant">
+        <p className="border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
           {t(
-            'Tip Choukai: Dengarkan dialognya dulu tanpa melihat transkrip, jawab soalnya, lalu buka Transkrip untuk mengecek kata yang terlewat.',
-            'Listening tip: Play the dialogue first without reading the script, answer the question, then reveal the script to verify.',
+            'Dengarkan dialognya dulu, jawab soalnya, lalu buka Transkrip untuk mengecek.',
+            'Listen to the dialogue first, answer the questions, then open Script to check.',
           )}
         </p>
       )}
@@ -2562,11 +2562,11 @@ export function FondasiSection({
             </span>{' '}
             {t('latihan dikuasai', 'drills mastered')} ·{' '}
             <span className="font-mono tabular-nums">
-              Dokkai {levelCompletedDokkai}/{levelDokkai.length}
+              {t('Bacaan', 'Reading')} {levelCompletedDokkai}/{levelDokkai.length}
             </span>{' '}
             ·{' '}
             <span className="font-mono tabular-nums">
-              Choukai {levelCompletedChoukai}/{levelChoukai.length}
+              {t('Mendengar', 'Listening')} {levelCompletedChoukai}/{levelChoukai.length}
             </span>
           </p>
         </div>

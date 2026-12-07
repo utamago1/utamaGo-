@@ -16,8 +16,10 @@ import {
   ChevronRight,
   Headphones,
   Layers,
+  Play,
   Search,
   SlidersHorizontal,
+  Square,
   Volume2,
   X,
 } from 'lucide-react';
@@ -76,6 +78,11 @@ import {
   toggleStudyBookmark,
   type StudyNotesStore,
 } from '../utils/studyNotes';
+import {
+  buildLastVisitedStudy,
+  saveLastVisitedStudy,
+} from '../utils/lastVisitedStudy';
+import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 import { TermInfoButton } from './TermInfoButton';
 
 export interface ExternalKosakataTarget {
@@ -185,6 +192,10 @@ export function KosakataSection({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [listeningDrillOpen, setListeningDrillOpen] = useState(false);
+  const [autoPlayActive, setAutoPlayActive] = useState(false);
+  const [autoPlayIndex, setAutoPlayIndex] = useState(0);
+  const [autoPlayMeaningVisible, setAutoPlayMeaningVisible] = useState(false);
+  const autoPlayTimerRef = useRef<number | null>(null);
 
   const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
     loadStudyNotes(),
@@ -502,12 +513,81 @@ export function KosakataSection({
     [allKanjiItems],
   );
 
+  const stopAutoPlay = () => {
+    if (autoPlayTimerRef.current !== null) {
+      window.clearTimeout(autoPlayTimerRef.current);
+      autoPlayTimerRef.current = null;
+    }
+    stopJapaneseSpeech();
+    setAutoPlayActive(false);
+    setAutoPlayMeaningVisible(false);
+  };
+
+  useEffect(() => {
+    if (!autoPlayActive || !activeChapter || activeChapter.items.length === 0) {
+      return;
+    }
+    const items = activeChapter.items;
+    const currentItem = items[autoPlayIndex];
+    if (!currentItem) {
+      setAutoPlayActive(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAutoPlayMeaningVisible(false);
+
+    const scheduleAdvance = () => {
+      if (cancelled) return;
+      setAutoPlayMeaningVisible(true);
+      autoPlayTimerRef.current = window.setTimeout(() => {
+        if (cancelled) return;
+        if (autoPlayIndex + 1 < items.length) {
+          setAutoPlayIndex((idx) => idx + 1);
+        } else {
+          setAutoPlayActive(false);
+          setAutoPlayMeaningVisible(false);
+        }
+      }, 2100);
+    };
+
+    const ok = speakJapanese(
+      resolveWordSpeechText(currentItem.kata, currentItem.baca),
+      {
+      onEnd: () => {
+        if (!cancelled) {
+          scheduleAdvance();
+        }
+      },
+    });
+    if (!ok) {
+      scheduleAdvance();
+    }
+
+    return () => {
+      cancelled = true;
+      if (autoPlayTimerRef.current !== null) {
+        window.clearTimeout(autoPlayTimerRef.current);
+        autoPlayTimerRef.current = null;
+      }
+      stopJapaneseSpeech();
+    };
+  }, [autoPlayActive, autoPlayIndex, activeChapter]);
+
   const openChapter = (chapterNumber: number) => {
     vibrateTap();
+    stopAutoPlay();
     setOpenedChapterNumber(chapterNumber);
     setSelectedId('');
     setBatchFeedback('');
     setKanjiTapNotice('');
+    saveLastVisitedStudy(
+      buildLastVisitedStudy({
+        tab: 'kosakata',
+        level: selectedLevel,
+        chapterNumber,
+      }),
+    );
     onMobileDetailOpenChange(false);
     window.requestAnimationFrame(() => {
       chapterTopRef.current?.scrollIntoView({
@@ -519,6 +599,7 @@ export function KosakataSection({
 
   const closeChapter = () => {
     vibrateTap();
+    stopAutoPlay();
     setOpenedChapterNumber(null);
     setSelectedId('');
     setBatchFeedback('');
@@ -608,11 +689,11 @@ export function KosakataSection({
     }
     if (res.addedCount === 0) {
       setBatchFeedback(
-        `Semua ${activeChapter.items.length} kata bab ini sudah ada di antrean Anki.`,
+        `Semua ${activeChapter.items.length} kata bab ini sudah ada di antrean Hafalan.`,
       );
     } else {
       setBatchFeedback(
-        `${res.addedCount} kata ditambahkan ke antrean Anki (total ${res.totalQueued} kata).`,
+        `${res.addedCount} kata ditambahkan ke antrean Hafalan (total ${res.totalQueued} kata).`,
       );
     }
   };
@@ -731,8 +812,8 @@ export function KosakataSection({
                 aria-pressed={queued}
                 aria-label={
                   queued
-                    ? `Hapus ${item.kata} dari antrean Anki`
-                    : `Tambah ${item.kata} ke Anki`
+                    ? `Hapus ${item.kata} dari antrean Hafalan`
+                    : `Tambah ${item.kata} ke Hafalan`
                 }
                 onClick={() => {
                   vibrateTap();
@@ -1075,7 +1156,7 @@ export function KosakataSection({
               ) : (
                 <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
-              <span>{queued ? 'Di Anki' : 'Tambah ke Anki'}</span>
+              <span>{queued ? 'Di Hafalan' : 'Tambah ke Hafalan'}</span>
             </button>
           </div>
 
@@ -1473,14 +1554,137 @@ export function KosakataSection({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleAddChapterToAnki}
-                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
-                >
-                  <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Tambah semua kata bab ini ke Anki</span>
-                </button>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {canSpeakJapanese && activeChapter.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        if (autoPlayActive) {
+                          stopAutoPlay();
+                        } else {
+                          setAutoPlayIndex(0);
+                          setAutoPlayActive(true);
+                        }
+                      }}
+                      className={`m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                        autoPlayActive
+                          ? 'border-primary bg-primary text-on-primary'
+                          : 'border-primary/40 bg-primary-container/45 text-on-surface hover:border-primary'
+                      }`}
+                    >
+                      {autoPlayActive ? (
+                        <>
+                          <Square className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                          <span>Hentikan Dengar Otomatis</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4 shrink-0 fill-current text-primary" aria-hidden="true" />
+                          <span>Dengar Otomatis ({activeChapter.items.length} kata)</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleAddChapterToAnki}
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                  >
+                    <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Tambah bab ini ke Hafalan</span>
+                  </button>
+                </div>
+
+                {autoPlayActive && activeChapter.items[autoPlayIndex] && (
+                  <div
+                    role="region"
+                    aria-label="Pemutar Dengar Otomatis"
+                    className="space-y-3 border-t border-outline-variant pt-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-primary">
+                        Sedang memutar ·{' '}
+                        <span className="font-mono tabular-nums">
+                          {autoPlayIndex + 1}/{activeChapter.items.length}
+                        </span>
+                      </p>
+                      <QuickSpeechRateToggle compact />
+                    </div>
+
+                    <div className="space-y-1 py-1 text-center">
+                      <p
+                        lang="ja"
+                        className="font-jp text-2xl font-extrabold text-on-surface sm:text-3xl"
+                      >
+                        {activeChapter.items[autoPlayIndex].kata}
+                      </p>
+                      {activeChapter.items[autoPlayIndex].baca &&
+                        activeChapter.items[autoPlayIndex].baca !==
+                          activeChapter.items[autoPlayIndex].kata && (
+                          <p
+                            lang="ja"
+                            className="font-jp text-sm text-on-surface-variant"
+                          >
+                            {activeChapter.items[autoPlayIndex].baca}
+                            {!modeMahir &&
+                              ` · ${kanaToRomaji(activeChapter.items[autoPlayIndex].baca)}`}
+                          </p>
+                        )}
+                      <p
+                        className={`pt-1 text-base font-bold transition-opacity duration-200 ${
+                          autoPlayMeaningVisible
+                            ? 'text-primary opacity-100'
+                            : 'text-on-surface-variant opacity-50'
+                        }`}
+                      >
+                        {autoPlayMeaningVisible
+                          ? activeChapter.items[autoPlayIndex].arti
+                          : 'Dengarkan & coba ingat artinya…'}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        disabled={autoPlayIndex <= 0}
+                        onClick={() => {
+                          vibrateTap();
+                          setAutoPlayIndex((i) => Math.max(0, i - 1));
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-40"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Sebelumnya</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={autoPlayIndex >= activeChapter.items.length - 1}
+                        onClick={() => {
+                          vibrateTap();
+                          setAutoPlayIndex((i) =>
+                            Math.min(activeChapter.items.length - 1, i + 1),
+                          );
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface disabled:opacity-40"
+                      >
+                        <span>Berikutnya</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          stopAutoPlay();
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary"
+                      >
+                        <span>Berhenti</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {batchFeedback && (
                   <p

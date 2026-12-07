@@ -63,10 +63,10 @@ const BASE_TAB_ITEMS: TabItemMeta[] = [
   },
   {
     id: 'anki',
-    shortLabelId: 'Anki',
-    shortLabelEn: 'Anki',
-    titleId: 'Anki',
-    titleEn: 'Anki',
+    shortLabelId: 'Hafalan',
+    shortLabelEn: 'Flashcards',
+    titleId: 'Hafalan',
+    titleEn: 'Flashcards',
     icon: Layers,
   },
   {
@@ -123,8 +123,6 @@ function useTripleTapTrigger(onTrigger?: () => void) {
 
 export function MobileTopAppBar({
   activeTab,
-  isDark,
-  onToggleDarkLight,
   onOpenSettings,
   onOpenHelp,
   onOpenSearch,
@@ -182,7 +180,6 @@ export function MobileTopAppBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
-          <PWAInstallButton variant="compact" />
           {onOpenSearch && (
             <button
               type="button"
@@ -214,30 +211,6 @@ export function MobileTopAppBar({
               <HelpCircle className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              vibrateTap();
-              onToggleDarkLight();
-            }}
-            aria-label={
-              isDark
-                ? t('Aktifkan Mode Terang', 'Switch to Light Mode')
-                : t('Aktifkan Mode Malam', 'Switch to Dark Mode')
-            }
-            title={
-              isDark
-                ? t('Mode Terang', 'Light Mode')
-                : t('Mode Malam', 'Dark Mode')
-            }
-            className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-          >
-            {isDark ? (
-              <Sun className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Moon className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
           <button
             type="button"
             onClick={() => {

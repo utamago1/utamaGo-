@@ -1,17 +1,18 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
+  Bookmark,
+  Briefcase,
   Check,
   ChevronDown,
   ChevronRight,
+  Coins,
   Flame,
+  History,
   Layers,
   PenTool,
   Play,
-  RotateCcw,
   Search,
   Trophy,
-  Volume2,
 } from 'lucide-react';
 import {
   CHALLENGE_STAGES,
@@ -30,12 +31,12 @@ import {
   getShortRankName,
   resolveContinueLearning,
 } from '../utils/homeSummary';
-import {
-  isJapaneseSpeechSupported,
-  resolveAnkiCardSpeechText,
-  speakJapanese,
-} from '../utils/japaneseSpeech';
 import type { ComputedTryOutReport } from '../utils/jlptReport';
+import {
+  loadLastVisitedStudy,
+  subscribeLastVisitedStudy,
+  type LastVisitedStudy,
+} from '../utils/lastVisitedStudy';
 import type {
   ArcadeRecords,
   CompletedLevelRecord,
@@ -47,6 +48,11 @@ import {
   getLocalDateKey,
   type StudyActivityLog,
 } from '../utils/studyAnalytics';
+import {
+  loadStudyNotes,
+  subscribeStudyNotes,
+  type StudyNotesStore,
+} from '../utils/studyNotes';
 import type { EquivalentJlptEstimate } from '../utils/tryOutAnalytics';
 import type {
   JlptWeaknessReport,
@@ -58,7 +64,6 @@ import {
 } from '../utils/jlptCountdown';
 import {
   getDaysSinceLastStudy,
-  getTopWrongItems,
   shouldOfferFiveMinuteReturn,
   type BeginnerProgressObject,
   type ChapterPathRecommendation,
@@ -72,6 +77,24 @@ import { WeaknessDetectorCard } from './WeaknessDetectorCard';
 const LazyChallengeArenaView = lazy(() =>
   import('./ChallengeArenaView').then((m) => ({
     default: m.ChallengeArenaView,
+  })),
+);
+
+const LazyUnifiedReviewHubView = lazy(() =>
+  import('./UnifiedReviewHubView').then((m) => ({
+    default: m.UnifiedReviewHubView,
+  })),
+);
+
+const LazyWorkInterviewView = lazy(() =>
+  import('./WorkInterviewView').then((m) => ({
+    default: m.WorkInterviewView,
+  })),
+);
+
+const LazyJapaneseNumberHelperView = lazy(() =>
+  import('./JapaneseNumberHelperView').then((m) => ({
+    default: m.JapaneseNumberHelperView,
   })),
 );
 
@@ -96,6 +119,7 @@ interface HomeScreenProps {
   hasHomeError?: boolean;
   justCompletedSession?: boolean;
   unlockedAnkiCards?: AnkiCard[];
+  allVocabCards?: AnkiCard[];
   ankiSrs?: AnkiSrsMap;
   againIds?: string[];
   bunpouN5Items?: BunpouN2Item[];
@@ -104,15 +128,23 @@ interface HomeScreenProps {
   bunpouN2Items?: BunpouN2Item[];
   bunpouN1Items?: BunpouN2Item[];
   showChallengesView: boolean;
+  showWorkView?: boolean;
+  showNumbersView?: boolean;
   dailyDrillDoneToday?: boolean;
   weaknessReport?: JlptWeaknessReport;
   onExecuteWeaknessAction?: (action: WeaknessActionTarget) => void;
   onOpenWritingStudio?: () => void;
   onOpenChallenges: () => void;
   onCloseChallenges: () => void;
+  onOpenWorkInterview?: () => void;
+  onCloseWorkInterview?: () => void;
+  onOpenNumberHelper?: () => void;
+  onCloseNumberHelper?: () => void;
   onOpenTryOut: () => void;
   onOpenDictionary: () => void;
   onStartDifficultDrill: () => void;
+  onMarkDifficultRemembered?: (card: AnkiCard) => void;
+  onResumeLastVisited?: (entry: LastVisitedStudy) => void;
   onStartDailyDrill: (count: 5 | 10, shuffleIndex: number) => void;
   onStartBlitz?: (level: JlptLevel) => void;
   onStartSurvival?: (level: JlptLevel) => void;
@@ -142,6 +174,7 @@ export function HomeScreen({
   hasHomeError = false,
   justCompletedSession = false,
   unlockedAnkiCards = [],
+  allVocabCards,
   ankiSrs = {},
   againIds = [],
   bunpouN5Items = [],
@@ -150,14 +183,22 @@ export function HomeScreen({
   bunpouN2Items = [],
   bunpouN1Items = [],
   showChallengesView,
+  showWorkView = false,
+  showNumbersView = false,
   dailyDrillDoneToday = false,
   weaknessReport,
   onExecuteWeaknessAction,
   onOpenWritingStudio,
   onOpenChallenges,
   onCloseChallenges,
+  onOpenWorkInterview,
+  onCloseWorkInterview,
+  onOpenNumberHelper,
+  onCloseNumberHelper,
   onOpenDictionary,
   onStartDifficultDrill,
+  onMarkDifficultRemembered,
+  onResumeLastVisited,
   onStartDailyDrill,
   onStartBlitz,
   onStartSurvival,
@@ -173,7 +214,21 @@ export function HomeScreen({
   const { lang, t } = useLanguage();
   const [showDifficultView, setShowDifficultView] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
-  const speechSupported = useMemo(() => isJapaneseSpeechSupported(), []);
+  const [lastVisited, setLastVisited] = useState<LastVisitedStudy | null>(() =>
+    loadLastVisitedStudy(),
+  );
+  const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
+    loadStudyNotes(),
+  );
+
+  useEffect(() => {
+    const unsubLast = subscribeLastVisitedStudy(setLastVisited);
+    const unsubNotes = subscribeStudyNotes(setStudyNotes);
+    return () => {
+      unsubLast();
+      unsubNotes();
+    };
+  }, []);
 
   const jlptCountdownPreview = useMemo(
     () => resolveNextJlptExam(jlptExamSession, dailyMinutes),
@@ -210,9 +265,19 @@ export function HomeScreen({
         : false,
     [beginnerProgress, todayKey],
   );
-  const topWrongItems = useMemo(
-    () => (beginnerProgress ? getTopWrongItems(beginnerProgress, 3) : []),
-    [beginnerProgress],
+  const savedBookmarksCount = useMemo(
+    () => Object.values(studyNotes).filter((entry) => entry.bookmarked).length,
+    [studyNotes],
+  );
+  const allBunpouItems = useMemo(
+    () => [
+      ...bunpouN5Items,
+      ...bunpouN4Items,
+      ...bunpouN3Items,
+      ...bunpouN2Items,
+      ...bunpouN1Items,
+    ],
+    [bunpouN5Items, bunpouN4Items, bunpouN3Items, bunpouN2Items, bunpouN1Items],
   );
   const targetHarian = beginnerProgress?.targetHarian ?? 10;
   const todayKanjiCount = beginnerProgress?.harian.kanjiBaru ?? 0;
@@ -279,162 +344,64 @@ export function HomeScreen({
     );
   }
 
-  if (showDifficultView) {
+  if (showWorkView) {
     return (
-      <div className="mx-auto w-full max-w-[520px] space-y-5 px-4 lg:max-w-5xl lg:px-10">
-        <div className="flex items-center justify-between gap-3 border-b border-outline-variant pb-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setShowDifficultView(false);
-              }}
-              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3.5 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>{t('Kembali', 'Back')}</span>
-            </button>
-            <div className="min-w-0">
-              <h2 className="font-display text-lg font-extrabold tracking-tight text-on-surface">
-                {t('Kata Sulit', 'Difficult Words')}
-              </h2>
-              <p className="text-[13px] text-on-surface-variant">
-                <span className="font-mono tabular-nums">
-                  {difficultCards.length}
-                </span>{' '}
-                {t('kartu perlu perhatian ekstra', 'cards need extra review')}
-              </p>
-            </div>
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-[520px] px-4 lg:max-w-5xl lg:px-10">
+            <ScreenSectionSkeleton label="Memuat Bahasa Kerja & Wawancara" />
           </div>
-        </div>
-
-        {difficultCards.length === 0 ? (
-          <section
-            aria-label={t('Daftar Kata Sulit Kosong', 'Empty Difficult Words List')}
-            className="rounded-2xl border border-outline-variant bg-surface-container-low p-5 text-center"
-          >
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary">
-              <RotateCcw className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 font-display text-base font-bold text-on-surface">
-              {t('Belum ada kata sulit', 'No difficult words yet')}
-            </h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-on-surface-variant">
-              {t(
-                'Kartu yang kamu tandai "Ulangi" di Anki atau disimpan di Kamus akan muncul di sini.',
-                'Cards marked "Again" in Anki or bookmarked in the Dictionary appear here.',
-              )}
-            </p>
-            <div className="mt-4 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  setShowDifficultView(false);
-                  onNavigate('anki');
-                }}
-                className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
-              >
-                {t('Mulai Latihan Anki', 'Start Anki Practice')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  onOpenDictionary();
-                }}
-                className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container"
-              >
-                <Search className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span>{t('Cari & Tandai di Kamus', 'Search & Bookmark in Dictionary')}</span>
-              </button>
-            </div>
-          </section>
-        ) : (
-          <div className="space-y-4">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onStartDifficultDrill();
-              }}
-              className="m3-tactile flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
-            >
-              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              <span>
-                {t(
-                  `Mulai Drill Kata Sulit (${Math.min(difficultCards.length, 15)} kartu)`,
-                  `Start Difficult Words Drill (${Math.min(difficultCards.length, 15)} cards)`,
-                )}
-              </span>
-            </button>
-
-            <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-              {difficultCards.slice(0, 30).map(({ card, lapses }) => (
-                <div
-                  key={card.id}
-                  className="flex items-start justify-between gap-3 px-4 py-3.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-display text-base font-bold text-on-surface break-words">
-                        {card.word}
-                      </span>
-                      {card.furigana && card.furigana !== card.word && (
-                        <span className="text-[13px] text-on-surface-variant">
-                          {card.furigana}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-[13px] leading-snug text-on-surface-variant break-words">
-                      {card.meaning}
-                    </p>
-                    <p className="mt-1 text-xs text-on-surface-variant">
-                      <span className="font-mono font-semibold text-primary">
-                        {card.jlptLevel ?? 'JLPT'}
-                      </span>{' '}
-                      · {t('diulang', 'repeated')}{' '}
-                      <span className="font-mono tabular-nums">{lapses}x</span>
-                    </p>
-                  </div>
-
-                  {speechSupported && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        vibrateTap();
-                        speakJapanese(resolveAnkiCardSpeechText(card));
-                      }}
-                      aria-label={t(
-                        `Dengarkan pelafalan ${card.word}`,
-                        `Listen to pronunciation of ${card.word}`,
-                      )}
-                      className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
-                    >
-                      <Volume2 className="h-4.5 w-4.5" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setShowDifficultView(false);
-                onNavigate('anki');
-              }}
-              className="m3-tactile flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-outline bg-surface-container-low px-5 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container"
-            >
-              {t('Buka Deck Anki Reguler', 'Open Regular Anki Decks')}
-            </button>
-          </div>
-        )}
-      </div>
+        }
+      >
+        <LazyWorkInterviewView
+          onBack={() => onCloseWorkInterview?.()}
+          learnerName={learnerName}
+        />
+      </Suspense>
     );
   }
+
+  if (showNumbersView) {
+    return (
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-[520px] px-4 lg:max-w-5xl lg:px-10">
+            <ScreenSectionSkeleton label="Memuat Konverter Angka & Yen" />
+          </div>
+        }
+      >
+        <LazyJapaneseNumberHelperView onBack={() => onCloseNumberHelper?.()} />
+      </Suspense>
+    );
+  }
+
+  if (showDifficultView) {
+    return (
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-[520px] px-4 lg:max-w-5xl lg:px-10">
+            <ScreenSectionSkeleton label="Memuat Tersimpan & Perlu Diulang" />
+          </div>
+        }
+      >
+        <LazyUnifiedReviewHubView
+          difficultCards={difficultCards}
+          allVocabCards={allVocabCards ?? unlockedAnkiCards}
+          allBunpouItems={allBunpouItems}
+          onBack={() => setShowDifficultView(false)}
+          onStartDifficultDrill={onStartDifficultDrill}
+          onOpenFlashcards={() => {
+            setShowDifficultView(false);
+            onNavigate('anki');
+          }}
+          onOpenDictionary={onOpenDictionary}
+          onMarkDifficultRemembered={onMarkDifficultRemembered}
+        />
+      </Suspense>
+    );
+  }
+
+  const combinedReviewCount = difficultCards.length + savedBookmarksCount;
 
   const dailyGoalsDoneCount = [
     todayKanjiCount >= targetHarian,
@@ -454,11 +421,6 @@ export function HomeScreen({
         `${Math.min(activeWeaknessCount, 2)} fokus latihan`,
         `${Math.min(activeWeaknessCount, 2)} focus tips`,
       ),
-    );
-  }
-  if (topWrongItems.length > 0) {
-    insightPreviewParts.push(
-      t(`${topWrongItems.length} perlu diulang`, `${topWrongItems.length} to review`),
     );
   }
 
@@ -561,6 +523,34 @@ export function HomeScreen({
               </span>
             </button>
 
+            {lastVisited && onResumeLastVisited && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onResumeLastVisited(lastVisited);
+                }}
+                className="group mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-on-surface-variant group-hover:text-on-surface">
+                  <History className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="truncate">
+                    {t('Terakhir dibuka:', 'Last opened:')}{' '}
+                    <span className="font-semibold text-on-surface">
+                      {lastVisited.title}
+                    </span>
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-primary">
+                  <span>{t('Lanjutkan', 'Resume')}</span>
+                  <ChevronRight
+                    className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
+            )}
+
             {dueAnkiCount > 0 && (
               <button
                 type="button"
@@ -568,7 +558,7 @@ export function HomeScreen({
                   vibrateTap();
                   onNavigate('anki');
                 }}
-                className="group mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
+                className="group mt-2 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
               >
                 <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-on-surface-variant group-hover:text-on-surface">
                   <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -576,11 +566,11 @@ export function HomeScreen({
                     <span className="font-mono font-bold tabular-nums text-on-surface">
                       {dueAnkiCount}
                     </span>{' '}
-                    {t('kartu Anki siap diulang hari ini', 'Anki cards due today')}
+                    {t('kartu hafalan siap diulang hari ini', 'flashcards due today')}
                   </span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-bold text-primary">
-                  <span>{t('Buka Anki', 'Review')}</span>
+                  <span>{t('Ulangi', 'Review')}</span>
                   <ChevronRight
                     className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                     aria-hidden="true"
@@ -636,8 +626,8 @@ export function HomeScreen({
                 id: 'anki',
                 label:
                   dueAnkiCount > 0
-                    ? t(`Review Anki (${dueAnkiCount} tempo)`, `Anki review (${dueAnkiCount} due)`)
-                    : t('Review Anki', 'Anki review'),
+                    ? t(`Ulangi hafalan (${dueAnkiCount} siap)`, `Review flashcards (${dueAnkiCount} due)`)
+                    : t('Ulangi hafalan', 'Review flashcards'),
                 doneCount: todayReviewCount,
                 goal: targetHarian,
                 onTap: () => onNavigate('anki'),
@@ -696,7 +686,7 @@ export function HomeScreen({
                   className="h-3.5 w-3.5 shrink-0 text-primary"
                   aria-hidden="true"
                 />
-                <span>{t('Streak Mingguan', 'Weekly Streak')}</span>
+                <span>{t('Rutin Mingguan', 'Weekly Streak')}</span>
               </span>
               <span className="shrink-0 text-xs text-on-surface-variant">
                 <span className="font-mono font-bold tabular-nums text-on-surface">
@@ -816,21 +806,21 @@ export function HomeScreen({
               }}
               className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
-              <RotateCcw className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Bookmark className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
                 <p className="font-display text-sm font-bold leading-snug text-on-surface">
-                  {t('Kata Sulit', 'Difficult Words')}
+                  {t('Tersimpan & Diulang', 'Saved & Review')}
                 </p>
                 <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                  {difficultCards.length > 0 ? (
+                  {combinedReviewCount > 0 ? (
                     <>
                       <span className="font-mono font-semibold tabular-nums text-on-surface">
-                        {difficultCards.length}
+                        {combinedReviewCount}
                       </span>{' '}
-                      {t('perlu diulang', 'to review')}
+                      {t('materi & kata', 'saved & missed')}
                     </>
                   ) : (
-                    t('Kata sering lupa', 'Often forgotten')
+                    t('Kata & materi disimpan', 'Saved & missed items')
                   )}
                 </p>
               </div>
@@ -853,16 +843,84 @@ export function HomeScreen({
                   <span className="font-mono font-semibold tabular-nums text-on-surface">
                     {completedStagesCount}/{CHALLENGE_STAGES.length}
                   </span>{' '}
-                  {t('stage · Blitz', 'stages · Blitz')}
+                  {t('babak · kuis cepat', 'stages · quick quiz')}
                 </p>
               </div>
             </button>
           </div>
+
+          {(onOpenWorkInterview || onOpenNumberHelper) && (
+            <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+              {onOpenWorkInterview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenWorkInterview();
+                  }}
+                  className="m3-tactile group flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
+                      <Briefcase className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold leading-snug text-on-surface group-hover:text-primary">
+                        {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                        {t(
+                          'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
+                          'Intro · Interview Q&A · Workplace · CV & KK',
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
+              {onOpenNumberHelper && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenNumberHelper();
+                  }}
+                  className="m3-tactile group flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
+                      <Coins className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold leading-snug text-on-surface group-hover:text-primary">
+                        {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                        {t(
+                          'Ketik harga ¥, jam, atau tanggal + cara baca & suara',
+                          'Convert ¥ prices, times & dates with audio',
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
-        {/* Panel Lipat Sekunder: Wawasan Latihan, Perlu Diulang & Hitung Mundur JLPT */}
+        {/* Panel Lipat Sekunder: Evaluasi Latihan, Perlu Diulang & Jadwal JLPT */}
         <section
-          aria-label={t('Wawasan dan Jadwal JLPT', 'Insights and JLPT Schedule')}
+          aria-label={t('Jadwal JLPT dan Evaluasi', 'JLPT Schedule and Insights')}
           className="w-full min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
         >
           <button
@@ -876,7 +934,7 @@ export function HomeScreen({
           >
             <div className="min-w-0">
               <p className="font-display text-sm font-bold text-on-surface">
-                {t('Wawasan & Jadwal JLPT', 'Insights & JLPT Schedule')}
+                {t('Jadwal JLPT & Evaluasi', 'JLPT Schedule & Insights')}
               </p>
               <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-on-surface-variant">
                 {insightPreviewParts.join(' · ')}
@@ -911,53 +969,6 @@ export function HomeScreen({
                     report={weaknessReport}
                     onExecuteAction={onExecuteWeaknessAction}
                   />
-                </div>
-              )}
-
-              {topWrongItems.length > 0 && (
-                <div className="space-y-2.5 py-4">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="text-xs font-bold text-on-surface">
-                      {t('Perlu diulang', 'Needs review')}
-                    </h4>
-                    <span className="text-xs text-on-surface-variant">
-                      {t('Paling sering salah', 'Most missed')}
-                    </span>
-                  </div>
-                  <ul className="divide-y divide-outline-variant border-t border-outline-variant">
-                    {topWrongItems.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between gap-3 py-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-kanji text-sm font-bold text-on-surface">
-                            {item.label}
-                          </p>
-                          <p className="truncate text-xs text-on-surface-variant">
-                            {item.sublabel}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-primary">
-                          {item.jumlahSalah}x
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      vibrateTap();
-                      if (onContinueRecommendedPath) {
-                        onContinueRecommendedPath();
-                      } else {
-                        onNavigate('learn');
-                      }
-                    }}
-                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
-                  >
-                    {t('Ulangi di Materi', 'Review in Study')}
-                  </button>
                 </div>
               )}
             </div>

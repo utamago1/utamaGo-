@@ -620,7 +620,7 @@ export function WritingStudioModal({
                 Belum ada Kanji di daftar sulit
               </p>
               <p className="mt-1 text-sm text-on-surface-variant">
-                Tandai kosakata ber-Kanji sebagai sulit di Anki atau Kamus, atau
+                Tandai kosakata ber-Kanji sebagai sulit di Hafalan atau Kamus, atau
                 pilih mode Kanji / Hiragana / Katakana untuk mulai berlatih.
               </p>
               <button

@@ -191,9 +191,12 @@ import { attachGlobalHapticsListener } from './utils/haptics';
 import { getDifficultAnkiCards } from './utils/homeSummary';
 import type { ComputedTryOutReport } from './utils/jlptReport';
 import {
+  clearLastVisitedStudy,
+  type LastVisitedStudy,
+} from './utils/lastVisitedStudy';
+import {
   getLevelProgress,
   getTotalStarsEarned,
-  isJlptLevelUnlocked,
   isStageUnlocked,
   JLPT_LEVELS_ASC,
   type ChallengeEvaluation,
@@ -542,7 +545,7 @@ export default function App() {
   const activeTab: AppTab =
     adminSessionToken && adminMessagesTabActive ? 'messages' : appState.lastTab;
   const [tabHistory, setTabHistory] = useState<StoredAppTab[]>([appState.lastTab]);
-  const [homeFocusView, setHomeFocusView] = useState<'challenges' | null>(
+  const [homeFocusView, setHomeFocusView] = useState<'challenges' | 'work' | 'numbers' | null>(
     () => initialUrlStateRef.current?.homeView ?? null,
   );
   const [learnUrlSync, setLearnUrlSync] = useState<{
@@ -1697,34 +1700,32 @@ export default function App() {
     [bunpouN1Items],
   );
 
-  const unlockedAnkiCards = useMemo(() => {
-    const cards = [...n5Cards, ...bunpouN5AnkiCards];
-    if (isJlptLevelUnlocked('N4', appState.onboarding.selfAssessedLevel)) {
-      cards.push(...n4Cards, ...bunpouN4AnkiCards);
-    }
-    if (isJlptLevelUnlocked('N3', appState.onboarding.selfAssessedLevel)) {
-      cards.push(...n3Cards, ...bunpouN3AnkiCards);
-    }
-    if (isJlptLevelUnlocked('N2', appState.onboarding.selfAssessedLevel)) {
-      cards.push(...n2Cards, ...bunpouAnkiCards);
-    }
-    if (isJlptLevelUnlocked('N1', appState.onboarding.selfAssessedLevel)) {
-      cards.push(...n1Cards, ...bunpouN1AnkiCards);
-    }
-    return cards;
-  }, [
-    n5Cards,
-    n4Cards,
-    n3Cards,
-    n2Cards,
-    n1Cards,
-    bunpouN5AnkiCards,
-    bunpouN4AnkiCards,
-    bunpouN3AnkiCards,
-    bunpouAnkiCards,
-    bunpouN1AnkiCards,
-    appState.onboarding.selfAssessedLevel,
-  ]);
+  const unlockedAnkiCards = useMemo(
+    () => [
+      ...n5Cards,
+      ...bunpouN5AnkiCards,
+      ...n4Cards,
+      ...bunpouN4AnkiCards,
+      ...n3Cards,
+      ...bunpouN3AnkiCards,
+      ...n2Cards,
+      ...bunpouAnkiCards,
+      ...n1Cards,
+      ...bunpouN1AnkiCards,
+    ],
+    [
+      n5Cards,
+      n4Cards,
+      n3Cards,
+      n2Cards,
+      n1Cards,
+      bunpouN5AnkiCards,
+      bunpouN4AnkiCards,
+      bunpouN3AnkiCards,
+      bunpouAnkiCards,
+      bunpouN1AnkiCards,
+    ],
+  );
 
   const allVocabCards = useMemo(
     () => [...n5Cards, ...n4Cards, ...n3Cards, ...n2Cards, ...n1Cards],
@@ -1742,22 +1743,7 @@ export default function App() {
     [bunpouN5Items, bunpouN4Items, bunpouN3Items, bunpouN2Items, bunpouN1Items],
   );
 
-  const unlockedBunpouItems = useMemo(() => {
-    const items: BunpouN2Item[] = [...bunpouN5Items];
-    const unlocked = appState.onboarding.selfAssessedLevel;
-    if (isJlptLevelUnlocked('N4', unlocked)) items.push(...bunpouN4Items);
-    if (isJlptLevelUnlocked('N3', unlocked)) items.push(...bunpouN3Items);
-    if (isJlptLevelUnlocked('N2', unlocked)) items.push(...bunpouN2Items);
-    if (isJlptLevelUnlocked('N1', unlocked)) items.push(...bunpouN1Items);
-    return items;
-  }, [
-    bunpouN5Items,
-    bunpouN4Items,
-    bunpouN3Items,
-    bunpouN2Items,
-    bunpouN1Items,
-    appState.onboarding.selfAssessedLevel,
-  ]);
+  const unlockedBunpouItems = allBunpouItems;
 
   const difficultCards = useMemo(
     () =>
@@ -1913,13 +1899,10 @@ export default function App() {
   );
 
   const dueAnkiCount = useMemo(() => {
-    const unlockedLvl = appState.onboarding.selfAssessedLevel;
     let totalDue = 0;
     for (const id of ALL_ANKI_DECK_IDS) {
       const cards = deckCardsById[id];
       if (cards.length === 0) continue;
-      const lvl = id.replace('_BUNPOU', '') as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
-      if (!isJlptLevelUnlocked(lvl, unlockedLvl)) continue;
       const settings = getEffectiveDeckSettings(appState.ankiEngine, id);
       const stats = computeDeckStatistics(
         id,
@@ -1931,12 +1914,7 @@ export default function App() {
       totalDue += stats.dueTodayCount;
     }
     return totalDue;
-  }, [
-    deckCardsById,
-    appState.onboarding.selfAssessedLevel,
-    appState.ankiSrs,
-    appState.ankiEngine,
-  ]);
+  }, [deckCardsById, appState.ankiSrs, appState.ankiEngine]);
 
   const learnedAnkiCount = useMemo(() => {
     let count = 0;
@@ -2073,8 +2051,11 @@ export default function App() {
   }, []);
 
   const handleOpenHomeFocus = useCallback(
-    (view: 'challenges') => {
-      pushNavHistory(`home-${view}`, { tab: 'home', view });
+    (view: 'challenges' | 'work' | 'numbers') => {
+      pushNavHistory(
+        `home-${view}`,
+        view === 'challenges' ? { tab: 'home', view: 'challenges' } : { tab: 'home' },
+      );
       setAdminMessagesTabActive(false);
       setHomeFocusView(view);
       if (activeTab !== 'home') {
@@ -3650,9 +3631,6 @@ export default function App() {
 
   const handleStartBlitz = useCallback(
     (level: JlptLevel) => {
-      if (!isJlptLevelUnlocked(level, arenaUnlockedLevel)) {
-        return;
-      }
       void loadArenaGenerator().then(({ generateBlitzStage }) => {
         const blitzStage = generateBlitzStage({
           level,
@@ -3670,7 +3648,6 @@ export default function App() {
     [
       allBunpouItems,
       allVocabCards,
-      arenaUnlockedLevel,
       loadArenaGenerator,
       pushNavHistory,
     ],
@@ -3678,9 +3655,6 @@ export default function App() {
 
   const handleStartSurvival = useCallback(
     (level: JlptLevel) => {
-      if (!isJlptLevelUnlocked(level, arenaUnlockedLevel)) {
-        return;
-      }
       void loadArenaGenerator().then(({ generateSurvivalStage }) => {
         const survivalStage = generateSurvivalStage({
           level,
@@ -3698,7 +3672,6 @@ export default function App() {
     [
       allBunpouItems,
       allVocabCards,
-      arenaUnlockedLevel,
       loadArenaGenerator,
       pushNavHistory,
     ],
@@ -3720,6 +3693,7 @@ export default function App() {
 
   const handleResetAllProgress = useCallback(() => {
     clearAllAppStorage(activeUserIdRef.current);
+    clearLastVisitedStudy();
     try {
       window.localStorage.removeItem(BEGINNER_PROGRESS_STORAGE_KEY);
     } catch {
@@ -3854,6 +3828,21 @@ export default function App() {
     });
     handleSelectTab('learn');
   }, [beginnerProgress.level, handleSelectTab, homeChapterRecommendation]);
+
+  const handleResumeLastVisited = useCallback(
+    (entry: LastVisitedStudy) => {
+      saveMateriLevel(entry.level);
+      saveMateriTab(entry.tab);
+      setExternalLessonTarget({
+        tab: entry.tab,
+        level: entry.level,
+        chapterNumber: entry.chapterNumber ?? 1,
+        nonce: Date.now(),
+      });
+      handleSelectTab('learn');
+    },
+    [handleSelectTab],
+  );
 
   const activeStageIndex = activeChallengeStage
     ? CHALLENGE_STAGES.findIndex((s) => s.id === activeChallengeStage.id)
@@ -4039,6 +4028,7 @@ export default function App() {
                   hasHomeError={deckStatus === 'fallback'}
                   justCompletedSession={justCompletedSession}
                   unlockedAnkiCards={unlockedAnkiCards}
+                  allVocabCards={allVocabCards}
                   ankiSrs={appState.ankiSrs}
                   againIds={appState.ankiProgress.againIds}
                   bunpouN5Items={bunpouN5Items}
@@ -4047,6 +4037,8 @@ export default function App() {
                   bunpouN2Items={bunpouN2Items}
                   bunpouN1Items={bunpouN1Items}
                   showChallengesView={homeFocusView === 'challenges'}
+                  showWorkView={homeFocusView === 'work'}
+                  showNumbersView={homeFocusView === 'numbers'}
                   dailyDrillDoneToday={dailyDrillDoneDate === getLocalDateKey()}
                   weaknessReport={weaknessReport}
                   onExecuteWeaknessAction={(action: WeaknessActionTarget) => {
@@ -4080,9 +4072,17 @@ export default function App() {
                   }
                   onOpenChallenges={() => handleOpenHomeFocus('challenges')}
                   onCloseChallenges={handleCloseHomeFocus}
+                  onOpenWorkInterview={() => handleOpenHomeFocus('work')}
+                  onCloseWorkInterview={handleCloseHomeFocus}
+                  onOpenNumberHelper={() => handleOpenHomeFocus('numbers')}
+                  onCloseNumberHelper={handleCloseHomeFocus}
                   onOpenTryOut={handleOpenTryOut}
                   onOpenDictionary={() => setDictionaryOpen(true)}
                   onStartDifficultDrill={() => setDifficultDrillOpen(true)}
+                  onMarkDifficultRemembered={(card) => {
+                    handleMarkDifficultDrillRemembered(card);
+                  }}
+                  onResumeLastVisited={handleResumeLastVisited}
                   onStartDailyDrill={handleStartDailyDrill}
                   onStartBlitz={handleStartBlitz}
                   onStartSurvival={handleStartSurvival}
@@ -4115,15 +4115,8 @@ export default function App() {
                     bunpouN1Cards={bunpouN1AnkiCards}
                     closeModalSignal={closeAnkiModalSignal}
                     onStudyModalOpenChange={handleAnkiModalOpenChange}
-                    initialDeckId={
-                      isJlptLevelUnlocked(
-                        appState.onboarding.targetLevel,
-                        appState.onboarding.selfAssessedLevel,
-                      )
-                        ? appState.onboarding.targetLevel
-                        : appState.onboarding.selfAssessedLevel
-                    }
-                    unlockedLevel={appState.onboarding.selfAssessedLevel}
+                    initialDeckId={appState.onboarding.targetLevel}
+                    unlockedLevel="N1"
                     deckStatus={deckStatus}
                     ankiSrs={appState.ankiSrs}
                     ankiEngine={appState.ankiEngine}
@@ -4256,13 +4249,17 @@ export default function App() {
                       username: authProfile.username,
                       email: authProfile.email,
                     }}
-                    onUpdateOnboarding={(next) =>
+                    onUpdateOnboarding={(next) => {
+                      if (next.targetLevel) {
+                        setBeginnerLevel(next.targetLevel);
+                      }
                       setAppState((prev) => ({
                         ...prev,
                         onboarding: { ...prev.onboarding, ...next },
-                      }))
-                    }
+                      }));
+                    }}
                     onNavigateTryOut={handleOpenTryOut}
+                    onOpenWorkInterview={() => handleOpenHomeFocus('work')}
                     onOpenSettings={handleOpenSettings}
                     onOpenFeedback={() => setFeedbackModalOpen(true)}
                     onOpenLegal={(tab) => setLegalModalTab(tab)}

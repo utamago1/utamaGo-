@@ -164,7 +164,7 @@ export function DifficultDrillModal({
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-on-surface-variant">
               Semua kata sulit di putaran ini berhasil kamu kuasai kembali dan
-              dijadwalkan ulang di SRS Anki.
+              otomatis dijadwalkan ulang di Kartu Hafalan.
             </p>
 
             <div className="mt-5 grid grid-cols-3 gap-2.5">

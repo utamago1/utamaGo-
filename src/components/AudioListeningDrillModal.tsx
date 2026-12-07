@@ -501,13 +501,20 @@ export function AudioListeningDrillModal({
                     </button>
                     <p className="text-[11px] text-on-surface-variant">
                       {t(
-                        'Tulisan Jepang disembunyikan sampai kamu memilih jawaban · Pintasan laptop: R putar, 1–4 pilih',
-                        'Japanese text stays hidden until you answer · Shortcuts: R replay, 1–4 choose',
+                        'Tulisan Jepang muncul setelah kamu memilih jawaban.',
+                        'Japanese text appears after you pick an answer.',
                       )}
+                      <span className="hidden sm:inline">
+                        {' · '}
+                        {t(
+                          'Keyboard: R putar, 1–4 pilih',
+                          'Keys: R replay, 1–4 choose',
+                        )}
+                      </span>
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface px-4 py-3.5">
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-outline-variant pt-3.5">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <p className="font-jp text-2xl font-extrabold text-on-surface sm:text-3xl">
                         {current.target.kata}

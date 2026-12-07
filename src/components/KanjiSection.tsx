@@ -623,11 +623,11 @@ export function KanjiSection({
     }
     if (res.addedCount === 0) {
       setBatchFeedback(
-        `Semua ${activeChapter.items.length} kanji bab ini sudah ada di antrean Anki.`,
+        `Semua ${activeChapter.items.length} kanji bab ini sudah ada di antrean Hafalan.`,
       );
     } else {
       setBatchFeedback(
-        `${res.addedCount} kanji ditambahkan ke antrean Anki (total ${res.totalQueued} kanji).`,
+        `${res.addedCount} kanji ditambahkan ke antrean Hafalan (total ${res.totalQueued} kanji).`,
       );
     }
   };
@@ -1215,7 +1215,7 @@ export function KanjiSection({
               ) : (
                 <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
-              <span>{queued ? 'Di Anki' : 'Tambah ke Anki'}</span>
+              <span>{queued ? 'Di Hafalan' : 'Tambah ke Hafalan'}</span>
             </button>
           </div>
 
@@ -1650,8 +1650,8 @@ export function KanjiSection({
                     <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       {activeChapter.reviewedCount >= activeChapter.items.length
-                        ? `Bab selesai! Tambah ke Anki`
-                        : 'Tambah bab ke Anki'}
+                        ? `Bab selesai! Tambah ke Hafalan`
+                        : 'Tambah bab ke Hafalan'}
                     </span>
                   </button>
                 </div>

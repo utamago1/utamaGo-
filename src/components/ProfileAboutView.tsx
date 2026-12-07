@@ -2,18 +2,19 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  ChevronDown,
   ExternalLink,
   FileText,
+  History,
   Instagram,
-  Lock,
   Mail,
   ShieldCheck,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { BRAND_ASSETS } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
+  APP_CHANGELOG,
   APP_VERSION,
   SUPPORT_EMAIL,
   type LegalModalTab,
@@ -68,10 +69,13 @@ interface ProfileAboutViewProps {
 export function ProfileAboutView({
   onBack,
   onOpenLegal,
-  onOpenDeleteAccount,
 }: ProfileAboutViewProps) {
   const { t } = useLanguage();
   const [logoFailed, setLogoFailed] = useState(false);
+  const [showAllChangelog, setShowAllChangelog] = useState(false);
+  const visibleReleases = showAllChangelog
+    ? APP_CHANGELOG
+    : APP_CHANGELOG.slice(0, 1);
 
   return (
     <div className="space-y-6">
@@ -135,14 +139,14 @@ export function ProfileAboutView({
             </div>
             <p className="text-sm leading-relaxed text-on-surface-variant">
               {t(
-                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan flashcard Anki, materi Kanji, Kosakata & Bunpou, latihan menulis, Arena Tantangan, hingga paket Try Out lengkap dengan audio dan pembahasan.',
-                'UtamaGo! is a free JLPT N5–N1 study companion uniting Anki flashcards, Kanji, Vocabulary & Bunpou grammar, writing practice, Challenge Arena, and Try Out exams with audio and explanations.',
+                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan kartu hafalan, materi Kanji, Kosakata & Bunpou, latihan menulis, Arena Tantangan, hingga paket Try Out lengkap dengan audio dan pembahasan.',
+                'UtamaGo! is a free JLPT N5–N1 study companion uniting flashcards, Kanji, Vocabulary & Bunpou grammar, writing practice, Challenge Arena, and Try Out exams with audio and explanations.',
               )}
             </p>
-            <p className="rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-on-surface-variant">
+            <p className="text-xs leading-relaxed text-on-surface-variant">
               {t(
-                'Filosofi nama: UtamaGo! memadukan nama pendiri (Utama) dengan kata Jepang "Tamago" (telur) — simbol titik awal perjalanan belajarmu.',
-                'Name philosophy: UtamaGo! blends the founder\'s name (Utama) with the Japanese word "Tamago" (egg) — symbolizing the starting point of your study journey.',
+                'Filosofi nama: UtamaGo! memadukan nama pendiri (Utama) dengan kata Jepang "Tamago" (telur), simbol titik awal perjalanan belajarmu.',
+                'Name philosophy: UtamaGo! blends the founder\'s name (Utama) with the Japanese word "Tamago" (egg), symbolizing the starting point of your study journey.',
               )}
             </p>
             <p className="font-display text-sm font-semibold text-primary">
@@ -152,6 +156,86 @@ export function ProfileAboutView({
               )}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Catatan Pembaruan (Changelog) */}
+      <section
+        aria-label="Catatan Pembaruan Aplikasi"
+        className="space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h3 className="font-display text-base font-bold text-on-surface">
+              Catatan Pembaruan (Changelog)
+            </h3>
+          </div>
+          <span className="font-mono text-xs font-semibold text-primary">
+            Terbaru: {APP_VERSION}
+          </span>
+        </div>
+
+        <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+          {visibleReleases.map((release, idx) => (
+            <article key={release.version} className="space-y-2.5 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
+                      idx === 0
+                        ? 'bg-primary text-on-primary'
+                        : 'border border-outline-variant bg-surface text-on-surface-variant'
+                    }`}
+                  >
+                    {release.version}
+                  </span>
+                  <h4 className="font-display text-sm font-bold text-on-surface">
+                    {release.titleId}
+                  </h4>
+                </div>
+                <span className="text-xs text-on-surface-variant">
+                  {release.dateId}
+                </span>
+              </div>
+
+              <ul className="space-y-1.5 text-xs leading-relaxed text-on-surface-variant sm:text-[13px]">
+                {release.changesId.map((line) => (
+                  <li key={line} className="flex items-start gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70"
+                    />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+
+          {APP_CHANGELOG.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setShowAllChangelog((prev) => !prev);
+              }}
+              aria-expanded={showAllChangelog}
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 bg-surface/60 px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-surface"
+            >
+              <span>
+                {showAllChangelog
+                  ? 'Tutup Riwayat Versi Sebelumnya'
+                  : `Lihat Riwayat Versi Sebelumnya (${APP_CHANGELOG.length - 1} versi)`}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-200 ${
+                  showAllChangelog ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
       </section>
 
@@ -166,8 +250,8 @@ export function ProfileAboutView({
           </h3>
           <p className="mt-0.5 text-xs text-on-surface-variant">
             {t(
-              'Alat bantu gratis lainnya dari UtamaGo! untuk persiapan kerja ke Jepang — ketuk untuk langsung membuka.',
-              'Other free tools from UtamaGo! to support your journey to Japan — tap to open directly.',
+              'Alat bantu gratis lainnya dari UtamaGo! untuk persiapan kerja ke Jepang. Ketuk kartu untuk langsung membuka.',
+              'Other free tools from UtamaGo! to support your journey to Japan. Tap a card to open directly.',
             )}
           </p>
         </div>
@@ -255,19 +339,6 @@ export function ProfileAboutView({
               <span>{t('Kebijakan Privasi & Ketentuan', 'Privacy Policy & Terms')}</span>
             </button>
           )}
-          {onOpenDeleteAccount && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenDeleteAccount();
-              }}
-              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-red-500/30 bg-surface px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/30"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              <span>{t('Hapus Akun Permanen', 'Permanently Delete Account')}</span>
-            </button>
-          )}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
             className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
@@ -287,8 +358,8 @@ export function ProfileAboutView({
           {t('Pendiri & Pengajar', 'Founder & Teachers')}
         </h3>
 
-        <div className="grid grid-cols-1 divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-low md:grid-cols-2 md:divide-x md:divide-y-0">
-          <div className="space-y-4 p-4 sm:p-6">
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
+          <div className="space-y-4">
             <div className="flex items-center gap-4">
               <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
                 <img
@@ -351,42 +422,6 @@ export function ProfileAboutView({
                 aria-hidden="true"
               />
             </a>
-          </div>
-
-          {/* Second founder / Partner Utama profile */}
-          <div
-            aria-label={t(
-              'Profil Partner Utama (Segera Dibuka)',
-              'Lead Partner Profile (Coming Soon)',
-            )}
-            className="flex flex-col justify-between space-y-4 bg-surface-container/35 p-4 sm:p-6"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center gap-4">
-                <div className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-dashed border-outline bg-surface-container text-on-surface-variant sm:h-28 sm:w-28">
-                  <Lock className="h-8 w-8" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-display text-base font-bold text-on-surface">
-                    {t('Partner Utama', 'Lead Partner')}
-                  </h4>
-                  <p className="mt-0.5 text-xs font-semibold text-on-surface-variant">
-                    {t('Co-Founder & Pengajar · Segera Dibuka', 'Co-Founder & Teacher · Coming Soon')}
-                  </p>
-                </div>
-              </div>
-              <p className="text-sm leading-relaxed text-on-surface-variant">
-                {t(
-                  'Profil lengkap partner dan pengajar kedua UtamaGo! akan segera dibuka pada pembaruan berikutnya.',
-                  'The full profile of UtamaGo!\'s co-founder and second teacher will be unveiled in an upcoming update.',
-                )}
-              </p>
-            </div>
-
-            <div className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-bold text-on-surface-variant sm:w-auto">
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t('Segera Dibuka', 'Opening Soon')}</span>
-            </div>
           </div>
         </div>
       </section>

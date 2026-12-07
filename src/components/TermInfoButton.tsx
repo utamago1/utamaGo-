@@ -41,7 +41,7 @@ export const TERM_DEFINITIONS: Record<
       'Pola kalimat bahasa Jepang untuk menyusun kata dengan urutan dan nuansa yang tepat.',
   },
   anki: {
-    title: 'Anki (Kartu Hafalan Pintar)',
+    title: 'Kartu Hafalan Pintar',
     summary:
       'Metode kartu bolak-balik yang otomatis menjadwalkan ulang kartu tepat sebelum kamu lupa, jadi hafalan lebih cepat menempel.',
   },

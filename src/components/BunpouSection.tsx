@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Lock,
   Play,
   Search,
   Shuffle,
@@ -36,7 +35,6 @@ import {
   type BunpouN2Item,
 } from '../utils/bunpouN2Parser';
 import { vibrateSuccess, vibrateTap } from '../utils/haptics';
-import { isJlptLevelUnlocked } from '../utils/levelProgression';
 import {
   generateBunpouComparisonQuiz,
   generateFavoriteBunpouQuiz,
@@ -1248,44 +1246,11 @@ export function BunpouSection({
 
   return (
     <section aria-label="Materi Bunpou" className="w-full min-w-0 space-y-5 font-sans">
-      {/* Content area for selected level */}
-      {!isJlptLevelUnlocked(bunpouLevel, unlockedLevel) ? (
-        <div className="flex w-full min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center sm:p-6">
-          <div className="min-w-0 space-y-1">
-            <div className="flex items-center gap-2 text-primary">
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <h3 className="text-base font-bold text-on-surface">
-                Materi Bunpou {bunpouLevel} belum terbuka
-              </h3>
-            </div>
-            <p className="text-sm leading-relaxed text-on-surface-variant">
-              Level belajar kamu saat ini adalah{' '}
-              <strong className="font-semibold text-on-surface">
-                JLPT {unlockedLevel}
-              </strong>
-              . Ubah target level ke{' '}
-              <strong className="font-semibold text-on-surface">
-                {bunpouLevel}
-              </strong>{' '}
-              di halaman Profil untuk membuka materi ini.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              vibrateTap();
-              onNavigateProfile();
-            }}
-            className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover sm:w-auto"
-          >
-            Ubah Level di Profil
-          </button>
-        </div>
-      ) : (
-        <div
-          ref={chapterTopRef}
-          className="w-full min-w-0 scroll-mt-40 space-y-5 lg:scroll-mt-32"
-        >
+      {/* Content area for selected level (semua level N5–N1 bebas dibuka) */}
+      <div
+        ref={chapterTopRef}
+        className="w-full min-w-0 scroll-mt-40 space-y-5 lg:scroll-mt-32"
+      >
           {/* Search + Labeled Favorit & Filter controls (mobile-first 2-row -> desktop 1-row) */}
           <div
             className={
@@ -1805,7 +1770,6 @@ export function BunpouSection({
           {/* Komparasi Pola Mirip Lintas Level */}
           {!mobileDetailOpen && renderComparisonSection()}
         </div>
-      )}
 
       {/* Filter Bottom Sheet (Bagian / Kelompok) */}
       {filterSheetOpen && (

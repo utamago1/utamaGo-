@@ -10,7 +10,6 @@ import {
   ChevronUp,
   Clock,
   History,
-  Lock,
   PauseCircle,
   Play,
   PlayCircle,
@@ -38,7 +37,6 @@ import {
   type AnkiDeckSettings,
   type AnkiStudySession,
   type NewCardOrder,
-  type ReviewCardOrder,
   type StoredAnkiEngineState,
 } from '../utils/ankiEngine';
 import {
@@ -52,7 +50,6 @@ import {
 } from '../utils/ankiParser';
 import {
   computeIsMastered,
-  normalizeStepsMinutes,
   previewAnkiIntervalLabels,
   resolveCardState,
   type AnkiCardState,
@@ -77,10 +74,7 @@ import {
   speakJapanese,
   stopJapaneseSpeech,
 } from '../utils/japaneseSpeech';
-import {
-  isJlptLevelUnlocked,
-  JLPT_LEVELS_ASC,
-} from '../utils/levelProgression';
+import { JLPT_LEVELS_ASC } from '../utils/levelProgression';
 import { getLocalDateKey } from '../utils/studyAnalytics';
 import {
   filterSavedItemsById,
@@ -192,14 +186,6 @@ function formatRatingLabel(rating: AnkiRating): string {
   }
 }
 
-function parseStepsInput(input: string, fallback: number[]): number[] {
-  const nums = input
-    .split(/[\s,;]+/)
-    .map((part) => Number(part.trim()))
-    .filter((n) => Number.isFinite(n) && n > 0);
-  return normalizeStepsMinutes(nums, fallback);
-}
-
 const SWIPE_THRESHOLD = 75;
 const SWIPE_VELOCITY_THRESHOLD = 360;
 
@@ -241,8 +227,7 @@ export function AnkiN5Section({
   const [selectedKosakataLevel, setSelectedKosakataLevel] = useState<JlptLevel>(
     () => {
       if (!isBunpouDeckId(initialDeckId)) {
-        const lvl = deckIdToLevel(initialDeckId);
-        return isJlptLevelUnlocked(lvl, unlockedLevel) ? lvl : unlockedLevel;
+        return deckIdToLevel(initialDeckId);
       }
       return unlockedLevel;
     },
@@ -424,9 +409,7 @@ export function AnkiN5Section({
       } else {
         const lvl = deckIdToLevel(initialDeckId);
         setDeckCategory('kosakata');
-        setSelectedKosakataLevel(
-          isJlptLevelUnlocked(lvl, unlockedLevel) ? lvl : unlockedLevel,
-        );
+        setSelectedKosakataLevel(lvl);
       }
       setMode('study');
     }
@@ -439,10 +422,7 @@ export function AnkiN5Section({
   const deckId: AnkiDeckId = resolveAnkiDeckId(deckCategory, activeJlptLevel);
   const isBunpouDeck = deckCategory === 'bunpou';
 
-  const isSelectedLevelUnlocked = isJlptLevelUnlocked(
-    activeJlptLevel,
-    unlockedLevel,
-  );
+  const isSelectedLevelUnlocked = true;
 
   const activeBunpouLevel: BunpouDeckLevel = activeJlptLevel;
 
@@ -559,23 +539,6 @@ export function AnkiN5Section({
   );
 
   const persistedSession = ankiEngine.deckSessions[deckId] ?? null;
-
-  // Local text drafts for learning/relearning step inputs (synced per deck)
-  const [learningStepsText, setLearningStepsText] = useState(() =>
-    deckSettings.learningStepsMinutes.join(', '),
-  );
-  const [relearningStepsText, setRelearningStepsText] = useState(() =>
-    deckSettings.relearningStepsMinutes.join(', '),
-  );
-
-  useEffect(() => {
-    setLearningStepsText(deckSettings.learningStepsMinutes.join(', '));
-    setRelearningStepsText(deckSettings.relearningStepsMinutes.join(', '));
-  }, [
-    deckId,
-    deckSettings.learningStepsMinutes,
-    deckSettings.relearningStepsMinutes,
-  ]);
 
   // Reset deck-local UI browse state when deck changes (never leaks filters across decks)
   useEffect(() => {
@@ -1106,17 +1069,17 @@ export function AnkiN5Section({
         <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="flex items-center gap-1 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              <span>Kartu Hafalan (Anki)</span>
+              <span>Kartu Hafalan</span>
               <TermInfoButton term="anki" />
             </h2>
             <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
-              Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis dijadwalkan ulang.
+              Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis muncul lagi saat waktunya diulang.
             </p>
           </div>
 
           <div
             role="tablist"
-            aria-label="Pilih Kategori Deck Anki"
+            aria-label="Pilih Kategori Kartu Hafalan"
             className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
           >
             <button
@@ -1155,7 +1118,7 @@ export function AnkiN5Section({
           </div>
         </div>
 
-        {/* Slim 1-row Level Bar seragam untuk Kosakata dan Bunpou */}
+        {/* Slim 1-row Level Bar seragam untuk Kosakata dan Bunpou (semua N5–N1 bebas dibuka) */}
         <div
           role="tablist"
           aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
@@ -1163,7 +1126,6 @@ export function AnkiN5Section({
         >
           {JLPT_LEVELS_ASC.map((lvl) => {
             const isSelected = activeJlptLevel === lvl;
-            const levelUnlocked = isJlptLevelUnlocked(lvl, unlockedLevel);
             return (
               <button
                 key={lvl}
@@ -1183,14 +1145,9 @@ export function AnkiN5Section({
                 className={`m3-tactile inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 font-mono text-xs font-bold transition-colors sm:text-[13px] ${
                   isSelected
                     ? 'bg-surface-container-low text-primary shadow-xs'
-                    : levelUnlocked
-                      ? 'text-on-surface-variant hover:text-on-surface'
-                      : 'text-on-surface-variant/60 hover:text-on-surface-variant'
+                    : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                {!levelUnlocked && (
-                  <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                )}
                 <span>{lvl}</span>
               </button>
             );
@@ -1198,48 +1155,7 @@ export function AnkiN5Section({
         </div>
       </header>
 
-      {!isSelectedLevelUnlocked ? (
-        <div className="mx-auto w-full max-w-2xl rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-center sm:p-6">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container text-primary">
-            <Lock className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h3 className="mt-4 font-display text-lg font-extrabold text-on-surface sm:text-xl">
-            Deck {activeDeckLabel} Terkunci
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0] sm:text-sm">
-            Level kamu saat ini masih{' '}
-            <strong className="text-on-surface">JLPT {unlockedLevel}</strong>.
-            Ubah ke minimal{' '}
-            <strong className="text-on-surface">JLPT {activeJlptLevel}</strong>{' '}
-            di Profil untuk membuka deck ini.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {onOpenProfile && (
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  onOpenProfile();
-                }}
-                className="m3-tactile inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
-              >
-                Atur ke {activeJlptLevel} di Profil
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setDeckCategory('kosakata');
-                setSelectedKosakataLevel('N5');
-              }}
-              className="m3-tactile inline-flex min-h-[44px] items-center justify-center rounded-xl border border-outline px-5 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container"
-            >
-              Latih Kosakata N5
-            </button>
-          </div>
-        </div>
-      ) : (
+      {isSelectedLevelUnlocked && (
         <div className="w-full min-w-0 space-y-4">
           <div
             role="tablist"
@@ -1731,7 +1647,7 @@ export function AnkiN5Section({
 
                   {beginnerNewCapActive && !lightModeActive && (
                     <p className="text-xs text-on-surface-variant">
-                      Mode Pemula membatasi kartu baru{' '}
+                      Target harianmu membatasi kartu baru{' '}
                       <strong className="font-mono text-on-surface tabular-nums">
                         {beginnerTargetHarian}/hari
                       </strong>{' '}
@@ -2318,14 +2234,14 @@ export function AnkiN5Section({
                 </div>
               </section>
 
-              {/* Pengaturan Independen Per Deck */}
+              {/* Pengaturan Sederhana Per Deck */}
               <section className="space-y-4 border-b border-outline-variant pb-6">
                 <div>
                   <h3 className="font-display text-base font-extrabold text-on-surface sm:text-lg">
-                    Kuota &amp; Jadwal {activeDeckLabel}
+                    Pengaturan Hafalan {activeDeckLabel}
                   </h3>
                   <p className="mt-0.5 text-xs text-on-surface-variant">
-                    Berlaku khusus untuk deck ini. Kuota harian reset pukul 00:00.
+                    Atur jumlah kartu per hari sesuai ritme belajarmu. Kuota harian otomatis segar kembali tiap hari.
                   </p>
                 </div>
 
@@ -2336,7 +2252,7 @@ export function AnkiN5Section({
                       Kartu Baru per Hari
                     </span>
                     <span className="block text-[11px] text-on-surface-variant">
-                      Default: {getDefaultDeckSettings(deckId).dailyNewLimit}{' '}
+                      Disarankan: {getDefaultDeckSettings(deckId).dailyNewLimit}{' '}
                       kartu/hari
                     </span>
                     <input
@@ -2361,10 +2277,10 @@ export function AnkiN5Section({
                   {/* 2. Maximum reviews per day */}
                   <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
                     <span className="block text-xs font-bold text-on-surface">
-                      Maksimal Review per Hari
+                      Batas Ulang Maksimal per Hari
                     </span>
                     <span className="block text-[11px] text-on-surface-variant">
-                      Default: 200 review/hari
+                      Disarankan: 200 kartu/hari
                     </span>
                     <input
                       type="number"
@@ -2390,99 +2306,13 @@ export function AnkiN5Section({
                     />
                   </label>
 
-                  {/* 3. Target retention */}
-                  <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-on-surface">
-                        Target Retensi
-                      </span>
-                      <span className="font-mono text-xs font-extrabold text-primary">
-                        {deckSettings.targetRetention}%
-                      </span>
-                    </div>
-                    <span className="block text-[11px] text-on-surface-variant">
-                      Default: 90% (lebih tinggi = interval review lebih rapat)
-                    </span>
-                    <input
-                      type="range"
-                      min={75}
-                      max={97}
-                      step={1}
-                      value={deckSettings.targetRetention}
-                      onChange={(e) =>
-                        onUpdateDeckSettings(
-                          deckId,
-                          { targetRetention: Number(e.target.value) },
-                          false,
-                        )
-                      }
-                      className="mt-2 w-full accent-primary"
-                    />
-                  </label>
-
-                  {/* 4. Learning steps */}
-                  <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
-                    <span className="block text-xs font-bold text-on-surface">
-                      Langkah Learning (menit)
-                    </span>
-                    <span className="block text-[11px] text-on-surface-variant">
-                      Pisahkan dengan koma · Default: 1, 10
-                    </span>
-                    <input
-                      type="text"
-                      value={learningStepsText}
-                      onChange={(e) => setLearningStepsText(e.target.value)}
-                      onBlur={() => {
-                        const parsed = parseStepsInput(
-                          learningStepsText,
-                          deckSettings.learningStepsMinutes,
-                        );
-                        setLearningStepsText(parsed.join(', '));
-                        onUpdateDeckSettings(
-                          deckId,
-                          { learningStepsMinutes: parsed },
-                          false,
-                        );
-                      }}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
-                    />
-                  </label>
-
-                  {/* 5. Relearning steps */}
-                  <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
-                    <span className="block text-xs font-bold text-on-surface">
-                      Langkah Relearning (menit)
-                    </span>
-                    <span className="block text-[11px] text-on-surface-variant">
-                      Saat lupa kartu Review · Default: 10
-                    </span>
-                    <input
-                      type="text"
-                      value={relearningStepsText}
-                      onChange={(e) => setRelearningStepsText(e.target.value)}
-                      onBlur={() => {
-                        const parsed = parseStepsInput(
-                          relearningStepsText,
-                          deckSettings.relearningStepsMinutes,
-                        );
-                        setRelearningStepsText(parsed.join(', '));
-                        onUpdateDeckSettings(
-                          deckId,
-                          { relearningStepsMinutes: parsed },
-                          false,
-                        );
-                      }}
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-sm font-bold text-on-surface focus:border-primary focus:outline-none"
-                    />
-                  </label>
-
-                  {/* 6. New card order */}
+                  {/* 3. New card order */}
                   <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
                     <span className="block text-xs font-bold text-on-surface">
                       Urutan Kartu Baru
                     </span>
                     <span className="block text-[11px] text-on-surface-variant">
-                      Default: Acak (Fisher-Yates)
+                      Pilih tampil acak atau urut dari daftar
                     </span>
                     <select
                       value={deckSettings.newCardOrder}
@@ -2495,46 +2325,19 @@ export function AnkiN5Section({
                       }
                       className="mt-1 min-h-[42px] w-full rounded-xl border border-outline bg-surface px-3 py-2 text-xs font-semibold text-on-surface focus:border-primary focus:outline-none"
                     >
-                      <option value="random">Acak (Fisher-Yates Harian)</option>
+                      <option value="random">Acak Setiap Hari</option>
                       <option value="sequential">Berurutan Sesuai Daftar</option>
                     </select>
                   </label>
 
-                  {/* 7. Review card order */}
-                  <label className="space-y-1.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
-                    <span className="block text-xs font-bold text-on-surface">
-                      Urutan Kartu Review
-                    </span>
-                    <span className="block text-[11px] text-on-surface-variant">
-                      Default: Paling lama jatuh tempo dulu
-                    </span>
-                    <select
-                      value={deckSettings.reviewCardOrder}
-                      onChange={(e) =>
-                        onUpdateDeckSettings(
-                          deckId,
-                          { reviewCardOrder: e.target.value as ReviewCardOrder },
-                          false,
-                        )
-                      }
-                      className="mt-1 min-h-[42px] w-full rounded-xl border border-outline bg-surface px-3 py-2 text-xs font-semibold text-on-surface focus:border-primary focus:outline-none"
-                    >
-                      <option value="oldest_due">
-                        Paling Lama Jatuh Tempo Dulu
-                      </option>
-                      <option value="random">Acak di Antara Kartu Tempo</option>
-                    </select>
-                  </label>
-
-                  {/* 8. Resume interrupted session */}
+                  {/* 4. Resume interrupted session */}
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5">
                     <div>
                       <span className="block text-xs font-bold text-on-surface">
-                        Lanjutkan Sesi Terputus
+                        Lanjutkan Sesi Terakhir
                       </span>
                       <span className="mt-0.5 block text-[11px] text-on-surface-variant">
-                        Otomatis lanjut dari kartu terakhir saat popup ditutup
-                        atau halaman dimuat ulang
+                        Otomatis lanjut dari kartu terakhir kalau jendela ditutup
                       </span>
                     </div>
                     <input
@@ -2552,7 +2355,7 @@ export function AnkiN5Section({
                   </label>
                 </div>
 
-                {/* 9. Reset to default + Explicit Apply to All Decks */}
+                {/* Reset to default + Apply to All Decks */}
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     type="button"
@@ -2563,7 +2366,7 @@ export function AnkiN5Section({
                     className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reset Pengaturan ke Default</span>
+                    <span>Kembalikan ke Setelan Awal</span>
                   </button>
 
                   <button
@@ -2574,52 +2377,39 @@ export function AnkiN5Section({
                     }}
                     className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline bg-surface-container-low px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-container"
                   >
-                    <span>Terapkan ke Semua Deck</span>
+                    <span>Samakan ke Semua Level</span>
                   </button>
                 </div>
               </section>
 
-              {/* Panduan & Dokumentasi SM-2 termodifikasi */}
-              <section className="space-y-4">
-                <div>
-                  <p className="text-xs font-semibold text-primary">
-                    Panduan Jadwal Ulang Berkala (SM-2 Adaptif)
-                  </p>
-                  <h3 className="mt-1 font-display text-lg font-bold text-on-surface">
-                    Cara Kerja Deck {activeDeckLabel}
-                  </h3>
-                </div>
+              {/* Panduan singkat berbahasa sederhana */}
+              <section className="space-y-3">
+                <h3 className="font-display text-base font-bold text-on-surface">
+                  Cara Kerja Kartu Hafalan
+                </h3>
 
-                <ol className="space-y-3 text-sm leading-relaxed text-on-surface-variant">
+                <ol className="space-y-2.5 text-sm leading-relaxed text-on-surface-variant">
                   <li>
                     <strong className="text-on-surface">
-                      1. 10 Deck Terpisah &amp; Kuota Independen:
+                      1. Tebak dulu sebelum membuka jawaban:
                     </strong>{' '}
-                    Kosakata (default 10 baru/hari) dan Bunpou (default 5
-                    baru/hari) memiliki antrean, kuota harian, statistik, dan
-                    pengaturan masing-masing untuk tiap level N5–N1.
+                    Ketuk kartu untuk melihat arti, cara baca, dan contoh kalimat, lalu dengarkan suaranya.
                   </li>
                   <li>
                     <strong className="text-on-surface">
-                      2. Penilaian 4 Tombol &amp; Langkah Belajar:
+                      2. Pilih tombol jujur sesuai ingatanmu:
                     </strong>{' '}
-                    Adaptasi SM-2 memetakan{' '}
-                    <strong className="text-on-surface">
-                      Lagi (q=1), Sulit (q=3), Bagus (q=4), Mudah (q=5)
-                    </strong>{' '}
-                    dengan langkah learning ({deckSettings.learningStepsMinutes.join(' → ')}{' '}
-                    mnt) dan relearning (
-                    {deckSettings.relearningStepsMinutes.join(' → ')} mnt), plus
-                    geser kiri/kanan di kartu.
+                    <strong className="text-on-surface">Lupa</strong> akan mengulang kartu dalam beberapa menit,{' '}
+                    <strong className="text-on-surface">Sulit</strong> mengulang lebih cepat,{' '}
+                    <strong className="text-on-surface">Ingat</strong> mengulang beberapa hari lagi, dan{' '}
+                    <strong className="text-on-surface">Hafal</strong> memberi jeda paling panjang.
                   </li>
                   <li>
                     <strong className="text-on-surface">
-                      3. Kriteria Mastered &amp; Penyimpanan Otomatis:
+                      3. Progres tersimpan otomatis:
                     </strong>{' '}
-                    Kartu ditandai <strong className="text-on-surface">Mastered</strong>{' '}
-                    saat berstatus Review dengan repetisi ≥ 3, interval ≥ 21
-                    hari, dan faktor kemudahan ≥ 2,0. Seluruh progres tersimpan
-                    otomatis per akun.
+                    Kartu yang sering kamu jawab benar akan otomatis naik menjadi{' '}
+                    <strong className="text-on-surface">Dikuasai</strong>, dan semua catatan tersimpan otomatis.
                   </li>
                 </ol>
               </section>
@@ -2628,14 +2418,14 @@ export function AnkiN5Section({
         </div>
       )}
 
-      {/* POP-UP MODAL FLASHCARD ANKI */}
+      {/* POP-UP MODAL KARTU HAFALAN */}
       <AnimatePresence>
         {studyModalOpen && activeCard && activeModalSession && (
           <motion.div
             key="anki-popup-backdrop"
             role="dialog"
             aria-modal="true"
-            aria-label={`Kartu Anki ${activeDeckLabel}`}
+            aria-label={`Kartu Hafalan ${activeDeckLabel}`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -3078,7 +2868,7 @@ export function AnkiN5Section({
                 ) : (
                   <div className="space-y-1.5">
                     <p className="text-center text-[11px] text-on-surface-variant">
-                      Pilih seberapa ingat kamu — kartu otomatis muncul lagi saat waktunya diulang.
+                      Pilih seberapa ingat kamu — waktu di bawah adalah kapan kartu muncul lagi.
                     </p>
                     <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                       <button
@@ -3090,10 +2880,10 @@ export function AnkiN5Section({
                           <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
                             [1]
                           </span>
-                          Ulangi
+                          Lupa
                         </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
-                          {intervalLabels.again}
+                          ulang {intervalLabels.again}
                         </span>
                       </button>
                       <button
@@ -3135,7 +2925,7 @@ export function AnkiN5Section({
                           <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
                             [4]
                           </span>
-                          Mudah
+                          Hafal
                         </span>
                         <span className="font-mono text-[10px] tabular-nums opacity-85">
                           {intervalLabels.easy}

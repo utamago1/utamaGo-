@@ -30,7 +30,7 @@ const MENU_GUIDE_ITEMS = [
   },
   {
     icon: Layers,
-    name: 'Anki (Kartu Hafalan)',
+    name: 'Hafalan',
     desc: 'Kartu bolak-balik pintar yang otomatis mengulang kosakata & tata bahasa sebelum kamu lupa.',
   },
   {
@@ -246,11 +246,13 @@ export function BeginnerHelpModal({
                 />
                 <p>
                   <strong className="font-semibold text-on-surface">
-                    Bantuan bacaan latin (Romaji):
+                    Bantuan bacaan latin &amp; dengar otomatis:
                   </strong>{' '}
                   Di halaman Materi, pastikan tombol{' '}
-                  <span className="font-semibold text-on-surface">Romaji: ON</span>{' '}
-                  menyala kalau masih butuh panduan cara baca huruf Jepang.
+                  <span className="font-semibold text-on-surface">Latin: ON</span>{' '}
+                  menyala kalau masih butuh cara baca huruf Jepang. Di bab Kosakata, kamu juga bisa tekan{' '}
+                  <span className="font-semibold text-on-surface">Dengar Otomatis</span>{' '}
+                  untuk belajar sambil mendengarkan.
                 </p>
               </div>
               <div className="flex items-start gap-2.5 border-t border-outline-variant pt-3">

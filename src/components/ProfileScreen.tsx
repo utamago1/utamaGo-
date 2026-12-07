@@ -1,27 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Check,
+  Briefcase,
   ChevronRight,
-  Globe,
+  CloudCheck,
   HelpCircle,
   Info,
-  Lock,
   LogOut,
   MessageSquarePlus,
   ShieldCheck,
   Star,
-  Trash2,
   Zap,
 } from 'lucide-react';
 import { CHALLENGE_STAGES } from '../data/challengeLevels';
 import { FAQS } from '../data/utamagoContent';
-import { useLanguage, type AppLanguage } from '../i18n/LanguageContext';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { LegalModalTab } from '../utils/appLegal';
 import { vibrateTap } from '../utils/haptics';
 import {
   getRankIllustrationPath,
-  isJlptLevelUnlocked,
   JLPT_LEVELS_ASC,
   type LearnerGender,
   type LevelProgressInfo,
@@ -55,6 +52,7 @@ interface ProfileScreenProps {
   } | null;
   onUpdateOnboarding: (next: Partial<OnboardingSettings>) => void;
   onNavigateTryOut: () => void;
+  onOpenWorkInterview?: () => void;
   onOpenSettings: () => void;
   onOpenFeedback?: () => void;
   onOpenLegal?: (tab: LegalModalTab) => void;
@@ -75,12 +73,12 @@ export function ProfileScreen({
   account,
   onUpdateOnboarding,
   onNavigateTryOut,
+  onOpenWorkInterview,
   onOpenFeedback,
   onOpenLegal,
-  onOpenDeleteAccount,
   onLogout,
 }: ProfileScreenProps) {
-  const { lang, setLang, t } = useLanguage();
+  const { t } = useLanguage();
   const [subView, setSubView] = useState<ProfileSubView>('overview');
   const [mascotExpression, setMascotExpression] =
     useState<MascotExpression>('idle');
@@ -125,7 +123,6 @@ export function ProfileScreen({
       <ProfileAboutView
         onBack={() => openSubView('overview')}
         onOpenLegal={onOpenLegal}
-        onOpenDeleteAccount={onOpenDeleteAccount}
       />
     );
   }
@@ -138,13 +135,14 @@ export function ProfileScreen({
   const streakDays = getDailyStreak(activityLog);
   const displayName =
     onboarding.name || account?.username || 'Pelajar UtamaGo!';
+  const hasCloudAccount = Boolean(account?.email && account.email.includes('@'));
 
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* 1. Kartu Profil — Identitas pelajar + maskot animasi GIF interaktif */}
       <section
         aria-label="Kartu Profil"
-        className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
+        className="w-full min-w-0 space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
       >
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
@@ -189,9 +187,9 @@ export function ProfileScreen({
                   ·
                 </span>
                 <span>
-                  JLPT{' '}
-                  <span className="font-mono">
-                    {onboarding.selfAssessedLevel}
+                  Target{' '}
+                  <span className="font-mono font-semibold text-on-surface">
+                    {onboarding.targetLevel}
                   </span>
                 </span>
                 {account?.username && (
@@ -222,6 +220,25 @@ export function ProfileScreen({
             </button>
           )}
         </div>
+
+        {/* Status penyimpanan data yang menenangkan */}
+        <div className="flex items-center gap-2 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
+          <CloudCheck
+            className="h-4 w-4 shrink-0 text-success"
+            aria-hidden="true"
+          />
+          <p className="leading-snug">
+            {hasCloudAccount
+              ? t(
+                  `Progres belajarmu tersimpan aman di akun ${account?.username ? `@${account.username}` : 'kamu'} dan bisa dibuka dari HP lain.`,
+                  `Your study progress is safely saved to your account and available across devices.`,
+                )
+              : t(
+                  'Progres belajarmu tersimpan di perangkat ini. Jangan hapus data browser agar progres tetap aman.',
+                  'Your progress is saved on this device.',
+                )}
+          </p>
+        </div>
       </section>
 
       {/* 2. Statistik Belajar — Ringkas, angka utama menonjol, pemisah tipis */}
@@ -233,7 +250,7 @@ export function ProfileScreen({
         <div className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low sm:grid-cols-[repeat(4,minmax(0,1fr))]">
           <div className="min-w-0 border-r border-b border-outline-variant p-4 sm:border-b-0">
             <p className="text-[13px] font-medium text-on-surface-variant">
-              {t('Streak Harian', 'Daily Streak')}
+              {t('Rutin Harian', 'Daily Streak')}
             </p>
             <p className="mt-2 font-display text-2xl font-bold leading-none text-on-surface">
               <span className="font-mono tabular-nums">{streakDays}</span>{' '}
@@ -252,14 +269,14 @@ export function ProfileScreen({
 
           <div className="min-w-0 border-b border-outline-variant p-4 sm:border-r sm:border-b-0">
             <p className="text-[13px] font-medium text-on-surface-variant">
-              Kartu Anki
+              {t('Kartu Hafalan', 'Flashcards')}
             </p>
             <p className="mt-2 font-mono text-2xl font-bold leading-none tabular-nums text-on-surface">
               {studiedAnkiCount}
             </p>
             <p className="mt-2 text-[13px] text-on-surface-variant break-words">
               <span className="font-mono tabular-nums">{dueAnkiCount}</span>{' '}
-              tempo ·{' '}
+              siap diulang ·{' '}
               <span className="font-mono tabular-nums">
                 {totalAnkiDeckCount}
               </span>{' '}
@@ -321,57 +338,21 @@ export function ProfileScreen({
       </section>
 
       <div className="space-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0">
-      {/* 3. Data Diri & Level Belajar */}
+      {/* 3. Data Diri & Target Level JLPT */}
       <section
-        aria-label={t('Data Diri dan Level Belajar', 'Profile and Study Level')}
+        aria-label={t('Data Diri dan Target Level', 'Profile and Target Level')}
         className="w-full min-w-0 space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 lg:col-span-7"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-base font-bold text-on-surface">
-              {t('Data Diri & Level', 'Profile & Level')}
-            </h3>
-            <p className="mt-0.5 text-xs text-on-surface-variant">
-              {t(
-                'Nama, maskot, bahasa, dan batas level JLPT.',
-                'Name, mascot, language, and JLPT level.',
-              )}
-            </p>
-          </div>
-
-          {/* Quick Language Toggle (ID | EN) */}
-          <div
-            role="radiogroup"
-            aria-label={t('Pilih bahasa aplikasi', 'Switch app language')}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-surface-container p-1"
-          >
-            <Globe
-              className="ml-1.5 h-3.5 w-3.5 text-on-surface-variant"
-              aria-hidden="true"
-            />
-            {(['id', 'en'] as readonly AppLanguage[]).map((code) => {
-              const active = lang === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    vibrateTap();
-                    setLang(code);
-                  }}
-                  className={`min-h-[40px] rounded-lg px-3 py-1 font-mono text-xs font-bold uppercase transition-colors ${
-                    active
-                      ? 'bg-surface-container-low text-primary shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {code}
-                </button>
-              );
-            })}
-          </div>
+        <div>
+          <h3 className="font-display text-base font-bold text-on-surface">
+            {t('Data Diri & Target Level', 'Profile & Target Level')}
+          </h3>
+          <p className="mt-0.5 text-xs text-on-surface-variant">
+            {t(
+              'Ubah nama panggilan, maskot pendamping, dan fokus target ujianmu.',
+              'Update your display name, mascot, and JLPT study target.',
+            )}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -443,73 +424,61 @@ export function ProfileScreen({
           </div>
         </div>
 
-        {/* Pilihan Akses Level N5–N1 — Jelas membedakan level terbuka vs terkunci */}
+        {/* Pilihan Target Level JLPT — Tanpa gembok, semua level bebas dibuka */}
         <div className="space-y-3 border-t border-outline-variant pt-4">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-[13px] font-semibold text-on-surface-variant">
-              Akses Level Belajar
+              {t('Target Level JLPT', 'Target JLPT Level')}
             </span>
             <span className="shrink-0 text-[13px] font-semibold text-primary">
-              Hingga JLPT{' '}
-              <span className="font-mono">{onboarding.selfAssessedLevel}</span>
+              Fokus{' '}
+              <span className="font-mono">{onboarding.targetLevel}</span>
             </span>
           </div>
 
           <div
             role="radiogroup"
-            aria-label="Level JLPT yang terbuka"
+            aria-label={t('Pilih target level JLPT', 'Choose target JLPT level')}
             className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-2"
           >
             {JLPT_LEVELS_ASC.map((lvl) => {
-              const active = onboarding.selfAssessedLevel === lvl;
-              const unlocked = isJlptLevelUnlocked(
-                lvl,
-                onboarding.selfAssessedLevel,
-              );
+              const active = onboarding.targetLevel === lvl;
               return (
                 <button
                   key={lvl}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  aria-label={`${lvl} (${unlocked ? 'terbuka' : 'terkunci'})`}
+                  aria-label={`Target JLPT ${lvl}`}
                   onClick={() => {
                     vibrateTap();
-                    onUpdateOnboarding({ selfAssessedLevel: lvl });
+                    onUpdateOnboarding({
+                      targetLevel: lvl,
+                      selfAssessedLevel: 'N1',
+                    });
                   }}
-                  className={`flex min-h-[48px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-xs transition-colors ${
+                  className={`flex min-h-[48px] min-w-0 items-center justify-center rounded-xl border px-1 py-2 font-mono text-sm transition-colors ${
                     active
                       ? 'border-primary bg-primary font-bold text-on-primary'
-                      : unlocked
-                        ? 'border-outline-variant bg-surface font-semibold text-on-surface hover:border-outline'
-                        : 'border-dashed border-outline-variant/80 bg-transparent font-medium text-on-surface-variant/65 hover:border-outline hover:text-on-surface-variant'
+                      : 'border-outline-variant bg-surface font-semibold text-on-surface hover:border-outline'
                   }`}
                 >
-                  <span className="font-mono leading-none">{lvl}</span>
-                  {unlocked ? (
-                    <Check
-                      className={`h-3 w-3 ${
-                        active ? 'text-on-primary' : 'text-success'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Lock className="h-3 w-3" aria-hidden="true" />
-                  )}
+                  {lvl}
                 </button>
               );
             })}
           </div>
 
           <p className="text-[13px] leading-snug text-on-surface-variant">
-            {onboarding.selfAssessedLevel === 'N1'
-              ? 'Seluruh materi dan tantangan JLPT N5 hingga N1 terbuka.'
-              : `Level N5 hingga ${onboarding.selfAssessedLevel} terbuka. Ketuk level lebih tinggi untuk membukanya.`}
+            {t(
+              `Rekomendasi belajar di Beranda diarahkan ke JLPT ${onboarding.targetLevel}. Semua materi N5 sampai N1 bebas dibuka kapan saja.`,
+              `Home recommendations focus on JLPT ${onboarding.targetLevel}. All N5–N1 study materials are freely accessible anytime.`,
+            )}
           </p>
         </div>
       </section>
 
-      {/* 4 & 5. Menu Ringkas: Tentang UtamaGo! + FAQ & Bantuan */}
+      {/* 4. Menu Ringkas: Persiapan Kerja, Tentang, FAQ, Lapor Bug, Privasi */}
       <section
         aria-label={t('Informasi dan Bantuan', 'Information & Help')}
         className="w-full min-w-0 space-y-3 lg:col-span-5"
@@ -519,6 +488,36 @@ export function ProfileScreen({
         </h3>
 
         <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+          {onOpenWorkInterview && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenWorkInterview();
+              }}
+              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Briefcase
+                  className="h-5 w-5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-on-surface">
+                    {t('Persiapan Kerja & Wawancara', 'Japan Work & Interview Guide')}
+                  </p>
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t('Frasa Mensetsu, Horenso, CV & KK', 'Mensetsu phrases, workplace tips, CV & KK')}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -537,7 +536,7 @@ export function ProfileScreen({
                   {t('Tentang UtamaGo!', 'About UtamaGo!')}
                 </p>
                 <p className="mt-0.5 text-xs text-on-surface-variant">
-                  {t('Profil & misi belajar', 'Overview & mission')}
+                  {t('Profil, aplikasi lain & pengajar', 'Overview, sibling apps & teachers')}
                 </p>
               </div>
             </div>
@@ -638,39 +637,6 @@ export function ProfileScreen({
               />
             </button>
           )}
-
-          {onOpenDeleteAccount && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenDeleteAccount();
-              }}
-              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-red-50/60 dark:hover:bg-red-950/25"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <Trash2
-                  className="h-5 w-5 shrink-0 text-red-600 dark:text-red-400"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                    {t('Hapus Akun Permanen', 'Permanently Delete Account')}
-                  </p>
-                  <p className="mt-0.5 text-xs text-on-surface-variant">
-                    {t(
-                      'Hapus akun & seluruh data belajar',
-                      'Delete account & all study data',
-                    )}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </button>
-          )}
         </div>
 
         <p className="pt-1 text-xs text-on-surface-variant">
@@ -681,4 +647,5 @@ export function ProfileScreen({
     </div>
   );
 }
+
 
