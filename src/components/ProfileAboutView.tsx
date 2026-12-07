@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -64,18 +64,32 @@ interface ProfileAboutViewProps {
   onBack: () => void;
   onOpenLegal?: (tab: LegalModalTab) => void;
   onOpenDeleteAccount?: () => void;
+  focusChangelogNonce?: number;
 }
 
 export function ProfileAboutView({
   onBack,
   onOpenLegal,
+  focusChangelogNonce,
 }: ProfileAboutViewProps) {
   const { t } = useLanguage();
   const [logoFailed, setLogoFailed] = useState(false);
   const [showAllChangelog, setShowAllChangelog] = useState(false);
+  const changelogSectionRef = useRef<HTMLElement | null>(null);
   const visibleReleases = showAllChangelog
     ? APP_CHANGELOG
     : APP_CHANGELOG.slice(0, 1);
+
+  useEffect(() => {
+    if (!focusChangelogNonce) return;
+    const timer = window.setTimeout(() => {
+      changelogSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [focusChangelogNonce]);
 
   return (
     <div className="space-y-6">
@@ -161,8 +175,10 @@ export function ProfileAboutView({
 
       {/* Catatan Pembaruan (Changelog) */}
       <section
+        ref={changelogSectionRef}
+        id="catatan-pembaruan"
         aria-label="Catatan Pembaruan Aplikasi"
-        className="space-y-3"
+        className="scroll-mt-20 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

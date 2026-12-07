@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ChevronRight,
   Globe,
   Loader2,
   Monitor,
@@ -57,6 +58,7 @@ interface SettingsModalProps {
   onOpenFeedback?: () => void;
   onOpenLegal?: (tab: LegalModalTab) => void;
   onOpenDeleteAccount?: () => void;
+  onOpenChangelog?: () => void;
   onLogout?: () => void;
   beginnerProgress?: BeginnerProgressObject;
   onChangeModeMahir?: (modeMahir: boolean) => void;
@@ -92,6 +94,7 @@ export function SettingsModal({
   accountUsername,
   accountEmail,
   onOpenDeleteAccount,
+  onOpenChangelog,
   beginnerProgress,
   onChangeTargetHarian,
 }: SettingsModalProps) {
@@ -177,9 +180,29 @@ export function SettingsModal({
       >
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div>
-            <p className="text-xs font-semibold text-on-surface-variant">
-              UtamaGo! · {APP_VERSION}
-            </p>
+            {onOpenChangelog ? (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onOpenChangelog();
+                }}
+                className="group inline-flex items-center gap-1 rounded-md py-0.5 text-xs font-semibold text-on-surface-variant transition-colors hover:text-primary"
+              >
+                <span>UtamaGo! · {APP_VERSION}</span>
+                <span className="text-primary underline-offset-2 group-hover:underline">
+                  · {t('Catatan Pembaruan', 'Changelog')}
+                </span>
+                <ChevronRight
+                  className="h-3.5 w-3.5 text-primary transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <p className="text-xs font-semibold text-on-surface-variant">
+                UtamaGo! · {APP_VERSION}
+              </p>
+            )}
             <h2
               id="settings-modal-title"
               className="font-display text-lg font-extrabold text-on-surface"

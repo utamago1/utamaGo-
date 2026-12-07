@@ -10,6 +10,7 @@ import {
   Clock,
   PenTool,
   Search,
+  SlidersHorizontal,
   Volume2,
   X,
 } from 'lucide-react';
@@ -251,6 +252,7 @@ export function VocabDictionaryModal({
   const [statusFilter, setStatusFilter] =
     useState<DictionaryStatusFilter>('ALL');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
@@ -516,15 +518,28 @@ export function VocabDictionaryModal({
                   {readingsPreview}
                 </p>
               )}
-              <p className="mt-1 text-xs text-on-surface-variant">
-                <span className="font-mono font-semibold text-primary">
-                  {entry.level}
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-on-surface-variant">
+                <span className="truncate">
+                  <span className="font-mono font-semibold text-primary">
+                    {entry.level}
+                  </span>
+                  {' · '}
+                  <span className="font-mono tabular-nums">
+                    {entry.goresan} goresan
+                  </span>
+                  {entry.radikal ? ` · Radikal ${entry.radikal}` : ''}
                 </span>
-                {' · '}
-                <span className="font-mono tabular-nums">
-                  {entry.goresan} goresan
-                </span>
-                {entry.radikal ? ` · Radikal ${entry.radikal}` : ''}
+                {isExpanded ? (
+                  <ChevronUp
+                    className="h-3.5 w-3.5 shrink-0 opacity-70"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ChevronDown
+                    className="h-3.5 w-3.5 shrink-0 opacity-70"
+                    aria-hidden="true"
+                  />
+                )}
               </p>
               {!isExpanded && noteEntry.note.length > 0 && (
                 <p className="mt-1 truncate text-xs font-medium text-warning">
@@ -534,7 +549,7 @@ export function VocabDictionaryModal({
             </div>
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -544,13 +559,13 @@ export function VocabDictionaryModal({
               aria-pressed={noteEntry.bookmarked}
               aria-label={
                 noteEntry.bookmarked
-                  ? `Hapus bookmark kanji ${entry.kanji}`
-                  : `Simpan bookmark kanji ${entry.kanji}`
+                  ? `Hapus simpan kanji ${entry.kanji}`
+                  : `Simpan kanji ${entry.kanji}`
               }
-              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
                 noteEntry.bookmarked
-                  ? 'bg-warning-container text-warning'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                  ? 'border-warning/40 bg-warning-container text-warning'
+                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
               }`}
             >
               <Bookmark
@@ -559,25 +574,6 @@ export function VocabDictionaryModal({
                 }`}
                 aria-hidden="true"
               />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setExpandedKey(isExpanded ? null : rowKey);
-              }}
-              aria-label={
-                isExpanded
-                  ? `Tutup detail kanji ${entry.kanji}`
-                  : `Buka detail kanji ${entry.kanji}`
-              }
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              )}
             </button>
           </div>
         </div>
@@ -720,13 +716,26 @@ export function VocabDictionaryModal({
             <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
               {card.meaning}
             </p>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              <span className="font-mono font-semibold text-primary">
-                {level}
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-on-surface-variant">
+              <span className="truncate">
+                <span className="font-mono font-semibold text-primary">
+                  {level}
+                </span>
+                {card.partOfSpeech ? ` · ${card.partOfSpeech}` : ''}
+                {' · '}
+                <span className={statusMeta.toneClass}>{statusMeta.text}</span>
               </span>
-              {card.partOfSpeech ? ` · ${card.partOfSpeech}` : ''}
-              {' · '}
-              <span className={statusMeta.toneClass}>{statusMeta.text}</span>
+              {isExpanded ? (
+                <ChevronUp
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              )}
             </p>
             {!isExpanded && noteEntry.note.length > 0 && (
               <p className="mt-1.5 truncate text-xs font-medium text-warning">
@@ -735,7 +744,20 @@ export function VocabDictionaryModal({
             )}
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  speakJapanese(resolveAnkiCardSpeechText(card));
+                }}
+                aria-label={`Dengarkan pelafalan ${card.word}`}
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/25 bg-primary-container text-primary shadow-2xs hover:opacity-90"
+              >
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -745,13 +767,13 @@ export function VocabDictionaryModal({
               aria-pressed={noteEntry.bookmarked}
               aria-label={
                 noteEntry.bookmarked
-                  ? `Hapus bookmark ${card.word}`
-                  : `Simpan bookmark ${card.word}`
+                  ? `Hapus simpan ${card.word}`
+                  : `Simpan ${card.word}`
               }
-              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
                 noteEntry.bookmarked
-                  ? 'bg-warning-container text-warning'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                  ? 'border-warning/40 bg-warning-container text-warning'
+                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
               }`}
             >
               <Bookmark
@@ -760,38 +782,6 @@ export function VocabDictionaryModal({
                 }`}
                 aria-hidden="true"
               />
-            </button>
-            {speechSupported && (
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  speakJapanese(resolveAnkiCardSpeechText(card));
-                }}
-                aria-label={`Dengarkan pelafalan ${card.word}`}
-                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
-              >
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setExpandedKey(isExpanded ? null : rowKey);
-              }}
-              aria-label={
-                isExpanded
-                  ? `Tutup detail ${card.word}`
-                  : `Buka detail ${card.word}`
-              }
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              )}
             </button>
           </div>
         </div>
@@ -939,13 +929,26 @@ export function VocabDictionaryModal({
             <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
               {item.meaning}
             </p>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              <span className="font-mono font-semibold text-primary">
-                {item.level}
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-on-surface-variant">
+              <span className="truncate">
+                <span className="font-mono font-semibold text-primary">
+                  {item.level}
+                </span>
+                {' · '}
+                <span>{formatBunpouLessonLabel(item)}</span>
+                {item.lessonTitleId ? ` · ${item.lessonTitleId}` : ''}
               </span>
-              {' · '}
-              <span>{formatBunpouLessonLabel(item)}</span>
-              {item.lessonTitleId ? ` · ${item.lessonTitleId}` : ''}
+              {isExpanded ? (
+                <ChevronUp
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              )}
             </p>
             {!isExpanded && noteEntry.note.length > 0 && (
               <p className="mt-1 truncate text-xs font-medium text-warning">
@@ -954,32 +957,7 @@ export function VocabDictionaryModal({
             )}
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                toggleStudyBookmark('bunpou', item.id);
-              }}
-              aria-pressed={noteEntry.bookmarked}
-              aria-label={
-                noteEntry.bookmarked
-                  ? `Hapus bookmark bunpou ${item.pattern}`
-                  : `Simpan bookmark bunpou ${item.pattern}`
-              }
-              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
-                noteEntry.bookmarked
-                  ? 'bg-warning-container text-warning'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-              }`}
-            >
-              <Bookmark
-                className={`h-4 w-4 ${
-                  noteEntry.bookmarked ? 'fill-warning' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
+          <div className="flex shrink-0 items-center gap-1.5">
             {speechSupported && (
               <button
                 type="button"
@@ -993,7 +971,7 @@ export function VocabDictionaryModal({
                   );
                 }}
                 aria-label={`Dengarkan pelafalan pola ${item.pattern}`}
-                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/25 bg-primary-container text-primary shadow-2xs hover:opacity-90"
               >
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1002,20 +980,26 @@ export function VocabDictionaryModal({
               type="button"
               onClick={() => {
                 vibrateTap();
-                setExpandedKey(isExpanded ? null : rowKey);
+                toggleStudyBookmark('bunpou', item.id);
               }}
+              aria-pressed={noteEntry.bookmarked}
               aria-label={
-                isExpanded
-                  ? `Tutup detail bunpou ${item.pattern}`
-                  : `Buka detail bunpou ${item.pattern}`
+                noteEntry.bookmarked
+                  ? `Hapus simpan bunpou ${item.pattern}`
+                  : `Simpan bunpou ${item.pattern}`
               }
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+              className={`m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                noteEntry.bookmarked
+                  ? 'border-warning/40 bg-warning-container text-warning'
+                  : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+              }`}
             >
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              )}
+              <Bookmark
+                className={`h-4 w-4 ${
+                  noteEntry.bookmarked ? 'fill-warning' : ''
+                }`}
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
@@ -1113,17 +1097,30 @@ export function VocabDictionaryModal({
             <p className="mt-0.5 text-sm leading-snug text-on-surface-variant break-words">
               {item.subtitle}
             </p>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              <span className="font-semibold text-primary">
-                {item.kindLabel}
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-on-surface-variant">
+              <span className="truncate">
+                <span className="font-semibold text-primary">
+                  {item.kindLabel}
+                </span>
+                {' · '}
+                <span>{item.summary}</span>
               </span>
-              {' · '}
-              <span>{item.summary}</span>
+              {isExpanded ? (
+                <ChevronUp
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 opacity-70"
+                  aria-hidden="true"
+                />
+              )}
             </p>
           </button>
 
-          <div className="flex shrink-0 items-center gap-1">
-            {speechSupported && item.speechText && (
+          {speechSupported && item.speechText && (
+            <div className="flex shrink-0 items-center">
               <button
                 type="button"
                 onClick={() => {
@@ -1131,31 +1128,12 @@ export function VocabDictionaryModal({
                   speakJapanese(item.speechText!);
                 }}
                 aria-label={`Dengarkan pelafalan ${item.title}`}
-                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-primary hover:opacity-90"
+                className="m3-tactile inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/25 bg-primary-container text-primary shadow-2xs hover:opacity-90"
               >
                 <Volume2 className="h-4 w-4" aria-hidden="true" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                setExpandedKey(isExpanded ? null : rowKey);
-              }}
-              aria-label={
-                isExpanded
-                  ? `Tutup detail ${item.title}`
-                  : `Buka detail ${item.title}`
-              }
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-            >
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {isExpanded && (
@@ -1438,98 +1416,206 @@ export function VocabDictionaryModal({
             })}
           </div>
 
-          {/* Compact Level + Status filters */}
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              role="group"
-              aria-label="Filter level JLPT"
-              className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
-            >
-              {activeLevelOptions.map((lv) => {
-                const active = levelFilter === lv.id;
-                return (
-                  <button
-                    key={lv.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      vibrateTap();
-                      setLevelFilter(lv.id);
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-primary bg-primary text-on-primary'
-                        : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
-                    }`}
-                  >
-                    {lv.label}
-                  </button>
-                );
-              })}
-            </div>
+          {/* Compact Mobile Filter Bar + Desktop Inline Level/Status */}
+          {(() => {
+            const activeStatusLabel =
+              STATUS_FILTERS.find((s) => s.id === statusFilter)?.label ?? '';
+            const hasLevelFilter = levelFilter !== 'ALL';
+            const hasStatusFilter =
+              activeCategory === 'kosakata' && statusFilter !== 'ALL';
+            const isFavoritedQuick =
+              activeCategory === 'kosakata'
+                ? statusFilter === 'SAVED'
+                : favoritesOnly;
+            const filterSummaryParts: string[] = [];
+            if (hasLevelFilter) filterSummaryParts.push(levelFilter);
+            if (hasStatusFilter && statusFilter !== 'SAVED') {
+              filterSummaryParts.push(activeStatusLabel);
+            }
+            const hasExtraFilter =
+              hasLevelFilter || (hasStatusFilter && statusFilter !== 'SAVED');
 
-            {activeCategory === 'kosakata' ? (
-              <div
-                role="group"
-                aria-label="Filter status belajar kosakata"
-                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
-              >
-                {STATUS_FILTERS.map((st) => {
-                  const active = statusFilter === st.id;
-                  const savedSuffix =
-                    st.id === 'SAVED' && savedVocabIds.size > 0
-                      ? ` (${savedVocabIds.size})`
-                      : '';
-                  return (
+            return (
+              <div className="space-y-2">
+                {/* Mobile 1-line quick bar (keeps result list spacious on small screens) */}
+                <div className="flex items-center justify-between gap-2 sm:hidden">
+                  <div className="flex items-center gap-1.5">
                     <button
-                      key={st.id}
                       type="button"
-                      aria-pressed={active}
+                      aria-expanded={mobileFiltersOpen}
                       onClick={() => {
                         vibrateTap();
-                        setStatusFilter(st.id);
-                        setVisibleCount(PAGE_SIZE);
+                        setMobileFiltersOpen((prev) => !prev);
                       }}
-                      className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        active
+                      className={`m3-tactile inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+                        mobileFiltersOpen || hasExtraFilter
                           ? 'border-primary bg-primary-container text-on-primary-container'
-                          : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                          : 'border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
                       }`}
                     >
-                      {st.label}
-                      {savedSuffix}
+                      <SlidersHorizontal
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {filterSummaryParts.length > 0
+                          ? `Filter · ${filterSummaryParts.join(' · ')}`
+                          : 'Filter Level'}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          mobileFiltersOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
                     </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-pressed={favoritesOnly}
-                  onClick={() => {
-                    vibrateTap();
-                    setFavoritesOnly((prev) => !prev);
-                    setVisibleCount(PAGE_SIZE);
-                  }}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
-                    favoritesOnly
-                      ? 'border-warning/60 bg-warning-container text-on-warning-container'
-                      : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
-                  }`}
+
+                    <button
+                      type="button"
+                      aria-pressed={isFavoritedQuick}
+                      onClick={() => {
+                        vibrateTap();
+                        if (activeCategory === 'kosakata') {
+                          setStatusFilter((prev) =>
+                            prev === 'SAVED' ? 'ALL' : 'SAVED',
+                          );
+                        } else {
+                          setFavoritesOnly((prev) => !prev);
+                        }
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      className={`m3-tactile inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+                        isFavoritedQuick
+                          ? 'border-warning/60 bg-warning-container text-on-warning-container'
+                          : 'border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface'
+                      }`}
+                    >
+                      <Bookmark
+                        className={`h-3.5 w-3.5 ${
+                          isFavoritedQuick ? 'fill-warning text-warning' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>Favorit</span>
+                    </button>
+                  </div>
+
+                  {(hasLevelFilter || hasStatusFilter || favoritesOnly) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setLevelFilter('ALL');
+                        setStatusFilter('ALL');
+                        setFavoritesOnly(false);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      className="shrink-0 px-2 py-1 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+
+                {/* Expanded on mobile when toggled, always inline on sm+ */}
+                <div
+                  className={`${
+                    mobileFiltersOpen ? 'flex' : 'hidden'
+                  } flex-col gap-2 sm:flex sm:flex-row sm:items-center sm:justify-between`}
                 >
-                  <Bookmark
-                    className={`h-3.5 w-3.5 ${
-                      favoritesOnly ? 'fill-warning text-warning' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>Favorit</span>
-                </button>
+                  <div
+                    role="group"
+                    aria-label="Filter level JLPT"
+                    className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                  >
+                    {activeLevelOptions.map((lv) => {
+                      const active = levelFilter === lv.id;
+                      return (
+                        <button
+                          key={lv.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            vibrateTap();
+                            setLevelFilter(lv.id);
+                            setVisibleCount(PAGE_SIZE);
+                          }}
+                          className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                            active
+                              ? 'border-primary bg-primary text-on-primary'
+                              : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                          }`}
+                        >
+                          {lv.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {activeCategory === 'kosakata' ? (
+                    <div
+                      role="group"
+                      aria-label="Filter status belajar kosakata"
+                      className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                    >
+                      {STATUS_FILTERS.map((st) => {
+                        const active = statusFilter === st.id;
+                        const savedSuffix =
+                          st.id === 'SAVED' && savedVocabIds.size > 0
+                            ? ` (${savedVocabIds.size})`
+                            : '';
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              vibrateTap();
+                              setStatusFilter(st.id);
+                              setVisibleCount(PAGE_SIZE);
+                            }}
+                            className={`min-h-[38px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                              active
+                                ? 'border-primary bg-primary-container text-on-primary-container'
+                                : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                            }`}
+                          >
+                            {st.label}
+                            {savedSuffix}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="hidden items-center gap-1.5 sm:flex">
+                      <button
+                        type="button"
+                        aria-pressed={favoritesOnly}
+                        onClick={() => {
+                          vibrateTap();
+                          setFavoritesOnly((prev) => !prev);
+                          setVisibleCount(PAGE_SIZE);
+                        }}
+                        className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
+                          favoritesOnly
+                            ? 'border-warning/60 bg-warning-container text-on-warning-container'
+                            : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
+                        }`}
+                      >
+                        <Bookmark
+                          className={`h-3.5 w-3.5 ${
+                            favoritesOnly ? 'fill-warning text-warning' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span>Favorit</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       </header>
 

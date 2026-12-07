@@ -58,6 +58,7 @@ interface ProfileScreenProps {
   onOpenLegal?: (tab: LegalModalTab) => void;
   onOpenDeleteAccount?: () => void;
   onLogout?: () => void;
+  openChangelogNonce?: number;
 }
 
 export function ProfileScreen({
@@ -77,9 +78,12 @@ export function ProfileScreen({
   onOpenFeedback,
   onOpenLegal,
   onLogout,
+  openChangelogNonce = 0,
 }: ProfileScreenProps) {
   const { t } = useLanguage();
   const [subView, setSubView] = useState<ProfileSubView>('overview');
+  const [activeChangelogNonce, setActiveChangelogNonce] = useState(0);
+  const lastHandledChangelogNonceRef = useRef(0);
   const [mascotExpression, setMascotExpression] =
     useState<MascotExpression>('idle');
   const reactionTimerRef = useRef<number | null>(null);
@@ -113,8 +117,22 @@ export function ProfileScreen({
     triggerMascotReaction(tapToggleRef.current ? 'tap_kaget' : 'happy', 1800);
   }, [triggerMascotReaction]);
 
+  useEffect(() => {
+    if (
+      openChangelogNonce > 0 &&
+      openChangelogNonce !== lastHandledChangelogNonceRef.current
+    ) {
+      lastHandledChangelogNonceRef.current = openChangelogNonce;
+      setSubView('about');
+      setActiveChangelogNonce(openChangelogNonce);
+    }
+  }, [openChangelogNonce]);
+
   const openSubView = (view: ProfileSubView) => {
     setSubView(view);
+    if (view !== 'about') {
+      setActiveChangelogNonce(0);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -123,6 +141,7 @@ export function ProfileScreen({
       <ProfileAboutView
         onBack={() => openSubView('overview')}
         onOpenLegal={onOpenLegal}
+        focusChangelogNonce={activeChangelogNonce}
       />
     );
   }

@@ -1,5 +1,5 @@
 export const APP_NAME = 'UtamaGo!';
-export const APP_VERSION = 'v1.2.0';
+export const APP_VERSION = 'v1.2.1';
 export const LEGAL_EFFECTIVE_DATE_ID = '6 Desember 2026';
 export const LEGAL_EFFECTIVE_DATE_EN = 'December 6, 2026';
 export const SUPPORT_EMAIL = 'utamaryan1@gmail.com';
@@ -15,6 +15,16 @@ export interface AppChangelogRelease {
 }
 
 export const APP_CHANGELOG: readonly AppChangelogRelease[] = [
+  {
+    version: 'v1.2.1',
+    dateId: '6 Desember 2026',
+    titleId: 'Filter Kamus Lebih Lega di HP & Akses Cepat Catatan Pembaruan',
+    changesId: [
+      'Baris filter Kamus di layar HP diringkas jadi 1 baris praktis (Filter Level & tombol Favorit) supaya daftar hasil pencarian tampil lebih lega.',
+      'Tombol dengar suara dan simpan di tiap baris hasil Kamus dibuat lebih rapi dan mudah disentuh tanpa tombol panah ganda.',
+      'Nomor versi di bagian atas Pengaturan kini bisa diketuk untuk langsung membuka Catatan Pembaruan.',
+    ],
+  },
   {
     version: 'v1.2.0',
     dateId: '6 Desember 2026',

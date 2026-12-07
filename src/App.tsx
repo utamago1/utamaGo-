@@ -444,6 +444,7 @@ export default function App() {
   const [justCompletedSession, setJustCompletedSession] = useState(false);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileChangelogNonce, setProfileChangelogNonce] = useState(0);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
@@ -2092,6 +2093,14 @@ export default function App() {
       popHistoryOnUiClose();
     }
   }, [popHistoryOnUiClose, settingsOpen]);
+
+  const handleOpenChangelogFromSettings = useCallback(() => {
+    if (settingsOpen) {
+      setSettingsOpen(false);
+    }
+    handleSelectTab('profile');
+    setProfileChangelogNonce((n) => n + 1);
+  }, [handleSelectTab, settingsOpen]);
 
   const handleOpenHelp = useCallback(() => {
     if (!helpModalOpen) {
@@ -4269,6 +4278,7 @@ export default function App() {
                         : undefined
                     }
                     onLogout={handleLogout}
+                    openChangelogNonce={profileChangelogNonce}
                   />
                 </Suspense>
               )}
@@ -4336,6 +4346,7 @@ export default function App() {
                 ? () => setDeleteAccountModalOpen(true)
                 : undefined
             }
+            onOpenChangelog={handleOpenChangelogFromSettings}
             onLogout={handleLogout}
             beginnerProgress={beginnerProgress}
             onChangeModeMahir={(nextMode) => setBeginnerModeMahir(nextMode)}
