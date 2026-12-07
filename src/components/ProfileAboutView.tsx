@@ -3,11 +3,13 @@ import {
   AlertTriangle,
   ArrowLeft,
   ExternalLink,
+  FileText,
   Instagram,
   Lock,
   Mail,
   ShieldCheck,
   Trash2,
+  Users,
 } from 'lucide-react';
 import { BRAND_ASSETS } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -23,6 +25,39 @@ import {
 } from '../utils/jlptReport';
 
 const FOUNDER_MOTTO = 'Muda berkelana, Tua bercerita「若旅、老語」';
+
+const OTHER_UTAMAGO_APPS = [
+  {
+    id: 'cv',
+    name: 'UtamaGo! CV',
+    badgeId: 'Pembuat CV Rirekisho · 100% Gratis',
+    badgeEn: 'Rirekisho CV Builder · 100% Free',
+    descriptionId:
+      'Bantu susun CV Rirekisho Tokutei Ginou (特定技能履歴書) dengan terjemahan bahasa Jepang otomatis, riwayat sekolah & kerja, serta gabung lampiran sertifikat ke 1 file PDF A4.',
+    descriptionEn:
+      'Build Japanese Tokutei Ginou Rirekisho CVs (特定技能履歴書) with automatic Japanese translation, education & work history, and combined A4 PDF certificate attachments.',
+    url: 'https://utamago-cv.vercel.app/',
+    displayHost: 'utamago-cv.vercel.app',
+    ctaId: 'Buka Pembuat CV',
+    ctaEn: 'Open CV Builder',
+    icon: FileText,
+  },
+  {
+    id: 'kk',
+    name: 'UtamaGo! KK',
+    badgeId: 'Penerjemah Kartu Keluarga · 100% Gratis',
+    badgeEn: 'Family Card Translator · 100% Free',
+    descriptionId:
+      'Alat bantu praktis untuk menerjemahkan Kartu Keluarga (KK) Indonesia ke format bahasa Jepang (戸籍謄本) secara cepat, rapi, dan 100% gratis.',
+    descriptionEn:
+      'A practical, 100% free tool to translate Indonesian Family Cards (KK) into clean Japanese format (戸籍謄本).',
+    url: 'https://utamago-kk.vercel.app/',
+    displayHost: 'utamago-kk.vercel.app',
+    ctaId: 'Buka Penerjemah KK',
+    ctaEn: 'Open KK Translator',
+    icon: Users,
+  },
+] as const;
 
 interface ProfileAboutViewProps {
   onBack: () => void;
@@ -117,6 +152,70 @@ export function ProfileAboutView({
               )}
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Other UtamaGo! Apps */}
+      <section
+        aria-label={t('Aplikasi Lain UtamaGo!', 'Other UtamaGo! Apps')}
+        className="space-y-3"
+      >
+        <div>
+          <h3 className="font-display text-base font-bold text-on-surface">
+            {t('Aplikasi Lain UtamaGo!', 'Other UtamaGo! Apps')}
+          </h3>
+          <p className="mt-0.5 text-xs text-on-surface-variant">
+            {t(
+              'Alat bantu gratis lainnya dari UtamaGo! untuk persiapan kerja ke Jepang — ketuk untuk langsung membuka.',
+              'Other free tools from UtamaGo! to support your journey to Japan — tap to open directly.',
+            )}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low md:grid-cols-2 md:divide-x md:divide-y-0">
+          {OTHER_UTAMAGO_APPS.map((app) => {
+            const Icon = app.icon;
+            return (
+              <a
+                key={app.id}
+                href={app.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => vibrateTap()}
+                className="group flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-surface sm:p-5"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h4 className="font-display text-base font-bold text-on-surface group-hover:text-primary">
+                        {app.name}
+                      </h4>
+                      <p className="text-xs font-semibold text-primary">
+                        {t(app.badgeId, app.badgeEn)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-on-surface-variant sm:text-[13px]">
+                    {t(app.descriptionId, app.descriptionEn)}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-outline-variant/70 pt-3">
+                  <span className="truncate font-mono text-[11px] text-on-surface-variant">
+                    {app.displayHost}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-outline-variant bg-surface px-3 py-1.5 text-xs font-bold text-on-surface transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                    <span>{t(app.ctaId, app.ctaEn)}</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </div>
+              </a>
+            );
+          })}
         </div>
       </section>
 
