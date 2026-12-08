@@ -85,6 +85,16 @@ function isBeginnerLevel(level: JlptLevel): boolean {
   return level === 'N5' || level === 'N4';
 }
 
+async function parseJsonSafe<T>(res: Response): Promise<T | null> {
+  try {
+    const text = await res.text();
+    if (!text.trim()) return null;
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
 function interleaveNewsItems(
   first: JapaneseNewsItem[],
   second: JapaneseNewsItem[],
@@ -267,12 +277,12 @@ export function LiveJapaneseNewsReader({
       const res = await fetch(`/api/reading-news?${params.toString()}`, {
         signal,
       });
-      const data = (await res.json()) as
-        | JapaneseNewsFeedResponse
-        | { error?: string };
-      if (!res.ok || !('items' in data)) {
+      const data = await parseJsonSafe<
+        JapaneseNewsFeedResponse | { error?: string }
+      >(res);
+      if (!res.ok || !data || !('items' in data)) {
         throw new Error(
-          ('error' in data && data.error) ||
+          (data && 'error' in data && data.error) ||
             t(
               'Gagal memuat daftar berita Jepang. Coba lagi sebentar.',
               'Failed to load Japanese news list. Please try again shortly.',
@@ -389,12 +399,12 @@ export function LiveJapaneseNewsReader({
           }),
           signal,
         });
-        const data = (await res.json()) as
-          | ArticleStudyPackResponse
-          | { error?: string };
-        if (!res.ok || !('questions' in data)) {
+        const data = await parseJsonSafe<
+          ArticleStudyPackResponse | { error?: string }
+        >(res);
+        if (!res.ok || !data || !('questions' in data)) {
           throw new Error(
-            ('error' in data && data.error) ||
+            (data && 'error' in data && data.error) ||
               t(
                 'Soal pemahaman belum dapat dibuat untuk berita ini.',
                 'Could not generate comprehension questions for this article.',
@@ -461,12 +471,12 @@ export function LiveJapaneseNewsReader({
           `/api/reading-news/article?${params.toString()}`,
           { signal },
         );
-        const data = (await res.json()) as
-          | ArticleFullContentResponse
-          | { error?: string };
-        if (!res.ok || !('blocks' in data) || data.blocks.length === 0) {
+        const data = await parseJsonSafe<
+          ArticleFullContentResponse | { error?: string }
+        >(res);
+        if (!res.ok || !data || !('blocks' in data) || data.blocks.length === 0) {
           throw new Error(
-            ('error' in data && data.error) ||
+            (data && 'error' in data && data.error) ||
               t(
                 'Isi lengkap berita belum dapat dimuat di dalam aplikasi.',
                 'Could not load the full article inside the app.',
@@ -1040,17 +1050,22 @@ export function LiveJapaneseNewsReader({
               </div>
             )}
 
-            {isLoadingQuiz && (
+            {(isLoadingArticle || isLoadingQuiz) && (
               <div
                 role="status"
                 aria-label={t('Menyusun soal latihan', 'Preparing questions')}
                 className="space-y-4 py-2"
               >
                 <p className="text-xs text-on-surface-variant">
-                  {t(
-                    `Sedang menyusun soal pemahaman level ${selectedLevel} dari berita ini…`,
-                    `Preparing ${selectedLevel} comprehension questions for this article…`,
-                  )}
+                  {isLoadingArticle
+                    ? t(
+                        'Sedang memuat isi lengkap berita terlebih dahulu…',
+                        'Loading full article text first…',
+                      )
+                    : t(
+                        `Sedang menyusun soal pemahaman level ${selectedLevel} dari berita ini…`,
+                        `Preparing ${selectedLevel} comprehension questions for this article…`,
+                      )}
                 </p>
                 {[0, 1, 2].map((slot) => (
                   <div
@@ -1065,28 +1080,34 @@ export function LiveJapaneseNewsReader({
               </div>
             )}
 
-            {!isLoadingQuiz && quizError && (
+            {!isLoadingArticle && !isLoadingQuiz && (articleError || quizError) && (
               <div className="rounded-xl bg-surface p-5 text-center">
                 <AlertCircle
                   className="mx-auto h-5 w-5 text-primary"
                   aria-hidden="true"
                 />
                 <p className="mt-2 text-sm font-bold text-on-surface">
-                  {quizError}
+                  {articleError || quizError}
                 </p>
-                {articlePlainBody && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      vibrateTap();
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    if (articleError || !articlePlainBody) {
+                      void loadFullArticleAndQuiz(activeItem);
+                    } else {
                       void fetchStudyPack(activeItem, articlePlainBody);
-                    }}
-                    className="m3-tactile mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('Coba Buat Soal Lagi', 'Retry Questions')}</span>
-                  </button>
-                )}
+                    }
+                  }}
+                  className="m3-tactile mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {articleError
+                      ? t('Muat Ulang Artikel', 'Retry Article')
+                      : t('Coba Buat Soal Lagi', 'Retry Questions')}
+                  </span>
+                </button>
               </div>
             )}
 

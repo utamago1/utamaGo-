@@ -4045,7 +4045,25 @@ async function startServer() {
       trimmedArticle,
     ].join('\n');
 
-    try {
+    const parseJsonObject = <T,>(raw: string): T => {
+      const cleaned = raw
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      try {
+        return JSON.parse(cleaned) as T;
+      } catch {
+        const start = cleaned.indexOf('{');
+        const end = cleaned.lastIndexOf('}');
+        if (start >= 0 && end > start) {
+          return JSON.parse(cleaned.slice(start, end + 1)) as T;
+        }
+        throw new Error('Malformed JSON response from model');
+      }
+    };
+
+    const generateQuizOnce = async (): Promise<ArticleStudyPackResponse | null> => {
       const response = await ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: prompt,
@@ -4102,14 +4120,50 @@ async function startServer() {
       });
 
       const rawText = (response.text ?? '').trim();
-      const parsed = JSON.parse(rawText) as Partial<ArticleStudyPackResponse>;
-      const sanitized = sanitizeArticleStudyPack(parsed, {
+      if (!rawText) {
+        throw new Error('Empty model response');
+      }
+      const parsed = parseJsonObject<Partial<ArticleStudyPackResponse>>(rawText);
+      return sanitizeArticleStudyPack(parsed, {
         articleId,
         level,
         lang,
       });
+    };
+
+    try {
+      let sanitized: ArticleStudyPackResponse | null = null;
+      let lastErr: unknown = null;
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          sanitized = await generateQuizOnce();
+          if (sanitized) break;
+        } catch (err) {
+          lastErr = err;
+          if (isGeminiQuotaError(err)) {
+            throw err;
+          }
+          const msg = err instanceof Error ? err.message : String(err);
+          if (
+            msg.includes('API_KEY_INVALID') ||
+            msg.includes('PERMISSION_DENIED') ||
+            msg.includes('NOT_FOUND')
+          ) {
+            throw err;
+          }
+        }
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 750));
+        }
+      }
+
+      if (!sanitized && lastErr) {
+        throw lastErr;
+      }
 
       if (!sanitized) {
+        console.warn('[ReadingNewsQuiz] Model returned incomplete quiz pack for', articleId);
         res.status(502).json({
           error:
             lang === 'en'
@@ -4141,12 +4195,26 @@ async function startServer() {
 
       res.status(200).json(cleanedPack);
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error('[ReadingNewsQuiz] Failed:', errMsg.slice(0, 300));
       if (isGeminiQuotaError(err)) {
         res.status(429).json({
           error:
             lang === 'en'
               ? 'Quiz generation quota is temporarily full. Please wait a moment and retry.'
               : 'Kuota pembuat soal sedang penuh sementara. Tunggu sebentar lalu coba lagi.',
+        });
+        return;
+      }
+      if (
+        errMsg.includes('API_KEY_INVALID') ||
+        errMsg.includes('PERMISSION_DENIED')
+      ) {
+        res.status(503).json({
+          error:
+            lang === 'en'
+              ? 'Server API key configuration needs to be checked.'
+              : 'Konfigurasi layanan pembuat soal di server perlu diperiksa.',
         });
         return;
       }
