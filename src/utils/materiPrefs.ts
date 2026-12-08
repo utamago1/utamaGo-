@@ -1,12 +1,19 @@
 import type { JlptLevel } from '../data/utamagoContent';
 
-export type MateriTab = 'kana' | 'kanji' | 'kosakata' | 'bunpou' | 'fondasi';
+export type MateriTab =
+  | 'kana'
+  | 'kanji'
+  | 'kosakata'
+  | 'bunpou'
+  | 'dokkai'
+  | 'fondasi';
 
 export const MATERI_TABS: readonly MateriTab[] = [
   'kana',
   'kanji',
   'kosakata',
   'bunpou',
+  'dokkai',
   'fondasi',
 ] as const;
 

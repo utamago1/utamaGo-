@@ -546,9 +546,12 @@ export default function App() {
   const activeTab: AppTab =
     adminSessionToken && adminMessagesTabActive ? 'messages' : appState.lastTab;
   const [tabHistory, setTabHistory] = useState<StoredAppTab[]>([appState.lastTab]);
-  const [homeFocusView, setHomeFocusView] = useState<'challenges' | 'work' | 'numbers' | null>(
-    () => initialUrlStateRef.current?.homeView ?? null,
-  );
+  const [homeFocusView, setHomeFocusView] = useState<
+    'challenges' | 'work' | 'numbers' | 'partikel-konjugasi' | null
+  >(() => initialUrlStateRef.current?.homeView ?? null);
+  const [particleStudioLevel, setParticleStudioLevel] = useState<
+    JlptLevel | undefined
+  >(undefined);
   const [learnUrlSync, setLearnUrlSync] = useState<{
     sub?: MateriTab;
     level?: JlptLevel;
@@ -2052,7 +2055,7 @@ export default function App() {
   }, []);
 
   const handleOpenHomeFocus = useCallback(
-    (view: 'challenges' | 'work' | 'numbers') => {
+    (view: 'challenges' | 'work' | 'numbers' | 'partikel-konjugasi') => {
       pushNavHistory(
         `home-${view}`,
         view === 'challenges' ? { tab: 'home', view: 'challenges' } : { tab: 'home' },
@@ -2069,6 +2072,26 @@ export default function App() {
     },
     [activeTab, pushNavHistory],
   );
+
+  const handleOpenParticleConjugation = useCallback(
+    (level?: JlptLevel) => {
+      setParticleStudioLevel(level);
+      handleOpenHomeFocus('partikel-konjugasi');
+    },
+    [handleOpenHomeFocus],
+  );
+
+  const handleOpenDokkai = useCallback(() => {
+    const level = appState.onboarding.targetLevel || loadMateriLevel();
+    saveMateriLevel(level);
+    saveMateriTab('dokkai');
+    setLearnUrlSync({
+      sub: 'dokkai',
+      level,
+      nonce: Date.now(),
+    });
+    handleSelectTab('learn');
+  }, [appState.onboarding.targetLevel, handleSelectTab]);
 
   const handleCloseHomeFocus = useCallback(() => {
     setHomeFocusView(null);
@@ -4048,6 +4071,10 @@ export default function App() {
                   showChallengesView={homeFocusView === 'challenges'}
                   showWorkView={homeFocusView === 'work'}
                   showNumbersView={homeFocusView === 'numbers'}
+                  showParticleConjugationView={
+                    homeFocusView === 'partikel-konjugasi'
+                  }
+                  particleStudioInitialLevel={particleStudioLevel}
                   dailyDrillDoneToday={dailyDrillDoneDate === getLocalDateKey()}
                   weaknessReport={weaknessReport}
                   onExecuteWeaknessAction={(action: WeaknessActionTarget) => {
@@ -4085,6 +4112,10 @@ export default function App() {
                   onCloseWorkInterview={handleCloseHomeFocus}
                   onOpenNumberHelper={() => handleOpenHomeFocus('numbers')}
                   onCloseNumberHelper={handleCloseHomeFocus}
+                  onOpenParticleConjugation={handleOpenParticleConjugation}
+                  onCloseParticleConjugation={handleCloseHomeFocus}
+                  onOpenDokkai={handleOpenDokkai}
+                  onAwardPracticeXp={handleAwardPracticeXp}
                   onOpenTryOut={handleOpenTryOut}
                   onOpenDictionary={() => setDictionaryOpen(true)}
                   onStartDifficultDrill={() => setDifficultDrillOpen(true)}
@@ -4240,6 +4271,7 @@ export default function App() {
                     }
                     onNavigateProfile={() => handleSelectTab('profile')}
                     onOpenTryOut={handleOpenTryOut}
+                    onOpenParticleConjugation={handleOpenParticleConjugation}
                     onNavigate={handleSelectTab}
                     urlSync={learnUrlSync}
                     onRouteChange={handleLearnRouteChange}

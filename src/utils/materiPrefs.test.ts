@@ -46,16 +46,16 @@ test('saveMateriLevel and loadMateriLevel round-trip valid JLPT levels', () => {
 test('loadMateriTab falls back to default for empty or removed legacy tabs', () => {
   assert.equal(loadMateriTab(createMemoryStorage()), DEFAULT_MATERI_TAB);
   assert.equal(
-    loadMateriTab(createMemoryStorage({ [MATERI_TAB_STORAGE_KEY]: 'dokkai' })),
+    loadMateriTab(createMemoryStorage({ [MATERI_TAB_STORAGE_KEY]: 'choukai' })),
     DEFAULT_MATERI_TAB,
   );
   assert.equal(
-    loadMateriTab(createMemoryStorage({ [MATERI_TAB_STORAGE_KEY]: 'choukai' })),
+    loadMateriTab(createMemoryStorage({ [MATERI_TAB_STORAGE_KEY]: 'legacy' })),
     DEFAULT_MATERI_TAB,
   );
 });
 
-test('saveMateriTab and loadMateriTab persist Kanji, Kosakata, and Bunpou', () => {
+test('saveMateriTab and loadMateriTab persist Kanji, Kosakata, Bunpou, and Dokkai', () => {
   const storage = createMemoryStorage();
   saveMateriTab('kanji', storage);
   assert.equal(loadMateriTab(storage), 'kanji');
@@ -65,4 +65,7 @@ test('saveMateriTab and loadMateriTab persist Kanji, Kosakata, and Bunpou', () =
 
   saveMateriTab('bunpou', storage);
   assert.equal(loadMateriTab(storage), 'bunpou');
+
+  saveMateriTab('dokkai', storage);
+  assert.equal(loadMateriTab(storage), 'dokkai');
 });

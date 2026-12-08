@@ -74,6 +74,11 @@ const LazyChapterMiniQuizModal = lazy(() =>
     default: m.ChapterMiniQuizModal,
   })),
 );
+const LazyDokkaiGradedSection = lazy(() =>
+  import('./DokkaiGradedSection').then((m) => ({
+    default: m.DokkaiGradedSection,
+  })),
+);
 const LazyFondasiSection = lazy(() =>
   import('./FondasiSection').then((m) => ({ default: m.FondasiSection })),
 );
@@ -116,6 +121,7 @@ interface LearnScreenProps {
   onOpenKanaWriting?: (mode: KanaScript) => void;
   onNavigateProfile: () => void;
   onOpenTryOut: () => void;
+  onOpenParticleConjugation?: (level: JlptLevel) => void;
   onNavigate?: (tab: AppTab) => void;
   urlSync?: { sub?: MateriTab; level?: JlptLevel; nonce: number } | null;
   onRouteChange?: (
@@ -134,6 +140,7 @@ const MATERI_TAB_ITEMS: ReadonlyArray<{
   { id: 'kanji', labelId: 'Kanji', labelEn: 'Kanji' },
   { id: 'kosakata', labelId: 'Kosakata', labelEn: 'Vocab' },
   { id: 'bunpou', labelId: 'Bunpou', labelEn: 'Grammar' },
+  { id: 'dokkai', labelId: 'Bacaan', labelEn: 'Reading' },
   { id: 'fondasi', labelId: 'Fondasi', labelEn: 'Basics' },
 ];
 
@@ -163,6 +170,7 @@ export function LearnScreen({
   onOpenKanjiWriting,
   onOpenKanaWriting,
   onNavigateProfile,
+  onOpenParticleConjugation,
   urlSync,
   onRouteChange,
 }: LearnScreenProps) {
@@ -779,7 +787,7 @@ export function LearnScreen({
         <nav
           role="tablist"
           aria-label={t('Kategori Materi', 'Study Categories')}
-          className="grid w-full grid-cols-5"
+          className="no-scrollbar flex w-full overflow-x-auto sm:grid sm:grid-cols-6"
         >
           {MATERI_TAB_ITEMS.map((tab) => {
             const active = subTab === tab.id;
@@ -790,7 +798,7 @@ export function LearnScreen({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`-mb-px inline-flex min-h-[46px] min-w-0 items-center justify-center whitespace-nowrap border-b-2 px-1 py-2.5 text-xs transition-colors sm:px-2 sm:text-sm ${
+                className={`-mb-px inline-flex min-h-[46px] shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-3 py-2.5 text-xs transition-colors sm:min-w-0 sm:px-2 sm:text-sm ${
                   active
                     ? 'border-primary font-bold text-on-surface'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
@@ -830,10 +838,15 @@ export function LearnScreen({
                       'Tata bahasa (Bunpou) untuk menyusun kalimat bahasa Jepang.',
                       'Grammar patterns (Bunpou) for building Japanese sentences.',
                     )
-                  : t(
-                      FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].id,
-                      FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].en,
-                    )}
+                  : subTab === 'dokkai'
+                    ? t(
+                        'Bacaan pendek bertingkat N5–N1 dengan toggle Furigana, suara, dan soal pemahaman.',
+                        'Graded N5–N1 short reading passages with Furigana toggle, audio, and comprehension checks.',
+                      )
+                    : t(
+                        FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].id,
+                        FONDASI_LEVEL_DESCRIPTIONS[selectedLevel].en,
+                      )}
         </span>
         {subTab === 'kana' && <TermInfoButton term="seion" />}
         {subTab === 'kanji' && <TermInfoButton term="onyomi" />}
@@ -913,7 +926,7 @@ export function LearnScreen({
         )}
 
         {/* Slim 1-Line Editorial Chapter Path Strip (replaces boxed card) */}
-        {subTab === 'fondasi' ? null : subTab === 'kanji' && kanjiLevel === 'N0' ? (
+        {subTab === 'fondasi' || subTab === 'dokkai' ? null : subTab === 'kanji' && kanjiLevel === 'N0' ? (
           <p className="border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
             <span className="font-mono font-bold text-on-surface">N0</span> · Kanji tambahan di luar JLPT N5–N1
           </p>
@@ -1052,15 +1065,51 @@ export function LearnScreen({
         </Suspense>
       )}
 
-      {/* 4. FONDASI */}
-      {subTab === 'fondasi' && (
-        <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Fondasi" />}>
-          <LazyFondasiSection
+      {/* 4. BACAAN (DOKKAI) */}
+      {subTab === 'dokkai' && (
+        <Suspense
+          fallback={<ScreenSectionSkeleton label="Memuat Bacaan Dokkai" />}
+        >
+          <LazyDokkaiGradedSection
             selectedLevel={selectedLevel}
-            onSelectLevel={handleSelectLevel}
             onAwardPracticeXp={onAwardPracticeXp}
           />
         </Suspense>
+      )}
+
+      {/* 5. FONDASI */}
+      {subTab === 'fondasi' && (
+        <div className="space-y-4">
+          {onOpenParticleConjugation && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-on-surface">
+                  Studio Latihan Cepat: Partikel &amp; Konjugasi {selectedLevel}
+                </p>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  Latih isian partikel kontekstual &amp; perubahan kata kerja acak tanpa batas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onOpenParticleConjugation(selectedLevel);
+                }}
+                className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+              >
+                Mulai Latihan Inti
+              </button>
+            </div>
+          )}
+          <Suspense fallback={<ScreenSectionSkeleton label="Memuat materi Fondasi" />}>
+            <LazyFondasiSection
+              selectedLevel={selectedLevel}
+              onSelectLevel={handleSelectLevel}
+              onAwardPracticeXp={onAwardPracticeXp}
+            />
+          </Suspense>
+        </div>
       )}
 
       {/* Mini Kuis Bab Modal */}

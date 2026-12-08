@@ -13,6 +13,16 @@ import {
   LEGAL_EFFECTIVE_DATE_ID,
   SUPPORT_EMAIL,
 } from './src/utils/appLegal';
+import {
+  ALLOWED_GOOGLE_NEWS_TOPICS,
+  isSafeExternalNewsUrl,
+  parseGoogleNewsJaRss,
+  parseYasashiiAsahiRss,
+  resolveAllowlistedFeedUrl,
+  type GoogleNewsTopic,
+  type JapaneseNewsFeedResponse,
+  type NewsSourceId,
+} from './src/utils/japaneseNewsFeed';
 
 dotenv.config();
 
@@ -3562,6 +3572,182 @@ async function startServer() {
     </footer>
   </body>
 </html>`;
+
+  const READING_NEWS_CACHE_TTL_MS = 15 * 60 * 1000;
+  const READING_NEWS_MAX_CACHE_ENTRIES = 12;
+  const READING_NEWS_MAX_BYTES = 2 * 1024 * 1024;
+  const READING_NEWS_RATE_WINDOW_MS = 60_000;
+  const READING_NEWS_RATE_MAX = 40;
+  const READING_NEWS_FETCH_UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+
+  const readingNewsCache = new Map<
+    string,
+    { expiresAt: number; payload: JapaneseNewsFeedResponse }
+  >();
+  const readingNewsRateBuckets = new Map<string, number[]>();
+
+  function checkReadingNewsRateLimit(ip: string): boolean {
+    const now = Date.now();
+    const cutoff = now - READING_NEWS_RATE_WINDOW_MS;
+    const recent = (readingNewsRateBuckets.get(ip) ?? []).filter(
+      (t) => t > cutoff,
+    );
+    if (recent.length >= READING_NEWS_RATE_MAX) {
+      readingNewsRateBuckets.set(ip, recent);
+      return false;
+    }
+    recent.push(now);
+    readingNewsRateBuckets.set(ip, recent);
+    if (readingNewsRateBuckets.size > 500) {
+      for (const [key, timestamps] of readingNewsRateBuckets.entries()) {
+        const kept = timestamps.filter((t) => t > cutoff);
+        if (kept.length === 0) readingNewsRateBuckets.delete(key);
+        else readingNewsRateBuckets.set(key, kept);
+      }
+    }
+    return true;
+  }
+
+  app.get('/api/reading-news', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (!checkReadingNewsRateLimit(clientIp)) {
+      res.status(429).json({
+        error: 'Terlalu banyak permintaan berita. Coba lagi dalam satu menit.',
+      });
+      return;
+    }
+
+    const rawSource = String(req.query.source ?? 'yasashii').trim();
+    if (rawSource !== 'yasashii' && rawSource !== 'google-ja') {
+      res.status(400).json({ error: 'Sumber berita tidak valid.' });
+      return;
+    }
+    const sourceId: NewsSourceId = rawSource;
+
+    const rawTopic = String(req.query.topic ?? 'top').trim();
+    const topic: GoogleNewsTopic =
+      sourceId === 'google-ja' &&
+      (ALLOWED_GOOGLE_NEWS_TOPICS as readonly string[]).includes(rawTopic)
+        ? (rawTopic as GoogleNewsTopic)
+        : 'top';
+
+    if (
+      sourceId === 'google-ja' &&
+      req.query.topic !== undefined &&
+      !(ALLOWED_GOOGLE_NEWS_TOPICS as readonly string[]).includes(rawTopic)
+    ) {
+      res.status(400).json({ error: 'Topik berita tidak valid.' });
+      return;
+    }
+
+    const upstreamUrl = resolveAllowlistedFeedUrl(sourceId, topic);
+    if (!upstreamUrl || !isSafeExternalNewsUrl(upstreamUrl, sourceId)) {
+      res.status(400).json({ error: 'Sumber berita tidak diizinkan.' });
+      return;
+    }
+
+    const cacheKey =
+      sourceId === 'yasashii' ? 'yasashii' : `google-ja:${topic}`;
+    const forceRefresh = req.query.refresh === '1';
+    const cached = readingNewsCache.get(cacheKey);
+    const now = Date.now();
+    if (!forceRefresh && cached && cached.expiresAt > now) {
+      res
+        .status(200)
+        .setHeader('Cache-Control', 'public, max-age=180')
+        .json(cached.payload);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9_000);
+    try {
+      const upstreamRes = await fetch(upstreamUrl, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': READING_NEWS_FETCH_UA,
+          Accept: 'application/rss+xml, application/xml, text/xml;q=0.9',
+          'Accept-Language': 'ja,en;q=0.5',
+        },
+        redirect: 'follow',
+      });
+
+      if (!upstreamRes.ok) {
+        throw new Error(`Upstream status ${upstreamRes.status}`);
+      }
+
+      if (
+        upstreamRes.url &&
+        !isSafeExternalNewsUrl(upstreamRes.url, sourceId)
+      ) {
+        throw new Error('Redirected outside allowlisted news host');
+      }
+
+      const contentLengthHeader = upstreamRes.headers.get('content-length');
+      if (
+        contentLengthHeader &&
+        Number.parseInt(contentLengthHeader, 10) > READING_NEWS_MAX_BYTES
+      ) {
+        throw new Error('Upstream feed exceeded size cap');
+      }
+
+      const xmlText = await upstreamRes.text();
+      if (Buffer.byteLength(xmlText, 'utf8') > READING_NEWS_MAX_BYTES) {
+        throw new Error('Upstream feed body exceeded size cap');
+      }
+
+      const items =
+        sourceId === 'yasashii'
+          ? parseYasashiiAsahiRss(xmlText, 14)
+          : parseGoogleNewsJaRss(xmlText, 16);
+
+      const payload: JapaneseNewsFeedResponse = {
+        sourceId,
+        topic: sourceId === 'google-ja' ? topic : undefined,
+        sourceLabel:
+          sourceId === 'yasashii'
+            ? 'やさしい朝日新聞 (Yasashii Asahi)'
+            : 'Google News Jepang',
+        sourceUrl:
+          sourceId === 'yasashii'
+            ? 'https://yasashii.asahi.com/'
+            : 'https://news.google.com/?hl=ja&gl=JP&ceid=JP:ja',
+        fetchedAt: new Date().toISOString(),
+        items,
+      };
+
+      if (items.length > 0) {
+        if (readingNewsCache.size >= READING_NEWS_MAX_CACHE_ENTRIES) {
+          const oldestKey = readingNewsCache.keys().next().value;
+          if (oldestKey) readingNewsCache.delete(oldestKey);
+        }
+        readingNewsCache.set(cacheKey, {
+          expiresAt: Date.now() + READING_NEWS_CACHE_TTL_MS,
+          payload,
+        });
+      }
+
+      res
+        .status(200)
+        .setHeader('Cache-Control', 'public, max-age=180')
+        .json(payload);
+    } catch {
+      if (cached) {
+        res
+          .status(200)
+          .setHeader('Cache-Control', 'public, max-age=60')
+          .json(cached.payload);
+        return;
+      }
+      res.status(502).json({
+        error:
+          'Berita sedang tidak dapat dimuat dari sumber aslinya. Coba muat ulang sebentar lagi.',
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  });
 
   app.get('/privacy-policy', (_req, res) => {
     res

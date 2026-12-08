@@ -45,6 +45,7 @@ interface ChallengeArenaViewProps {
   onStartDailyDrill: (count: 5 | 10, shuffleIndex: number) => void;
   onStartBlitz?: (level: JlptLevel) => void;
   onStartSurvival?: (level: JlptLevel) => void;
+  onOpenParticleConjugation?: (level: JlptLevel) => void;
 }
 
 /**
@@ -64,6 +65,7 @@ export function ChallengeArenaView({
   onStartDailyDrill,
   onStartBlitz,
   onStartSurvival,
+  onOpenParticleConjugation,
 }: ChallengeArenaViewProps) {
   const { t } = useLanguage();
   const resolvedArcade = arcadeRecords ?? createEmptyArcadeRecords();
@@ -238,7 +240,44 @@ export function ChallengeArenaView({
 
       {/* Slim Horizontal Carousel of 3 Practice Mode Cards (Secondary / Outline clickable cards, NO solid red buttons) */}
       <section aria-label={t('Mode Latihan Cepat', 'Quick Practice Modes')}>
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+        <div
+          className={`no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 ${
+            onOpenParticleConjugation ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3'
+          }`}
+        >
+          {onOpenParticleConjugation && (
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenParticleConjugation(effectiveArcadeLevel);
+              }}
+              className="m3-tactile group flex min-h-[96px] w-[76%] shrink-0 snap-start items-center justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 text-left transition-colors hover:border-primary/45 hover:bg-surface-container sm:w-auto"
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container text-primary">
+                  <PenTool className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-display text-sm font-extrabold text-on-surface">
+                      {t('Partikel & Konjugasi', 'Particles & Verbs')}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-primary">
+                      {effectiveArcadeLevel}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-on-surface-variant">
+                    {t('Isian partikel & ubah kata kerja', 'Particles & verb forms')}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </button>
+          )}
           {/* Card 1: Blitz 60 Detik */}
           <button
             type="button"

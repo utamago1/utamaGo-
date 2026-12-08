@@ -143,14 +143,14 @@ describe('miniPracticeData', () => {
 });
 
 describe('materiPrefs extended tabs', () => {
-  it('accepts kana and fondasi while rejecting legacy removed tabs', () => {
+  it('accepts kana, dokkai, and fondasi while rejecting legacy removed tabs', () => {
     assert.deepEqual(
       [...MATERI_TABS],
-      ['kana', 'kanji', 'kosakata', 'bunpou', 'fondasi'],
+      ['kana', 'kanji', 'kosakata', 'bunpou', 'dokkai', 'fondasi'],
     );
     assert.equal(isValidMateriTab('kana'), true);
+    assert.equal(isValidMateriTab('dokkai'), true);
     assert.equal(isValidMateriTab('fondasi'), true);
-    assert.equal(isValidMateriTab('dokkai'), false);
     assert.equal(isValidMateriTab('choukai'), false);
   });
 });

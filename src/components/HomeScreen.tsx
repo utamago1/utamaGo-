@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
+  BookOpen,
   Briefcase,
   Check,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Layers,
   PenTool,
   Play,
+  RefreshCw,
   Search,
   Trophy,
 } from 'lucide-react';
@@ -58,10 +60,7 @@ import type {
   JlptWeaknessReport,
   WeaknessActionTarget,
 } from '../utils/weaknessDetector';
-import {
-  resolveNextJlptExam,
-  type JlptExamSessionPreference,
-} from '../utils/jlptCountdown';
+import type { JlptExamSessionPreference } from '../utils/jlptCountdown';
 import {
   getDaysSinceLastStudy,
   shouldOfferFiveMinuteReturn,
@@ -98,6 +97,12 @@ const LazyJapaneseNumberHelperView = lazy(() =>
   })),
 );
 
+const LazyParticleConjugationStudio = lazy(() =>
+  import('./ParticleConjugationStudio').then((m) => ({
+    default: m.ParticleConjugationStudio,
+  })),
+);
+
 interface HomeScreenProps {
   levelProgress: LevelProgressInfo;
   completedLevels: Record<string, CompletedLevelRecord>;
@@ -130,6 +135,8 @@ interface HomeScreenProps {
   showChallengesView: boolean;
   showWorkView?: boolean;
   showNumbersView?: boolean;
+  showParticleConjugationView?: boolean;
+  particleStudioInitialLevel?: JlptLevel;
   dailyDrillDoneToday?: boolean;
   weaknessReport?: JlptWeaknessReport;
   onExecuteWeaknessAction?: (action: WeaknessActionTarget) => void;
@@ -140,6 +147,10 @@ interface HomeScreenProps {
   onCloseWorkInterview?: () => void;
   onOpenNumberHelper?: () => void;
   onCloseNumberHelper?: () => void;
+  onOpenParticleConjugation?: (level?: JlptLevel) => void;
+  onCloseParticleConjugation?: () => void;
+  onOpenDokkai?: () => void;
+  onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
   onOpenTryOut: () => void;
   onOpenDictionary: () => void;
   onStartDifficultDrill: () => void;
@@ -185,6 +196,8 @@ export function HomeScreen({
   showChallengesView,
   showWorkView = false,
   showNumbersView = false,
+  showParticleConjugationView = false,
+  particleStudioInitialLevel,
   dailyDrillDoneToday = false,
   weaknessReport,
   onExecuteWeaknessAction,
@@ -195,6 +208,10 @@ export function HomeScreen({
   onCloseWorkInterview,
   onOpenNumberHelper,
   onCloseNumberHelper,
+  onOpenParticleConjugation,
+  onCloseParticleConjugation,
+  onOpenDokkai,
+  onAwardPracticeXp,
   onOpenDictionary,
   onStartDifficultDrill,
   onMarkDifficultRemembered,
@@ -229,11 +246,6 @@ export function HomeScreen({
       unsubNotes();
     };
   }, []);
-
-  const jlptCountdownPreview = useMemo(
-    () => resolveNextJlptExam(jlptExamSession, dailyMinutes),
-    [jlptExamSession, dailyMinutes],
-  );
 
   const completedStagesCount = useMemo(
     () => CHALLENGE_STAGES.filter((s) => Boolean(completedLevels[s.id])).length,
@@ -339,6 +351,29 @@ export function HomeScreen({
           onStartDailyDrill={onStartDailyDrill}
           onStartBlitz={onStartBlitz}
           onStartSurvival={onStartSurvival}
+          onOpenParticleConjugation={
+            onOpenParticleConjugation
+              ? (lvl) => onOpenParticleConjugation(lvl)
+              : undefined
+          }
+        />
+      </Suspense>
+    );
+  }
+
+  if (showParticleConjugationView) {
+    return (
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-[520px] px-4 lg:max-w-5xl lg:px-10">
+            <ScreenSectionSkeleton label="Memuat Latihan Partikel & Konjugasi" />
+          </div>
+        }
+      >
+        <LazyParticleConjugationStudio
+          initialLevel={particleStudioInitialLevel ?? targetLevel}
+          onBack={() => onCloseParticleConjugation?.()}
+          onAwardPracticeXp={onAwardPracticeXp}
         />
       </Suspense>
     );
@@ -409,23 +444,23 @@ export function HomeScreen({
     todayReviewCount >= targetHarian,
   ].filter(Boolean).length;
 
-  const insightPreviewParts: string[] = [
-    jlptCountdownPreview.isExamDay
-      ? t('Hari H JLPT', 'JLPT Exam Day')
-      : `${t('H', 'D')}-${jlptCountdownPreview.daysRemaining} ${targetLevel}`,
-  ];
   const activeWeaknessCount = weaknessReport?.insights.length ?? 0;
-  if (activeWeaknessCount > 0) {
-    insightPreviewParts.push(
-      t(
-        `${Math.min(activeWeaknessCount, 2)} fokus latihan`,
-        `${Math.min(activeWeaknessCount, 2)} focus tips`,
-      ),
-    );
-  }
 
   return (
-    <div className="mx-auto w-full max-w-[520px] space-y-6 px-4 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-8 lg:space-y-0 lg:px-10">
+    <div className="mx-auto w-full max-w-[520px] space-y-6 px-4 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6 lg:space-y-0 lg:px-10">
+      {/* Strip Atas: Hitung Mundur JLPT (ringkas, langsung terlihat di atas tanpa menutupi CTA utama) */}
+      <div className="min-w-0 lg:col-span-12">
+        <JlptCountdownCard
+          variant="banner"
+          targetLevel={targetLevel}
+          dailyMinutes={dailyMinutes}
+          sessionPreference={jlptExamSession}
+          onChangeSessionPreference={(next) =>
+            onChangeJlptExamSession?.(next)
+          }
+        />
+      </div>
+
       {/* Kolom Utama: Fokus Belajar + Progres Harian */}
       <div className="min-w-0 space-y-6 lg:col-span-7">
         {/* Tawaran pemanasan 5 menit (kontekstual jika >= 2 hari tidak aktif) */}
@@ -523,7 +558,7 @@ export function HomeScreen({
               </span>
             </button>
 
-            {lastVisited && onResumeLastVisited && (
+            {lastVisited && onResumeLastVisited ? (
               <button
                 type="button"
                 onClick={() => {
@@ -549,16 +584,14 @@ export function HomeScreen({
                   />
                 </span>
               </button>
-            )}
-
-            {dueAnkiCount > 0 && (
+            ) : dueAnkiCount > 0 ? (
               <button
                 type="button"
                 onClick={() => {
                   vibrateTap();
                   onNavigate('anki');
                 }}
-                className="group mt-2 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
+                className="group mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
               >
                 <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-on-surface-variant group-hover:text-on-surface">
                   <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -577,7 +610,7 @@ export function HomeScreen({
                   />
                 </span>
               </button>
-            )}
+            ) : null}
           </div>
         </section>
 
@@ -746,54 +779,33 @@ export function HomeScreen({
         </section>
       </div>
 
-      {/* Kolom Kanan: 4 Pintasan Eksklusif + Panel Lipat Wawasan & JLPT */}
+      {/* Kolom Kanan: 4 Latihan & Alat Inti + 1 Panel Lipat Alat Lainnya & Evaluasi */}
       <div className="min-w-0 space-y-6 lg:col-span-5">
-        {/* BLOK 3: 4 Pintasan Eksklusif (tanpa duplikasi tab navigasi Materi/Tryout) */}
+        {/* BLOK 3: 4 Akses Inti (Tenang & Fungsional untuk Semua Level N5–N1) */}
         <section
-          aria-label={t('Alat Belajar', 'Study Tools')}
+          aria-label={t('Latihan dan Alat Inti', 'Core Study Tools')}
           className="w-full min-w-0 space-y-2.5"
         >
           <h3 className="px-0.5 font-display text-sm font-bold text-on-surface">
-            {t('Alat & Latihan', 'Tools & Practice')}
+            {t('Latihan & Alat Inti', 'Core Practice & Tools')}
           </h3>
 
           <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-            {onOpenWritingStudio ? (
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  onOpenWritingStudio();
-                }}
-                className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
-              >
-                <PenTool className="h-5 w-5 text-primary" aria-hidden="true" />
-                <div className="mt-3 min-w-0">
-                  <p className="font-display text-sm font-bold leading-snug text-on-surface">
-                    {t('Latihan Menulis', 'Writing Studio')}
-                  </p>
-                  <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                    {t('Goresan Kanji & Kana', 'Kanji & Kana strokes')}
-                  </p>
-                </div>
-              </button>
-            ) : null}
-
             <button
               type="button"
               onClick={() => {
                 vibrateTap();
-                onOpenDictionary();
+                onOpenParticleConjugation?.(targetLevel);
               }}
-              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
-              <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+              <RefreshCw className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
                 <p className="font-display text-sm font-bold leading-snug text-on-surface">
-                  {t('Kamus N5–N1', 'Dictionary')}
+                  {t('Partikel & Konjugasi', 'Particles & Verbs')}
                 </p>
                 <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                  {t('Arti & cara baca', 'Meanings & readings')}
+                  {t('Latihan inti N5–N1', 'Core drills N5–N1')}
                 </p>
               </div>
             </button>
@@ -802,26 +814,40 @@ export function HomeScreen({
               type="button"
               onClick={() => {
                 vibrateTap();
-                setShowDifficultView(true);
+                if (onOpenDokkai) {
+                  onOpenDokkai();
+                } else {
+                  onNavigate('learn');
+                }
+              }}
+              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+            >
+              <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
+              <div className="mt-3 min-w-0">
+                <p className="font-display text-sm font-bold leading-snug text-on-surface">
+                  {t('Bacaan & Berita', 'Reading & News')}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                  {t('Dokkai + Berita Live', 'Graded + Live News')}
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                onOpenDictionary();
               }}
               className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
-              <Bookmark className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Search className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
                 <p className="font-display text-sm font-bold leading-snug text-on-surface">
-                  {t('Tersimpan & Diulang', 'Saved & Review')}
+                  {t('Kamus N5–N1', 'Dictionary')}
                 </p>
                 <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                  {combinedReviewCount > 0 ? (
-                    <>
-                      <span className="font-mono font-semibold tabular-nums text-on-surface">
-                        {combinedReviewCount}
-                      </span>{' '}
-                      {t('materi & kata', 'saved & missed')}
-                    </>
-                  ) : (
-                    t('Kata & materi disimpan', 'Saved & missed items')
-                  )}
+                  {t('Arti & cara baca', 'Meanings & readings')}
                 </p>
               </div>
             </button>
@@ -848,79 +874,11 @@ export function HomeScreen({
               </div>
             </button>
           </div>
-
-          {(onOpenWorkInterview || onOpenNumberHelper) && (
-            <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-              {onOpenWorkInterview && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    onOpenWorkInterview();
-                  }}
-                  className="m3-tactile group flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
-                      <Briefcase className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold leading-snug text-on-surface group-hover:text-primary">
-                        {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-                        {t(
-                          'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
-                          'Intro · Interview Q&A · Workplace · CV & KK',
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-
-              {onOpenNumberHelper && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    onOpenNumberHelper();
-                  }}
-                  className="m3-tactile group flex min-h-[66px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/70 text-primary">
-                      <Coins className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold leading-snug text-on-surface group-hover:text-primary">
-                        {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-                        {t(
-                          'Ketik harga ¥, jam, atau tanggal + cara baca & suara',
-                          'Convert ¥ prices, times & dates with audio',
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-            </div>
-          )}
         </section>
 
-        {/* Panel Lipat Sekunder: Evaluasi Latihan, Perlu Diulang & Jadwal JLPT */}
+        {/* BLOK 4: Panel Lipat Terpadu — Alat Pendukung, Tersimpan & Evaluasi JLPT */}
         <section
-          aria-label={t('Jadwal JLPT dan Evaluasi', 'JLPT Schedule and Insights')}
+          aria-label={t('Alat Lainnya dan Evaluasi', 'More Tools and Insights')}
           className="w-full min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
         >
           <button
@@ -934,10 +892,18 @@ export function HomeScreen({
           >
             <div className="min-w-0">
               <p className="font-display text-sm font-bold text-on-surface">
-                {t('Jadwal JLPT & Evaluasi', 'JLPT Schedule & Insights')}
+                {t('Alat Lainnya & Evaluasi', 'More Tools & Insights')}
               </p>
-              <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-on-surface-variant">
-                {insightPreviewParts.join(' · ')}
+              <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                {t('Menulis · Tersimpan', 'Writing · Saved')}
+                {combinedReviewCount > 0 ? ` (${combinedReviewCount})` : ''} ·{' '}
+                {t('Kerja & Yen', 'Work & Yen')}
+                {activeWeaknessCount > 0
+                  ? ` · ${t(
+                      `${Math.min(activeWeaknessCount, 2)} fokus latihan`,
+                      `${Math.min(activeWeaknessCount, 2)} focus tips`,
+                    )}`
+                  : ''}
               </p>
             </div>
             <ChevronDown
@@ -949,21 +915,142 @@ export function HomeScreen({
           </button>
 
           {insightsOpen && (
-            <div className="divide-y divide-outline-variant border-t border-outline-variant px-4 sm:px-5">
-              <div className="py-4">
-                <JlptCountdownCard
-                  embedded
-                  targetLevel={targetLevel}
-                  dailyMinutes={dailyMinutes}
-                  sessionPreference={jlptExamSession}
-                  onChangeSessionPreference={(next) =>
-                    onChangeJlptExamSession?.(next)
-                  }
+            <div className="divide-y divide-outline-variant border-t border-outline-variant">
+              {onOpenWritingStudio && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenWritingStudio();
+                  }}
+                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PenTool
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                        {t('Latihan Menulis', 'Writing Studio')}
+                      </p>
+                      <p className="truncate text-xs text-on-surface-variant">
+                        {t('Goresan Kanji & Kana', 'Kanji & Kana strokes')}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  setShowDifficultView(true);
+                }}
+                className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Bookmark
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                      {t('Tersimpan & Perlu Diulang', 'Saved & Review')}
+                    </p>
+                    <p className="truncate text-xs text-on-surface-variant">
+                      {combinedReviewCount > 0 ? (
+                        <>
+                          <span className="font-mono font-semibold tabular-nums text-on-surface">
+                            {combinedReviewCount}
+                          </span>{' '}
+                          {t('materi & kata disimpan', 'saved & missed items')}
+                        </>
+                      ) : (
+                        t('Kumpulan kata & materi disimpan', 'Saved words & notes')
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                  aria-hidden="true"
                 />
-              </div>
+              </button>
+
+              {onOpenWorkInterview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenWorkInterview();
+                  }}
+                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Briefcase
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                        {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
+                      </p>
+                      <p className="truncate text-xs text-on-surface-variant">
+                        {t(
+                          'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
+                          'Intro · Interview Q&A · Workplace · CV & KK',
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
+              {onOpenNumberHelper && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenNumberHelper();
+                  }}
+                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Coins
+                      className="h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                        {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
+                      </p>
+                      <p className="truncate text-xs text-on-surface-variant">
+                        {t(
+                          'Konverter harga ¥, jam, tanggal + suara',
+                          'Convert ¥ prices, times & dates with audio',
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
 
               {weaknessReport && onExecuteWeaknessAction && (
-                <div className="py-4">
+                <div className="px-4 py-4 sm:px-5">
                   <WeaknessDetectorCard
                     embedded
                     report={weaknessReport}

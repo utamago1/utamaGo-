@@ -25,6 +25,8 @@ export function formatMateriTabLabel(tab: MateriTab): string {
       return 'Kosakata';
     case 'bunpou':
       return 'Bunpou';
+    case 'dokkai':
+      return 'Bacaan Dokkai';
     case 'fondasi':
       return 'Fondasi';
   }
@@ -45,6 +47,19 @@ export function buildLastVisitedStudy(params: {
       level,
       chapterNumber: null,
       title: detailLabel ? `Kana · ${detailLabel}` : 'Kana · Hiragana & Katakana',
+      subtitle: 'Terakhir kamu buka di Materi',
+      updatedAt: now,
+    };
+  }
+
+  if (tab === 'dokkai') {
+    return {
+      tab,
+      level,
+      chapterNumber: null,
+      title: detailLabel
+        ? `Bacaan Dokkai ${level} · ${detailLabel}`
+        : `Bacaan Dokkai ${level}`,
       subtitle: 'Terakhir kamu buka di Materi',
       updatedAt: now,
     };

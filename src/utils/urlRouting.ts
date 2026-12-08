@@ -22,6 +22,7 @@ const VALID_MATERI_TABS: ReadonlySet<MateriTab> = new Set([
   'kanji',
   'kosakata',
   'bunpou',
+  'dokkai',
   'fondasi',
 ]);
 
@@ -107,6 +108,7 @@ export function resolveDocumentTitle(route: AppUrlRoute): string {
       kanji: 'Materi Kanji',
       kosakata: 'Materi Kosakata',
       bunpou: 'Materi Bunpou',
+      dokkai: 'Bacaan Pendek Dokkai',
       fondasi: 'Fondasi Bahasa Jepang',
     };
     const base = route.sub ? subLabels[route.sub] : 'Materi Belajar';
