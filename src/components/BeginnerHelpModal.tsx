@@ -10,6 +10,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { APP_VERSION } from '../utils/appLegal';
 import { vibrateTap } from '../utils/haptics';
 
 interface BeginnerHelpModalProps {
@@ -74,7 +75,8 @@ export function BeginnerHelpModal({
     {
       step: '01',
       question: 'Belum bisa baca huruf Jepang sama sekali?',
-      detail: 'Mulai dari tabel Hiragana & Katakana lengkap dengan suara dan cara baca latin.',
+      detail:
+        'Mulai dari Hiragana & Katakana lengkap dengan suara, bacaan latin, dan animasi urutan goresan (kakijun).',
       cta: 'Buka Huruf Kana',
       onClick: () => {
         vibrateTap();
@@ -85,7 +87,8 @@ export function BeginnerHelpModal({
     {
       step: '02',
       question: 'Ingin hafalan kosakata tidak cepat lupa?',
-      detail: 'Latih 10–15 kartu hafalan tiap hari. Cukup ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu.',
+      detail:
+        'Latih 10–15 kartu hafalan tiap hari. Cukup ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu.',
       cta: 'Buka Kartu Hafalan',
       onClick: () => {
         vibrateTap();
@@ -96,7 +99,8 @@ export function BeginnerHelpModal({
     {
       step: '03',
       question: 'Ingin belajar Kanji, Kosakata & Tata Bahasa?',
-      detail: 'Buka halaman Materi per bab. Semua istilah asing dilengkapi tombol info (i) berbahasa sederhana.',
+      detail:
+        'Buka halaman Materi per bab: ada animasi kakijun Kanji, mode Sembunyikan Arti, Dengar Otomatis, dan Kuis Cepat 5 soal di tiap bab.',
       cta: 'Buka Materi Belajar',
       onClick: () => {
         vibrateTap();
@@ -132,12 +136,17 @@ export function BeginnerHelpModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2
-              id="beginner-help-modal-title"
-              className="font-display text-lg font-extrabold tracking-tight text-on-surface sm:text-xl"
-            >
-              Panduan Cara Pakai
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2
+                id="beginner-help-modal-title"
+                className="font-display text-lg font-extrabold tracking-tight text-on-surface sm:text-xl"
+              >
+                Panduan Cara Pakai
+              </h2>
+              <span className="rounded-md border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
+                {APP_VERSION}
+              </span>
+            </div>
             <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
               Penjelasan singkat biar langsung paham tanpa bingung.
             </p>
@@ -246,13 +255,19 @@ export function BeginnerHelpModal({
                 />
                 <p>
                   <strong className="font-semibold text-on-surface">
-                    Bantuan bacaan latin &amp; dengar otomatis:
+                    Bacaan latin, suara pelan 0.75x &amp; dengar otomatis:
                   </strong>{' '}
-                  Di halaman Materi, pastikan tombol{' '}
+                  Di halaman Materi, nyalakan{' '}
                   <span className="font-semibold text-on-surface">Latin: ON</span>{' '}
-                  menyala kalau masih butuh cara baca huruf Jepang. Di bab Kosakata, kamu juga bisa tekan{' '}
+                  jika masih butuh cara baca, ketuk tombol{' '}
+                  <span className="font-semibold text-on-surface">0.75x / 1x</span>{' '}
+                  untuk memperlambat suara, atau pakai{' '}
                   <span className="font-semibold text-on-surface">Dengar Otomatis</span>{' '}
-                  untuk belajar sambil mendengarkan.
+                  di bab Kosakata. Untuk keperluan sehari-hari, ada juga{' '}
+                  <span className="font-semibold text-on-surface">Bahasa Kerja</span>{' '}
+                  dan{' '}
+                  <span className="font-semibold text-on-surface">Konverter Angka &amp; Yen</span>{' '}
+                  di Beranda/Profil.
                 </p>
               </div>
               <div className="flex items-start gap-2.5 border-t border-outline-variant pt-3">

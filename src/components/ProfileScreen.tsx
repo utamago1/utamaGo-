@@ -147,7 +147,18 @@ export function ProfileScreen({
   }
 
   if (subView === 'faq') {
-    return <ProfileFaqView onBack={() => openSubView('overview')} />;
+    return (
+      <ProfileFaqView
+        onBack={() => openSubView('overview')}
+        onOpenFeedback={onOpenFeedback}
+        onOpenLegal={onOpenLegal}
+        onOpenChangelog={() => {
+          setSubView('about');
+          setActiveChangelogNonce((n) => n + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    );
   }
 
   const maxStars = CHALLENGE_STAGES.length * 3;

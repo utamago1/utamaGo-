@@ -18,11 +18,12 @@ export const APP_CHANGELOG: readonly AppChangelogRelease[] = [
   {
     version: 'v1.2.0',
     dateId: '7 Desember 2026',
-    titleId: 'Animasi Kakijun & Latihan Cepat per Bab',
+    titleId: 'Animasi Kakijun, Kuis Cepat & Sertifikat Try Out PDF',
     changesId: [
       'Animasi urutan goresan (kakijun) otomatis di Kanji & Kana, suara bacaan, dan Kanji Mirip.',
       'Kuis Cepat Bab (5 soal) di setiap bab Kanji, Kosakata, dan Bunpou.',
       'Mode "Sembunyikan Arti" di Kanji & Kosakata, serta nama tab Fondasi lebih mudah dipahami.',
+      'Unduh Sertifikat Try Out PDF (A4) ala UtamaGo! setelah menyelesaikan 3 bagian Try Out.',
     ],
   },
   {

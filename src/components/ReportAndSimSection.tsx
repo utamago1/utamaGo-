@@ -3,9 +3,11 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Award,
   Check,
   CheckCircle2,
   ChevronRight,
+  FileDown,
   FileText,
   Headphones,
   Lock,
@@ -61,8 +63,14 @@ import {
   shouldOfferFiveMinuteReturn,
   type BeginnerProgressObject,
 } from '../utils/beginnerProgress';
+import {
+  buildTryOutCertificateData,
+  createSampleCertificateData,
+  type TryOutCertificateData,
+} from '../utils/tryOutCertificate';
 import { ChoukaiAudioPlayer } from './ChoukaiAudioPlayer';
 import { ChoukaiTranscriptPanel } from './ChoukaiTranscriptPanel';
+import { TryOutCertificateModal } from './TryOutCertificateModal';
 import { TryOutComparisonChart } from './TryOutComparisonChart';
 import { TryOutFormRunner } from './TryOutFormRunner';
 
@@ -112,6 +120,7 @@ interface ReportAndSimSectionProps {
   onNavigateLearn: () => void;
   beginnerProgress?: BeginnerProgressObject;
   onStartFiveMinuteSession?: () => void;
+  learnerName?: string;
 }
 
 function getScoreBarTone(score: number): {
@@ -175,6 +184,7 @@ export function ReportAndSimSection({
   onNavigateLearn,
   beginnerProgress,
   onStartFiveMinuteSession,
+  learnerName,
 }: ReportAndSimSectionProps) {
   const [partCompletionWarning, setPartCompletionWarning] = useState<{
     partId: TryOutPacketPartId;
@@ -185,6 +195,8 @@ export function ReportAndSimSection({
     tone: 'warning' | 'info';
     message: string;
   } | null>(null);
+  const [certificateModalData, setCertificateModalData] =
+    useState<TryOutCertificateData | null>(null);
 
   const activePacket = useMemo(
     () => getTryOutPacketById(selectedPacketId),
@@ -662,6 +674,20 @@ export function ReportAndSimSection({
             onReopenPart={() => onReopenPartForm(activeFormPart.id)}
             onResetPartValues={() => onResetPartForm(activeFormPart.id)}
             onBack={() => onActiveFormPartChange(null)}
+            canOpenCertificate={Boolean(activeJlptPacketScore?.summary.isComplete)}
+            onOpenCertificate={() => {
+              if (!activeJlptPacketScore?.summary.isComplete) return;
+              setCertificateModalData(
+                buildTryOutCertificateData({
+                  level: activeJlptPacketScore.level,
+                  packetId: activePacket.id,
+                  packetCode: activePacket.examCode,
+                  packetTitle: activePacket.title,
+                  participantName: learnerName || 'Pelajar UtamaGo!',
+                  summary: activeJlptPacketScore.summary,
+                }),
+              );
+            }}
           />
         ) : packetOpened && isActivePacketUnlocked ? (
           <div className="space-y-6">
@@ -837,6 +863,58 @@ export function ReportAndSimSection({
                         </div>
                       );
                     },
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  {activeJlptPacketScore.summary.isComplete ? (
+                    <>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
+                          <Award
+                            className="h-4 w-4 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                          <span>Sertifikat Try Out UtamaGo! Siap Diunduh</span>
+                        </p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-on-surface-variant">
+                          Format A4 ala laporan skor JLPT Jepang — bisa atur nama lengkap sebelum unduh PDF/PNG.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          setCertificateModalData(
+                            buildTryOutCertificateData({
+                              level: activeJlptPacketScore.level,
+                              packetId: activePacket.id,
+                              packetCode: activePacket.examCode,
+                              packetTitle: activePacket.title,
+                              participantName: learnerName || 'Pelajar UtamaGo!',
+                              summary: activeJlptPacketScore.summary,
+                            }),
+                          );
+                        }}
+                        className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                      >
+                        <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Lihat &amp; Unduh Sertifikat PDF</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="flex items-start gap-2 text-xs text-on-surface-variant">
+                      <Award
+                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                      <p className="leading-relaxed">
+                        Kumpulkan semua 3 bagian ({activeJlptPacketScore.summary.submittedPartCount}/3 selesai) untuk membuka{' '}
+                        <strong className="font-semibold text-on-surface">
+                          Sertifikat Try Out PDF ala UtamaGo!
+                        </strong>
+                      </p>
+                    </div>
                   )}
                 </div>
 
@@ -1384,7 +1462,32 @@ export function ReportAndSimSection({
             </div>
           </div>
 
-          <p className="mt-6 border-t border-outline-variant pt-4 text-xs leading-relaxed text-on-surface-variant">
+          <div className="mt-6 flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-on-surface sm:text-sm">
+                <Award className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>Contoh Sertifikat Try Out PDF ala UtamaGo!</span>
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
+                Lihat tampilan sertifikat A4 bernuansa lembar skor Jepang dan coba unduh PDF-nya langsung.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setCertificateModalData(
+                  createSampleCertificateData(learnerName || 'Pelajar UtamaGo!'),
+                );
+              }}
+              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
+            >
+              <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Lihat Contoh Sertifikat PDF</span>
+            </button>
+          </div>
+
+          <p className="mt-5 border-t border-outline-variant pt-4 text-xs leading-relaxed text-on-surface-variant">
             *{SAMPLE_N3_REPORT.disclaimer}
           </p>
         </div>
@@ -1436,6 +1539,11 @@ export function ReportAndSimSection({
           </div>
         </section>
       )}
+      <TryOutCertificateModal
+        open={Boolean(certificateModalData)}
+        certificateData={certificateModalData}
+        onClose={() => setCertificateModalData(null)}
+      />
     </div>
   );
 }

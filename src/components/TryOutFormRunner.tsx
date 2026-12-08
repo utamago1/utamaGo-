@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Award,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -93,6 +94,8 @@ interface TryOutFormRunnerProps {
   onReopenPart: () => void;
   onResetPartValues: () => void;
   onBack: () => void;
+  canOpenCertificate?: boolean;
+  onOpenCertificate?: () => void;
 }
 
 export function TryOutFormRunner({
@@ -117,6 +120,8 @@ export function TryOutFormRunner({
   onReopenPart,
   onResetPartValues,
   onBack,
+  canOpenCertificate = false,
+  onOpenCertificate,
 }: TryOutFormRunnerProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsedSeconds);
@@ -556,6 +561,19 @@ export function TryOutFormRunner({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {canOpenCertificate && onOpenCertificate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenCertificate();
+                  }}
+                  className="m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                >
+                  <Award className="h-4 w-4" aria-hidden="true" />
+                  <span>Sertifikat PDF</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -570,7 +588,11 @@ export function TryOutFormRunner({
               <button
                 type="button"
                 onClick={onBack}
-                className="m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                className={`m3-tactile inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2 text-xs font-bold ${
+                  canOpenCertificate && onOpenCertificate
+                    ? 'border border-outline bg-surface-container text-on-surface hover:bg-surface-container-high'
+                    : 'bg-primary text-on-primary hover:bg-primary-hover'
+                }`}
               >
                 <span>Kembali ke Paket</span>
               </button>

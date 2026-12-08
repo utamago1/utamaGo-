@@ -4198,6 +4198,11 @@ export default function App() {
                     onNavigateLearn={() => handleSelectTab('learn')}
                     beginnerProgress={beginnerProgress}
                     onStartFiveMinuteSession={() => handleStartDailyDrill(5, 0)}
+                    learnerName={
+                      appState.onboarding.name ||
+                      authProfile.name ||
+                      authProfile.username
+                    }
                   />
                 </Suspense>
               )}

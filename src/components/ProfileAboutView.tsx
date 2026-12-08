@@ -7,6 +7,7 @@ import {
   FileText,
   History,
   Instagram,
+  Lock,
   Mail,
   ShieldCheck,
   Users,
@@ -21,11 +22,14 @@ import {
 } from '../utils/appLegal';
 import { vibrateTap } from '../utils/haptics';
 import {
+  PARTNER_INSTAGRAM_HANDLE,
+  PARTNER_INSTAGRAM_URL,
   TEACHER_INSTAGRAM_HANDLE,
   TEACHER_INSTAGRAM_URL,
 } from '../utils/jlptReport';
 
 const FOUNDER_MOTTO = 'Muda berkelana, Tua bercerita「若旅、老語」';
+const PARTNER_PROFILE_LOCKED = true;
 
 const OTHER_UTAMAGO_APPS = [
   {
@@ -374,56 +378,60 @@ export function ProfileAboutView({
           {t('Pendiri & Pengajar', 'Founder & Teachers')}
         </h3>
 
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
-                <img
-                  src="/assets/founders/founder-ryan.gif?v=2"
-                  alt="Animasi pendiri UtamaGo!, Ryan Alief Utama"
-                  width={112}
-                  height={112}
-                  decoding="async"
-                  draggable={false}
-                  className="h-full w-full select-none object-contain object-bottom mix-blend-multiply"
-                />
-              </div>
-              <div className="min-w-0">
-                <h4 className="font-display text-base font-bold text-on-surface">
-                  Ryan Alief Utama
-                </h4>
-                <p className="mt-0.5 text-xs font-semibold text-primary">
-                  {t(
-                    'Pendiri UtamaGo! & Pengajar Bahasa Jepang',
-                    'Founder of UtamaGo! & Japanese Teacher',
-                  )}
-                </p>
-                {FOUNDER_MOTTO && (
-                  <p className="mt-1.5 text-xs italic leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
-                    {FOUNDER_MOTTO}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* Founder 1: Ryan */}
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
+                  <img
+                    src="/assets/founders/founder-ryan.gif?v=2"
+                    alt="Animasi pendiri UtamaGo!, Ryan Alief Utama"
+                    width={112}
+                    height={112}
+                    decoding="async"
+                    draggable={false}
+                    className="h-full w-full select-none object-contain object-bottom mix-blend-multiply"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-display text-base font-bold text-on-surface">
+                    Ryan Alief Utama
+                  </h4>
+                  <p className="mt-0.5 text-xs font-semibold text-primary">
+                    {t(
+                      'Pendiri UtamaGo! & Pengajar Bahasa Jepang',
+                      'Founder of UtamaGo! & Japanese Teacher',
+                    )}
                   </p>
-                )}
+                  {FOUNDER_MOTTO && (
+                    <p className="mt-1.5 text-xs italic leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
+                      {FOUNDER_MOTTO}
+                    </p>
+                  )}
+                </div>
               </div>
+              <ul className="space-y-1.5 text-sm leading-relaxed text-on-surface-variant">
+                <li>
+                  ·{' '}
+                  {t(
+                    'Lulusan Pendidikan Bahasa Jepang, Universitas Negeri Surabaya',
+                    'B.Ed. in Japanese Language Education, State University of Surabaya',
+                  )}
+                </li>
+                <li>
+                  · {t('Pemegang sertifikasi JLPT N1', 'JLPT N1 certified')}
+                </li>
+                <li>
+                  ·{' '}
+                  {t(
+                    'Bekerja sebagai penerjemah di perusahaan Jepang',
+                    'Works as a translator at a Japanese company',
+                  )}
+                </li>
+              </ul>
             </div>
-            <ul className="space-y-1.5 text-sm leading-relaxed text-on-surface-variant">
-              <li>
-                ·{' '}
-                {t(
-                  'Lulusan Pendidikan Bahasa Jepang, Universitas Negeri Surabaya',
-                  'B.Ed. in Japanese Language Education, State University of Surabaya',
-                )}
-              </li>
-              <li>
-                · {t('Pemegang sertifikasi JLPT N1', 'JLPT N1 certified')}
-              </li>
-              <li>
-                ·{' '}
-                {t(
-                  'Bekerja sebagai penerjemah di perusahaan Jepang',
-                  'Works as a translator at a Japanese company',
-                )}
-              </li>
-            </ul>
+
             <a
               href={TEACHER_INSTAGRAM_URL}
               target="_blank"
@@ -438,6 +446,93 @@ export function ProfileAboutView({
                 aria-hidden="true"
               />
             </a>
+          </div>
+
+          {/* Partner Utama: Annisa Maulidiyah Rohmawati */}
+          <div className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
+            <div
+              aria-hidden={PARTNER_PROFILE_LOCKED ? 'true' : undefined}
+              className={`flex h-full flex-col justify-between gap-4 ${
+                PARTNER_PROFILE_LOCKED
+                  ? 'pointer-events-none select-none opacity-30 blur-[6px]'
+                  : ''
+              }`}
+            >
+              <div className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
+                    <img
+                      src="/assets/founders/founder-annisa.gif?v=2"
+                      alt="Animasi Partner Utama UtamaGo!, Annisa Maulidiyah Rohmawati"
+                      width={112}
+                      height={112}
+                      decoding="async"
+                      draggable={false}
+                      className="h-full w-full select-none object-contain object-bottom mix-blend-multiply"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-display text-base font-bold text-on-surface">
+                      Annisa Maulidiyah Rohmawati
+                    </h4>
+                    <p className="mt-0.5 text-xs font-semibold text-primary">
+                      {t('Partner Utama UtamaGo!', 'Main Partner of UtamaGo!')}
+                    </p>
+                  </div>
+                </div>
+                <ul className="space-y-1.5 text-sm leading-relaxed text-on-surface-variant">
+                  <li>
+                    · {t('Pemegang sertifikasi JLPT N2', 'JLPT N2 certified')}
+                  </li>
+                  <li>
+                    ·{' '}
+                    {t(
+                      'Bekerja sebagai staf front di hotel di Jepang',
+                      'Works as front-desk staff at a hotel in Japan',
+                    )}
+                  </li>
+                </ul>
+              </div>
+
+              <a
+                href={PARTNER_INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                tabIndex={PARTNER_PROFILE_LOCKED ? -1 : undefined}
+                onClick={() => vibrateTap()}
+                className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary sm:w-auto"
+              >
+                <Instagram className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>Instagram · {PARTNER_INSTAGRAM_HANDLE}</span>
+                <ExternalLink
+                  className="h-3.5 w-3.5 text-on-surface-variant"
+                  aria-hidden="true"
+                />
+              </a>
+            </div>
+
+            {PARTNER_PROFILE_LOCKED && (
+              <div
+                role="status"
+                aria-label={t(
+                  'Profil Partner Utama masih dikunci',
+                  'Main Partner profile is currently locked',
+                )}
+                className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-surface-container-low/55 p-6 text-center backdrop-blur-[2px]"
+              >
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-outline-variant bg-surface text-on-surface-variant shadow-xs">
+                  <Lock className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div className="space-y-0.5">
+                  <p className="font-display text-sm font-bold text-on-surface">
+                    {t('Partner Utama', 'Main Partner')}
+                  </p>
+                  <p className="text-xs text-on-surface-variant">
+                    {t('Profil masih dikunci', 'Profile currently locked')}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

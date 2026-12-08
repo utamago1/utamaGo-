@@ -116,8 +116,8 @@ export function LegalPrivacyModal({
             </h2>
             <p className="text-[11px] text-on-surface-variant">
               {t(
-                `Berlaku sejak ${LEGAL_EFFECTIVE_DATE_ID}`,
-                `Effective ${LEGAL_EFFECTIVE_DATE_EN}`,
+                `Diperbarui ${LEGAL_EFFECTIVE_DATE_ID} · Menyesuaikan fitur ${APP_VERSION}`,
+                `Updated ${LEGAL_EFFECTIVE_DATE_EN} · Reflects ${APP_VERSION}`,
               )}
             </p>
           </div>
@@ -182,6 +182,47 @@ export function LegalPrivacyModal({
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-on-surface-variant">
           {activeTab === 'privacy' && (
             <>
+              <section
+                aria-label={t('Ringkasan Cepat Privasi', 'Quick Privacy Summary')}
+                className="space-y-2 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+              >
+                <p className="font-display text-xs font-bold uppercase tracking-wider text-primary">
+                  {t('Ringkasan Singkat Privasi', 'Privacy at a Glance')}
+                </p>
+                <ul className="space-y-1 text-xs leading-relaxed text-on-surface-variant">
+                  <li>
+                    ·{' '}
+                    <strong className="text-on-surface">
+                      {t('100% Gratis & Tanpa Iklan Pelacak:', '100% Free & No Ad Tracking:')}
+                    </strong>{' '}
+                    {t(
+                      'Kami tidak menjual data pribadi dan tidak memasang pelacak iklan.',
+                      'We never sell personal data or run third-party ad trackers.',
+                    )}
+                  </li>
+                  <li>
+                    ·{' '}
+                    <strong className="text-on-surface">
+                      {t('Progres Aman di Perangkat & Akunmu:', 'Progress Safe on Device & Account:')}
+                    </strong>{' '}
+                    {t(
+                      'Hafalan, Tersimpan, catatan, dan skor latihan disimpan lokal & disinkronkan saat login.',
+                      'Flashcards, Saved items, notes, and scores are stored locally and synced when signed in.',
+                    )}
+                  </li>
+                  <li>
+                    ·{' '}
+                    <strong className="text-on-surface">
+                      {t('Kendali Penuh:', 'Full Control:')}
+                    </strong>{' '}
+                    {t(
+                      'Akun & seluruh data bisa dihapus permanen kapan saja langsung dari aplikasi.',
+                      'Your account and all data can be permanently deleted anytime in-app.',
+                    )}
+                  </li>
+                </ul>
+              </section>
+
               <section className="space-y-2">
                 <h3 className="font-display text-base font-bold text-on-surface">
                   {t('1. Data yang Kami Kumpulkan', '1. Data We Collect')}
@@ -192,17 +233,17 @@ export function LegalPrivacyModal({
                       {t('Informasi Akun:', 'Account Information:')}
                     </strong>{' '}
                     {t(
-                      'Alamat email, username, nama panggilan (opsional), preferensi avatar, serta target level JLPT dan durasi belajar harian.',
+                      'Alamat email, username, nama panggilan (opsional), preferensi avatar, target level JLPT, dan target durasi belajar harian.',
                       'Email address, username, optional display name, avatar preference, target JLPT level, and daily study goal.',
                     )}
                   </li>
                   <li>
                     <strong className="text-on-surface">
-                      {t('Progres Belajar:', 'Study Progress:')}
+                      {t('Progres & Preferensi Belajar:', 'Study Progress & Preferences:')}
                     </strong>{' '}
                     {t(
-                      'Riwayat review kartu Anki (SRS), XP, streak harian, dan hasil latihan disimpan di perangkat (localStorage) dan disinkronkan ke Firebase Cloud Firestore untuk akun yang masuk.',
-                      'Anki SRS review history, XP, daily streaks, and practice results stored locally on your device and synced to Firebase Cloud Firestore when signed in.',
+                      'Riwayat Kartu Hafalan (Anki SRS), materi yang ditandai dipelajari, item Tersimpan (bookmark & catatan pribadi), riwayat Terakhir Dibuka, XP, streak harian, hasil kuis/Try Out, serta preferensi tampilan dan kecepatan suara. Data disimpan lokal di perangkat (localStorage) dan disinkronkan ke Firebase Cloud Firestore saat kamu masuk ke akun.',
+                      'Flashcard (Anki SRS) review history, completed lessons, Saved items (bookmarks & personal notes), Recently Opened shortcuts, XP, daily streaks, quiz/Try Out scores, and display/audio preferences. Data is stored locally on your device (localStorage) and synced to Firebase Cloud Firestore when signed in.',
                     )}
                   </li>
                   <li>
@@ -231,14 +272,44 @@ export function LegalPrivacyModal({
 
               <section className="space-y-2">
                 <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('3. Layanan Pihak Ketiga', '3. Third-Party Services')}
+                  {t('3. Layanan Pihak Ketiga & Sumber Materi', '3. Third-Party Services & Resources')}
                 </h3>
-                <p className="text-[13px]">
-                  {t(
-                    'UtamaGo! menggunakan Google Firebase (Authentication & Cloud Firestore) untuk autentikasi akun dan penyimpanan progres belajar secara aman sesuai aturan akses pemilik akun.',
-                    'UtamaGo! uses Google Firebase (Authentication & Cloud Firestore) for secure account authentication and owner-scoped progress storage.',
-                  )}
-                </p>
+                <ul className="space-y-1.5 pl-4 text-[13px] list-disc">
+                  <li>
+                    <strong className="text-on-surface">Google Firebase:</strong>{' '}
+                    {t(
+                      'Digunakan untuk autentikasi akun (Authentication) dan penyimpanan progres cloud (Cloud Firestore) dengan aturan akses khusus pemilik akun.',
+                      'Used for secure account authentication and owner-scoped cloud progress storage (Cloud Firestore).',
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Suara Pelafalan & Audio Try Out:', 'Pronunciation Audio & Try Out Audio:')}
+                    </strong>{' '}
+                    {t(
+                      'Teks singkat bahasa Jepang diproses melalui layanan suara pelafalan (TTS) atau suara bawaan perangkat tanpa menyertakan identitas pribadi, dan hasilnya disimpan sementara di cache perangkat. Audio Choukai Try Out dimuat dari server audio eksternal.',
+                      'Short Japanese study phrases are processed via speech synthesis without personal identifiers and cached locally. Full-length Try Out Choukai audio is streamed from external audio hosting.',
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Data Urutan Goresan Kanji (KanjiVG):', 'Kanji Stroke Order Data (KanjiVG):')}
+                    </strong>{' '}
+                    {t(
+                      'Animasi urutan goresan (kakijun) Kanji memuat file grafik SVG terbuka dari KanjiVG (lisensi CC BY-SA 3.0) dan menyimpannya di cache perangkat; tidak ada data pengguna yang dikirim.',
+                      'Kanji stroke-order (kakijun) animations fetch open KanjiVG SVG stroke data (CC BY-SA 3.0) and cache it locally; no user data is transmitted.',
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Tautan Eksternal UtamaGo!:', 'External UtamaGo! Links:')}
+                    </strong>{' '}
+                    {t(
+                      'Tautan opsional ke UtamaGo! CV, UtamaGo! KK, dan Instagram pengajar dibuka di luar aplikasi dan tunduk pada kebijakan layanan masing-masing.',
+                      'Optional links to UtamaGo! CV, UtamaGo! KK, and teacher Instagram profiles open externally and follow their own privacy policies.',
+                    )}
+                  </li>
+                </ul>
               </section>
 
               <section className="space-y-2">
@@ -303,8 +374,8 @@ export function LegalPrivacyModal({
                 </h3>
                 <p className="text-[13px]">
                   {t(
-                    'Seluruh skor Try Out, indikator kesiapan, serta pembahasan soal di UtamaGo! bertujuan sebagai evaluasi latihan mandiri dan bukan sertifikat ataupun jaminan kelulusan ujian JLPT resmi.',
-                    'All Try Out scores, readiness indicators, and explanations in UtamaGo! are for independent practice evaluation only and do not constitute an official certificate or guarantee of passing the JLPT.',
+                    'Seluruh materi N5–N1, panduan Bahasa Kerja Jepang, Konverter Angka/Jam/Tanggal/Yen (dengan kurs perkiraan yang dapat diatur manual), skor Try Out, dan pembahasan di UtamaGo! bertujuan sebagai alat bantu belajar mandiri dan bukan sertifikat ataupun referensi transaksi keuangan resmi.',
+                    'All N5–N1 lessons, Workplace Japanese guides, Number/Time/Date/Yen converters (using customizable estimate rates), Try Out scores, and explanations in UtamaGo! are for independent educational practice only and do not constitute official certification or financial rate advice.',
                   )}
                 </p>
               </section>
@@ -327,8 +398,8 @@ export function LegalPrivacyModal({
                 </h3>
                 <p className="text-[13px]">
                   {t(
-                    'Kami terus menyempurnakan materi N5–N1, perbaikan audio, serta fitur latihan secara berkala agar pengalaman belajarmu semakin akurat dan nyaman.',
-                    'We continuously refine N5–N1 materials, audio, and study tools so your learning experience remains accurate and reliable.',
+                    'Kami terus menyempurnakan materi N5–N1, animasi goresan, audio pelafalan, serta fitur latihan secara berkala. Riwayat perubahan aplikasi dapat dilihat kapan saja melalui Profil → Tentang UtamaGo! → Catatan Pembaruan.',
+                    'We continuously refine N5–N1 materials, stroke animations, pronunciation audio, and study tools. Release history can be viewed anytime under Profile → About UtamaGo! → Changelog.',
                   )}
                 </p>
               </section>

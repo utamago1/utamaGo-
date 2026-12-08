@@ -315,42 +315,48 @@ export const FAQS: FaqItem[] = [
     id: 'faq-1',
     question: 'Apa saja materi dan fitur gratis di UtamaGo! saat ini?',
     answer:
-      'Semua fitur UtamaGo! 100% gratis: 10 deck Anki independen untuk Kosakata N5–N1 (7.413 kartu) dan Bunpou N5–N1 (553 pola), materi Bunpou per bab lengkap komparasi pola mirip lintas level, Kamus Kosakata N5–N1, Studio Tulis Kanji & Kana dengan urutan coretan, 12 stage Tantangan Level N5–N1 (khusus N3–N1 sudah full bahasa Jepang), Detektor Kelemahan JLPT, serta 15 paket Try Out terverifikasi (5 N3, 6 N2, dan 4 N1) lengkap kunci jawaban resmi, audio, dan transkrip Choukai.',
+      'Semua fitur UtamaGo! 100% gratis dan seluruh level N5–N1 bisa langsung diakses: materi Kana (Hiragana & Katakana dengan animasi urutan goresan), Kanji N5–N1 + Non-JLPT (animasi kakijun otomatis, suara bacaan On\'yomi/Kun\'yomi, dan panduan Kanji Mirip), Kosakata N5–N1 (dengan Dengar Otomatis & Sembunyikan Arti), Bunpou N5–N1 (dengan pembeda pola mirip), Fondasi (perubahan kata, partikel, hitungan, bahasa sopan), Kartu Hafalan (Anki SRS), Kamus lengkap, Kuis Cepat 5 soal di setiap bab, Arena Tantangan, 15 paket Try Out terverifikasi (N3, N2, N1), Bahasa Kerja Jepang, serta Konverter Angka, Jam, Tanggal & Yen.',
   },
   {
     id: 'faq-2',
-    question: 'Bagaimana cara memakai Anki & belajar khusus materi Favorit/Bookmark?',
+    question: 'Bagaimana cara memakai Kartu Hafalan (Anki) dan halaman Tersimpan?',
     answer:
-      'Buka tab Anki tanpa perlu instal aplikasi lain, pilih Kosakata atau Bunpou N5–N1, lalu mulai sesi belajar (geser kanan jika hafal, geser kiri untuk ulangi, atau tekan tombol Lagi/Sulit/Bagus/Mudah). Kamu juga bisa menandai kartu atau pola penting dengan ikon Bookmark/Favorit di Anki, Bunpou, dan Kamus—bahkan menambahkan catatan pribadi—lalu memfilter tab Favorit kapan saja untuk sesi review khusus.',
+      'Di tab Hafalan, pilih Kosakata atau Bunpou N5–N1 untuk mulai mengulang kartu tanpa perlu instal aplikasi tambahan. Geser kanan jika sudah hafal, geser kiri untuk mengulang, atau tekan tombol Lagi/Sulit/Bagus/Mudah. Kamu juga bisa menandai Kanji, Kosakata, atau Bunpou penting dengan ikon Favorit serta menulis catatan pribadi—semua item yang kamu simpan otomatis terkumpul rapi di halaman Tersimpan (menu Profil) agar mudah diulang kapan saja.',
   },
   {
     id: 'faq-3',
-    question: 'Paket Try Out JLPT apa saja yang sudah terbuka & bagaimana cara melihat transkrip Choukai?',
+    question: 'Bagaimana cara melatih urutan goresan (kakijun) dan uji hafalan per bab?',
     answer:
-      'Saat ini 15 paket soal asli terverifikasi sudah terbuka di tab Tryout: 5 paket JLPT N3 (2010.07–2012.12), 6 paket JLPT N2 (2010.07–2012.12), dan 4 paket JLPT N1 (2010.07–2011.12). Paket tahun lainnya masih dalam proses verifikasi soal & kunci resmi. Setiap paket memiliki Moji-Goi & Bunpou, Dokkai, serta Choukai dengan pemutar audio resmi. Transkrip Choukai (聴力原文) otomatis terbuka di halaman evaluasi setelah kamu mengumpulkan jawaban.',
+      'Saat membuka detail huruf di materi Kana atau Kanji, animasi urutan goresan (kakijun) akan otomatis diputar dan bisa diulang, dijeda, dijalankan per langkah, atau diperlambat. Untuk menguji hafalan di dalam bab, aktifkan tombol "Sembunyikan Arti" di bab Kanji atau Kosakata, gunakan "Dengar Otomatis" di Kosakata untuk belajar sambil mendengarkan, lalu kerjakan "Kuis Cepat (5 soal)" yang tersedia di setiap bab Kanji, Kosakata, dan Bunpou.',
   },
   {
     id: 'faq-4',
-    question: 'Bagaimana cara mengatur suara Cowok/Cewek, kecepatan baca, dan Mode Malam?',
+    question: 'Paket Try Out JLPT apa saja yang tersedia & di mana melihat transkrip Choukai?',
     answer:
-      'Ketuk ikon Pengaturan (gerigi) di pojok kanan atas untuk memilih gaya suara Jepang Cowok atau Cewek, kecepatan pelafalan (0.6x–1.3x), ukuran huruf, dan tema tampilan (Terang, Malam, atau Sistem). Untuk ganti cepat antara Mode Terang dan Mode Malam, kamu juga bisa langsung menekan ikon matahari/bulan di bilah atas aplikasi.',
+      'Tersedia 15 paket soal asli terverifikasi di tab Try Out: 5 paket JLPT N3 (2010.07–2012.12), 6 paket JLPT N2 (2010.07–2012.12), dan 4 paket JLPT N1 (2010.07–2011.12). Setiap paket mencakup Moji-Goi & Bunpou, Dokkai, serta Choukai dengan pemutar audio. Transkrip Choukai (聴力原文) dan pembahasan otomatis terbuka di halaman hasil setelah kamu mengumpulkan jawaban.',
   },
   {
     id: 'faq-5',
-    question: 'Apakah UtamaGo! bisa dipakai secara offline?',
+    question: 'Bagaimana cara mengatur kecepatan suara, suara Cowok/Cewek, dan Mode Malam?',
     answer:
-      'Ya, sebagian besar fitur—seperti seluruh deck Anki N5–N1, materi Bunpou N5–N1, Kamus, Studio Tulis Kanji & Kana, Tantangan Level, serta soal teks dan transkrip Try Out—tersimpan lokal di perangkatmu. Audio pelafalan kata/kalimat yang sudah pernah diputar otomatis di-cache untuk pemutaran offline, sedangkan audio Choukai Try Out berdurasi penuh memerlukan koneksi internet.',
+      'Di halaman materi (Kana, Kosakata, Bunpou, Fondasi, Bahasa Kerja, dan Konverter Angka), kamu bisa langsung mengetuk tombol kecepatan suara (0.75x Lambat / 1x Normal) dalam 1 ketukan. Untuk pengaturan lebih lengkap—seperti suara Jepang Cowok/Cewek, kecepatan 0.6x–1.3x, ukuran huruf, Mode Mahir (sembunyikan romaji), dan Mode Terang/Malam—ketuk ikon Pengaturan (gerigi) di pojok kanan atas.',
   },
   {
     id: 'faq-6',
-    question: 'Bagaimana cara menghubungi pengajar atau melaporkan kendala?',
+    question: 'Apakah UtamaGo! bisa dipakai secara offline?',
     answer:
-      'Jika kamu menemukan kesalahan soal, bug, atau ingin bertanya seputar belajar JLPT, kamu bisa mengirim laporan lewat menu Lapor Bug & Saran, menghubungi pengajar melalui Instagram @ryan_lief, atau mengirim email ke utamaryan1@gmail.com. Kamu juga dapat mengelola privasi dan menghapus akun kapan saja melalui menu Profil atau Pengaturan.',
+      'Ya, sebagian besar fitur—termasuk materi Kana, Kanji, Kosakata, Bunpou, Fondasi, Kartu Hafalan, Kamus, Latihan Menulis, Bahasa Kerja, Konverter Angka/Yen, Arena Tantangan, serta soal teks dan transkrip Try Out—tersimpan lokal di perangkatmu. Animasi kakijun Kana tersedia 100% offline, sedangkan animasi kakijun Kanji dan suara pelafalan yang sudah pernah dibuka otomatis disimpan di cache untuk pemakaian berikutnya. Audio Choukai Try Out berdurasi penuh memerlukan koneksi internet.',
   },
   {
     id: 'faq-7',
+    question: 'Bagaimana cara melihat pembaruan aplikasi, menghubungi pengajar, atau lapor bug?',
+    answer:
+      'Kamu bisa melihat daftar pembaruan terbaru di Profil → Tentang UtamaGo! → Catatan Pembaruan (Changelog). Jika menemukan kesalahan materi, bug, atau ingin bertanya seputar belajar bahasa Jepang, gunakan menu Lapor Bug & Saran, hubungi pengajar lewat Instagram @ryan_lief, atau kirim email ke utamaryan1@gmail.com.',
+  },
+  {
+    id: 'faq-8',
     question: 'Apakah hasil Try Out UtamaGo! adalah skor resmi JLPT?',
     answer:
-      'Tidak. UtamaGo! adalah aplikasi persiapan belajar gratis dan bukan penyelenggara resmi JLPT. Skor Try Out, estimasi level, dan Detektor Kelemahan berfungsi sebagai bahan evaluasi latihan mandiri.',
+      'Tidak. UtamaGo! adalah aplikasi belajar mandiri gratis dan bukan penyelenggara resmi JLPT (tidak berafiliasi dengan The Japan Foundation maupun JEES). Skor Try Out, estimasi level, dan Analisis Kelemahan hanya digunakan sebagai bahan evaluasi latihan mandiri.',
   },
 ];

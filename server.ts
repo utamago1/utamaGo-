@@ -8,6 +8,11 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import { sanitizeTryOutExplanation } from './src/utils/antiSlopFilter';
+import {
+  APP_VERSION,
+  LEGAL_EFFECTIVE_DATE_ID,
+  SUPPORT_EMAIL,
+} from './src/utils/appLegal';
 
 dotenv.config();
 
@@ -3569,39 +3574,49 @@ async function startServer() {
           description:
             'Kebijakan Privasi resmi aplikasi belajar bahasa Jepang dan persiapan JLPT UtamaGo!.',
           heading: 'Kebijakan Privasi UtamaGo! (Privacy Policy)',
-          updatedLabel: 'Berlaku sejak 2 Desember 2026 · Pengembang: UtamaGo! (Ryan Alief Utama)',
+          updatedLabel: `Versi ${APP_VERSION} · Diperbarui ${LEGAL_EFFECTIVE_DATE_ID} · Pengembang: UtamaGo! (Ryan Alief Utama)`,
           alternateHref: '/delete-account',
           alternateLabel: 'Panduan Hapus Akun Permanen',
           bodyHtml: `
-            <p>Kebijakan Privasi ini menjelaskan bagaimana <strong>UtamaGo!</strong> mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pengguna saat kamu menggunakan aplikasi web maupun aplikasi Android UtamaGo!.</p>
+            <p>Kebijakan Privasi ini menjelaskan bagaimana <strong>UtamaGo! (${APP_VERSION})</strong> mengumpulkan, menggunakan, menyimpan, dan melindungi informasi pengguna saat kamu menggunakan aplikasi web maupun aplikasi Android UtamaGo!.</p>
+
+            <div class="callout">
+              <p><strong>Ringkasan Singkat:</strong> UtamaGo! 100% gratis tanpa iklan pelacak dan tidak pernah menjual data pribadi. Progres belajar (Kartu Hafalan, Tersimpan, catatan, kuis, dan Try Out) disimpan lokal di perangkat dan disinkronkan ke akunmu saat login, serta dapat dihapus permanen kapan saja.</p>
+            </div>
 
             <h2>1. Data yang Kami Kumpulkan</h2>
             <ul>
               <li><strong>Informasi Akun:</strong> Alamat email, username, nama panggilan (opsional), preferensi avatar, level JLPT saat ini &amp; target, serta target durasi belajar harian.</li>
-              <li><strong>Progres Pembelajaran:</strong> Jadwal dan status kartu flashcard Anki (SRS), XP, streak harian, riwayat tantangan, dan catatan belajar yang disimpan secara lokal di perangkat (<code>localStorage</code>) serta disinkronkan ke Google Firebase Cloud Firestore saat kamu masuk ke akun.</li>
+              <li><strong>Progres &amp; Preferensi Belajar:</strong> Jadwal dan status Kartu Hafalan (Anki SRS), materi yang ditandai dipelajari, item Tersimpan (bookmark &amp; catatan pribadi), riwayat Terakhir Dibuka, XP, streak harian, hasil Kuis Cepat/Arena/Try Out, serta preferensi tampilan dan kecepatan suara. Data disimpan lokal di perangkat (<code>localStorage</code>) dan disinkronkan ke Google Firebase Cloud Firestore saat kamu masuk ke akun.</li>
               <li><strong>Laporan Bug &amp; Masukan (Opsional):</strong> Kategori laporan, isi pesan, dan konteks halaman aktif yang hanya dikirim apabila pengguna secara sukarela mengisi formulir Lapor Bug &amp; Saran.</li>
             </ul>
 
             <h2>2. Tujuan Penggunaan Data</h2>
             <ul>
               <li>Menyediakan autentikasi akun (masuk, daftar, dan reset kata sandi).</li>
-              <li>Menyinkronkan progres belajar dan deck Anki lintas perangkat.</li>
-              <li>Menyimpan preferensi tampilan (bahasa ID/EN, tema terang/gelap, kecepatan suara Jepang).</li>
+              <li>Menyinkronkan progres belajar, materi tersimpan, dan Kartu Hafalan lintas perangkat.</li>
+              <li>Menyimpan preferensi tampilan (bahasa ID/EN, tema terang/gelap, Mode Mahir, kecepatan suara Jepang).</li>
               <li>Menanggapi laporan kesalahan materi atau bug teknis dari pengguna.</li>
             </ul>
 
-            <h2>3. Keamanan Data &amp; Layanan Pihak Ketiga</h2>
-            <p>UtamaGo! <strong>tidak menjual data pribadi</strong> pengguna kepada pihak mana pun dan <strong>tidak memasang pelacak iklan pihak ketiga</strong>. Seluruh pengiriman data dienkripsi menggunakan HTTPS/TLS. Penyimpanan akun dan progres cloud dikelola melalui <strong>Google Firebase (Authentication &amp; Cloud Firestore)</strong> dengan aturan akses berbasis pemilik akun (owner-only security rules).</p>
+            <h2>3. Keamanan Data, Layanan Pihak Ketiga &amp; Sumber Materi</h2>
+            <p>UtamaGo! <strong>tidak menjual data pribadi</strong> pengguna kepada pihak mana pun dan <strong>tidak memasang pelacak iklan pihak ketiga</strong>. Seluruh pengiriman data dienkripsi menggunakan HTTPS/TLS.</p>
+            <ul>
+              <li><strong>Google Firebase:</strong> Digunakan untuk autentikasi akun (Authentication) dan penyimpanan progres cloud (Cloud Firestore) dengan aturan akses berbasis pemilik akun (owner-only security rules).</li>
+              <li><strong>Suara Pelafalan (TTS) &amp; Audio Try Out:</strong> Frasa singkat bahasa Jepang diproses untuk suara pelafalan tanpa data pribadi dan di-cache secara lokal. Audio Choukai Try Out berdurasi penuh dimuat dari server audio eksternal.</li>
+              <li><strong>Data Urutan Goresan Kanji (KanjiVG):</strong> Animasi kakijun Kanji memuat data grafik SVG terbuka dari KanjiVG (CC BY-SA 3.0) dan menyimpannya di cache perangkat tanpa mengirim data pengguna.</li>
+              <li><strong>Tautan Aplikasi Lain:</strong> Tautan opsional ke UtamaGo! CV, UtamaGo! KK, dan Instagram pengajar dibuka di luar aplikasi dan mengikuti kebijakan privasi masing-masing layanan.</li>
+            </ul>
 
             <h2>4. Hak Pengguna &amp; Penghapusan Akun</h2>
             <p>Kamu dapat menghapus akun beserta seluruh data belajar secara permanen kapan saja langsung dari dalam aplikasi melalui <strong>Profil / Pengaturan &rarr; Hapus Akun Permanen</strong>, atau mengikuti panduan di halaman <a href="/delete-account">/delete-account</a>. Data yang dihapus melalui fitur aplikasi akan dihapus segera (retensi 0 hari).</p>
 
             <div class="callout">
-              <p><strong>Disclaimer Non-Afiliasi JLPT:</strong> UtamaGo! adalah aplikasi belajar mandiri independen dan bukan penyelenggara resmi ujian JLPT. UtamaGo! tidak berafiliasi dengan The Japan Foundation maupun Japan Educational Exchanges and Services (JEES).</p>
+              <p><strong>Disclaimer Non-Afiliasi JLPT:</strong> UtamaGo! adalah aplikasi belajar mandiri independen dan bukan penyelenggara resmi ujian JLPT. UtamaGo! tidak berafiliasi dengan The Japan Foundation maupun Japan Educational Exchanges and Services (JEES). Materi Bahasa Kerja, Konverter Angka/Yen (kurs estimasi), dan skor Try Out hanya untuk latihan mandiri.</p>
             </div>
 
             <h2>5. Kontak Pengembang (Privacy Contact)</h2>
-            <p>Jika ada pertanyaan terkait privasi atau permintaan penghapusan data, hubungi kami melalui email: <a href="mailto:utamaryan1@gmail.com">utamaryan1@gmail.com</a>.</p>
+            <p>Jika ada pertanyaan terkait privasi atau permintaan penghapusan data, hubungi kami melalui email: <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
           `,
         }),
       );
@@ -3618,7 +3633,7 @@ async function startServer() {
           description:
             'Langkah penghapusan akun dan data permanen untuk pengguna aplikasi UtamaGo!.',
           heading: 'Penghapusan Akun & Data UtamaGo! (Account Deletion)',
-          updatedLabel: 'Berlaku sejak 2 Desember 2026 · Pengembang: UtamaGo! (Ryan Alief Utama)',
+          updatedLabel: `Versi ${APP_VERSION} · Diperbarui ${LEGAL_EFFECTIVE_DATE_ID} · Pengembang: UtamaGo! (Ryan Alief Utama)`,
           alternateHref: '/privacy-policy',
           alternateLabel: 'Baca Kebijakan Privasi',
           bodyHtml: `

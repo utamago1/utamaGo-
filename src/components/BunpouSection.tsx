@@ -63,6 +63,7 @@ import {
   resolveItemStatus,
   type BeginnerProgressObject,
 } from '../utils/beginnerProgress';
+import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
 import { SpeechControlBar } from './SpeechControlBar';
 import { StudyNotePanel } from './StudyNotePanel';
 import { TermInfoButton } from './TermInfoButton';
@@ -744,13 +745,16 @@ export function BunpouSection({
 
           {activeItem.examples.length > 0 && (
             <div className="space-y-3 border-t border-outline-variant pt-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-xs font-medium text-on-surface-variant">
-                  Contoh Kalimat
-                </p>
-                <span className="text-xs text-on-surface-variant">
-                  Sorotan merah menandai pola
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-on-surface-variant">
+                    Contoh Kalimat
+                  </p>
+                  <p className="text-[11px] text-on-surface-variant">
+                    Sorotan merah menandai pola
+                  </p>
+                </div>
+                <QuickSpeechRateToggle compact />
               </div>
               <ol className="divide-y divide-outline-variant">
                 {activeItem.examples.map((ex, idx) => (
@@ -1202,9 +1206,12 @@ export function BunpouSection({
 
                   {entry.exampleJp && (
                     <div className="space-y-1.5 border-t border-outline-variant pt-3.5">
-                      <p className="text-xs font-medium text-on-surface-variant">
-                        Contoh Kalimat
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium text-on-surface-variant">
+                          Contoh Kalimat
+                        </p>
+                        <QuickSpeechRateToggle compact />
+                      </div>
                       <HighlightedJapaneseText
                         sentence={entry.exampleJp}
                         target={entry.pattern}
