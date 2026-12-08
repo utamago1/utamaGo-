@@ -9,8 +9,10 @@ import {
   HelpCircle,
   Lightbulb,
   Loader2,
+  Maximize2,
   RefreshCw,
   Square,
+  X,
   XCircle,
 } from 'lucide-react';
 import type { TryOutFormItem } from '../data/tryOutN2Data';
@@ -87,6 +89,12 @@ export function TryOutWrongReviewSection({
   const [batchProgress, setBatchProgress] = useState<{
     done: number;
     total: number;
+  } | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<{
+    src: string;
+    alt: string;
+    w: number;
+    h: number;
   } | null>(null);
 
   const mountedRef = useRef(true);
@@ -386,7 +394,20 @@ export function TryOutWrongReviewSection({
 
               {/* Optional Illustration */}
               {matchedChoice?.image && (
-                <div className="flex justify-center rounded-xl border border-outline-variant bg-paper-art p-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setZoomedImage({
+                      src: matchedChoice.image!.src,
+                      alt: `Ilustrasi ${wrong.label} — ${partTitle}`,
+                      w: matchedChoice.image!.w,
+                      h: matchedChoice.image!.h,
+                    });
+                  }}
+                  aria-label={`Perbesar ilustrasi ${wrong.label}`}
+                  className="group relative flex w-full cursor-zoom-in justify-center rounded-xl border border-outline-variant bg-paper-art p-2.5 focus:outline-none focus:ring-2 focus:ring-primary"
+                >
                   <img
                     src={matchedChoice.image.src}
                     alt={`Ilustrasi ${wrong.label} — ${partTitle}`}
@@ -397,9 +418,13 @@ export function TryOutWrongReviewSection({
                     referrerPolicy="no-referrer"
                     draggable={false}
                     onContextMenu={(e) => e.preventDefault()}
-                    className="mx-auto h-auto max-h-[240px] w-auto max-w-full select-none rounded-lg object-contain mix-blend-multiply"
+                    className="mx-auto h-auto max-h-[260px] w-auto max-w-full select-none rounded-lg object-contain mix-blend-multiply"
                   />
-                </div>
+                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg bg-surface-container-low/95 px-2 py-1 text-[11px] font-bold text-on-surface shadow-xs ring-1 ring-outline-variant">
+                    <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Perbesar</span>
+                  </span>
+                </button>
               )}
 
               {/* Options Comparison */}
@@ -722,6 +747,48 @@ export function TryOutWrongReviewSection({
           );
         })}
       </div>
+
+      {zoomedImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={zoomedImage.alt}
+          onClick={() => setZoomedImage(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-black/10 px-4 py-2.5">
+              <p className="truncate text-xs font-bold text-neutral-800">
+                {zoomedImage.alt}
+              </p>
+              <button
+                type="button"
+                onClick={() => setZoomedImage(null)}
+                aria-label="Tutup pratinjau gambar"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto bg-white p-3 sm:p-5">
+              <img
+                src={zoomedImage.src}
+                alt={zoomedImage.alt}
+                width={zoomedImage.w}
+                height={zoomedImage.h}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                onContextMenu={(e) => e.preventDefault()}
+                className="mx-auto h-auto w-full select-none object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

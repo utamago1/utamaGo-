@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -42,6 +42,14 @@ export function DifficultDrillModal({
   const [reviewCount, setReviewCount] = useState(0);
   const [requeuedCount, setRequeuedCount] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const speechSupported = useMemo(() => isJapaneseSpeechSupported(), []);
   const currentEntry = queue[0] ?? null;

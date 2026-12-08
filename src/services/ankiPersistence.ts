@@ -3,12 +3,18 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
+import {
+  makeAnkiCustomizationKey,
+  type AnkiCardCustomization,
+  type AnkiCustomCardsMap,
+} from '../utils/ankiCustomCards';
 import {
   ANKI_DECK_META,
   createEmptyAnkiEngineState,
@@ -523,5 +529,131 @@ export async function resetDeckProgressInFirestore(params: {
     });
   } catch (error) {
     console.warn('Reset deck Anki di Firestore tertunda:', error);
+  }
+}
+
+function serializeCustomCardDoc(
+  userId: string,
+  item: AnkiCardCustomization,
+) {
+  return {
+    userId,
+    cardId: (item.cardId || '').slice(0, 200),
+    deckId: item.deckId,
+    action: item.action,
+    word: (item.word || '').slice(0, 120),
+    readingTerm: (item.readingTerm || '').slice(0, 250),
+    furigana: (item.furigana || '').slice(0, 120),
+    meaning: (item.meaning || '').slice(0, 300),
+    partOfSpeech: (item.partOfSpeech || '').slice(0, 60),
+    formula: (item.formula || '').slice(0, 240),
+    note: (item.note || '').slice(0, 400),
+    exampleJp: (item.exampleJp || '').slice(0, 260),
+    exampleId: (item.exampleId || '').slice(0, 260),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+/**
+ * Loads all user-created, edited, and soft-deleted Anki card customizations from Firestore.
+ */
+export async function loadAnkiCustomCardsFromFirestore(
+  userId: string,
+): Promise<AnkiCustomCardsMap | null> {
+  if (!isValidAuthenticatedUid(userId)) return null;
+
+  const customPath = `users/${userId}/ankiCustomCards`;
+  let snap;
+  try {
+    snap = await getDocs(
+      query(
+        collection(db, customPath),
+        where('userId', '==', userId),
+        limit(500),
+      ),
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, customPath);
+  }
+
+  const map: AnkiCustomCardsMap = {};
+  snap.forEach((docSnap) => {
+    const data = docSnap.data();
+    if (typeof data.cardId !== 'string' || !data.cardId) return;
+    if (!isValidAnkiDeckId(data.deckId)) return;
+    const action =
+      data.action === 'custom' ||
+      data.action === 'edit' ||
+      data.action === 'delete'
+        ? data.action
+        : null;
+    if (!action) return;
+
+    let updatedIso = new Date().toISOString();
+    if (
+      data.updatedAt &&
+      typeof data.updatedAt === 'object' &&
+      typeof (data.updatedAt as { toDate?: () => Date }).toDate === 'function'
+    ) {
+      updatedIso = (data.updatedAt as { toDate: () => Date }).toDate().toISOString();
+    } else if (typeof data.updatedAt === 'string' && data.updatedAt) {
+      updatedIso = data.updatedAt;
+    }
+
+    const key = makeAnkiCustomizationKey(data.deckId, data.cardId);
+    map[key] = {
+      cardId: data.cardId,
+      deckId: data.deckId,
+      action,
+      word: typeof data.word === 'string' ? data.word : '',
+      readingTerm: typeof data.readingTerm === 'string' ? data.readingTerm : '',
+      furigana: typeof data.furigana === 'string' ? data.furigana : '',
+      meaning: typeof data.meaning === 'string' ? data.meaning : '',
+      partOfSpeech: typeof data.partOfSpeech === 'string' ? data.partOfSpeech : '',
+      formula: typeof data.formula === 'string' ? data.formula : '',
+      note: typeof data.note === 'string' ? data.note : '',
+      exampleJp: typeof data.exampleJp === 'string' ? data.exampleJp : '',
+      exampleId: typeof data.exampleId === 'string' ? data.exampleId : '',
+      updatedAt: updatedIso,
+    };
+  });
+
+  return map;
+}
+
+/**
+ * Creates or updates a single Anki card customization (custom card, edited built-in card, or built-in deletion marker).
+ */
+export async function saveAnkiCustomCardToFirestore(
+  userId: string,
+  item: AnkiCardCustomization,
+): Promise<void> {
+  if (!isValidAuthenticatedUid(userId) || !item.cardId) return;
+
+  const docId = toAnkiCardDocId(item.deckId, item.cardId);
+  const path = `users/${userId}/ankiCustomCards/${docId}`;
+  try {
+    await setDoc(doc(db, path), serializeCustomCardDoc(userId, item));
+  } catch (error) {
+    console.warn('Sinkronisasi kartu kustom Anki ke Firestore tertunda:', error);
+  }
+}
+
+/**
+ * Deletes an Anki card customization doc from Firestore (e.g., deleting a custom card or restoring a built-in card).
+ */
+export async function deleteAnkiCustomCardFromFirestore(
+  userId: string,
+  deckId: AnkiDeckId,
+  cardId: string,
+): Promise<void> {
+  if (!isValidAuthenticatedUid(userId) || !cardId) return;
+
+  const docId = toAnkiCardDocId(deckId, cardId);
+  const path = `users/${userId}/ankiCustomCards/${docId}`;
+  try {
+    await deleteDoc(doc(db, path));
+  } catch (error) {
+    console.warn('Penghapusan kartu kustom Anki di Firestore tertunda:', error);
   }
 }

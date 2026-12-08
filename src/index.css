@@ -25,6 +25,9 @@
   --m3-warning: #b45309;
   --m3-warning-container: #fffbeb;
   --m3-on-warning-container: #92400e;
+  --m3-error: #dc2626;
+  --m3-error-container: #fef2f2;
+  --m3-on-error-container: #991b1b;
   --m3-outline: #d6d3cb;
   --m3-outline-variant: #e8e5de;
   --m3-paper-art: #f6f5f0;
@@ -35,33 +38,36 @@
 html.dark,
 .dark {
   color-scheme: dark;
-  --m3-surface: #121214;
-  --m3-surface-dim: #0d0d0f;
-  --m3-surface-container-low: #1a1a1e;
-  --m3-surface-container: #222227;
-  --m3-surface-container-high: #2b2b32;
-  --m3-on-surface: #f3f2ee;
-  --m3-on-surface-variant: #a8a6a1;
+  --m3-surface: #0f1012;
+  --m3-surface-dim: #0a0b0d;
+  --m3-surface-container-low: #18191e;
+  --m3-surface-container: #22232a;
+  --m3-surface-container-high: #2d2e37;
+  --m3-on-surface: #f4f3ef;
+  --m3-on-surface-variant: #b3b1ac;
   --m3-primary: #ef4444;
   --m3-primary-hover: #dc2626;
   --m3-on-primary: #ffffff;
-  --m3-primary-container: #381719;
+  --m3-primary-container: #3a1719;
   --m3-on-primary-container: #fecaca;
-  --m3-secondary-container: #25252b;
-  --m3-on-secondary-container: #e6e4df;
-  --m3-inverse-surface: #f3f2ee;
+  --m3-secondary-container: #262730;
+  --m3-on-secondary-container: #e8e6e1;
+  --m3-inverse-surface: #f4f3ef;
   --m3-inverse-on-surface: #18181a;
   --m3-success: #10b981;
-  --m3-success-container: #0d2b22;
+  --m3-success-container: #0d2e24;
   --m3-on-success-container: #a7f3d0;
   --m3-warning: #f59e0b;
-  --m3-warning-container: #33220a;
+  --m3-warning-container: #36240a;
   --m3-on-warning-container: #fde68a;
-  --m3-outline: #3c3c44;
-  --m3-outline-variant: #28282f;
+  --m3-error: #f87171;
+  --m3-error-container: #3f1518;
+  --m3-on-error-container: #fecaca;
+  --m3-outline: #4c4e59;
+  --m3-outline-variant: #343540;
   --m3-paper-art: #eae7df;
-  --m3-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-  --m3-elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.45), 0 1px 3px 0 rgb(0 0 0 / 0.3);
+  --m3-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.38);
+  --m3-elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.52), 0 1px 3px 0 rgb(0 0 0 / 0.36);
 }
 
 @theme {
@@ -93,6 +99,9 @@ html.dark,
   --color-warning: var(--m3-warning);
   --color-warning-container: var(--m3-warning-container);
   --color-on-warning-container: var(--m3-on-warning-container);
+  --color-error: var(--m3-error);
+  --color-error-container: var(--m3-error-container);
+  --color-on-error-container: var(--m3-on-error-container);
   --color-outline: var(--m3-outline);
   --color-outline-variant: var(--m3-outline-variant);
   --color-paper-art: var(--m3-paper-art);

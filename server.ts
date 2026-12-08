@@ -24,14 +24,34 @@ import {
   parseBbcJapaneseRss,
   parseNipponArticleHtml,
   parseNipponJaRss,
+  parseSafeRubyHtml,
   parseYasashiiAsahiRss,
   resolveAllowlistedFeedUrl,
   sanitizeArticleStudyPack,
+  segmentsToPlainText,
   type ArticleFullContentResponse,
   type ArticleStudyPackResponse,
   type JapaneseNewsFeedResponse,
+  type JapaneseNewsItem,
+  type NewsContentBlock,
   type NewsSourceId,
 } from './src/utils/japaneseNewsFeed';
+import {
+  READING_ARTICLES_PER_DAY,
+  READING_BATCH_LEVELS,
+  READING_CYCLE_DAYS,
+  READING_CYCLE_MS,
+  READING_TARGET_PER_LEVEL,
+  analyzeJapaneseReadability,
+  classifyArticleLevelHeuristic,
+  createBatchIdFromDate,
+  isReadingBatchFresh,
+  planLevelRebalancing,
+  type CuratedReadingArticle,
+  type ReadingBatchJlptLevel,
+  type ReadingBatchStore,
+  type ReadingLevelBatchResponse,
+} from './src/utils/readingBatchPlanner';
 
 dotenv.config();
 
@@ -3586,8 +3606,8 @@ async function startServer() {
   const READING_NEWS_MAX_CACHE_ENTRIES = 12;
   const READING_ARTICLE_CACHE_TTL_MS = 60 * 60 * 1000;
   const READING_ARTICLE_MAX_CACHE_ENTRIES = 120;
-  const READING_QUIZ_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-  const READING_QUIZ_MAX_CACHE_ENTRIES = 250;
+  const READING_QUIZ_CACHE_TTL_MS = READING_CYCLE_MS;
+  const READING_QUIZ_MAX_CACHE_ENTRIES = 300;
   const READING_NEWS_MAX_BYTES = 2 * 1024 * 1024;
   const READING_ARTICLE_MAX_BYTES = 1_500_000;
   const READING_NEWS_RATE_WINDOW_MS = 60_000;
@@ -3645,13 +3665,16 @@ async function startServer() {
     isUrlAllowed: (candidate: string) => boolean,
     acceptHeader: string,
     maxBytes: number,
+    options?: { timeoutMs?: number; maxAttempts?: number },
   ): Promise<{ finalUrl: string; text: string }> {
     let lastError: unknown = null;
+    const timeoutMs = options?.timeoutMs ?? 14_000;
+    const maxAttempts = options?.maxAttempts ?? 2;
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       let currentUrl = initialUrl;
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 14_000);
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
         for (let hop = 0; hop <= 2; hop += 1) {
@@ -4000,7 +4023,7 @@ async function startServer() {
     ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
-    const cacheKey = `${articleId}::${level}::${lang}`;
+    const cacheKey = `v2::${articleId}::${level}::${lang}`;
     const cached = readingQuizCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.status(200).json(cached.payload);
@@ -4021,21 +4044,27 @@ async function startServer() {
     const trimmedArticle = bodyText.slice(0, 5200);
     const outputLangInstruction =
       lang === 'en'
-        ? 'Write summary, questionTranslation, vocab meanings, and explanations in clear, natural English. Avoid filler phrases, hype words, and em dashes.'
-        : 'Tulis ringkasan (summary), questionTranslation, arti kosakata (meaning), dan pembahasan (explanation) dalam bahasa Indonesia yang natural, singkat, dan langsung ke inti. Hindari kata klise, tanda seru berlebihan, dan tanda pisah panjang (—).';
+        ? 'Write ONLY summary, questionTranslation, keyVocab[].meaning, and explanation in clear, natural English. NEVER write options or questionJa in English.'
+        : 'Tulis HANYA summary, questionTranslation, keyVocab[].meaning, dan explanation dalam bahasa Indonesia yang natural, singkat, dan langsung ke inti. JANGAN PERNAH menulis questionJa atau options dalam bahasa Indonesia; keduanya WAJIB berbahasa Jepang (日本語のみ).';
 
     const levelGuidance =
-      level === 'N5' || level === 'N4'
-        ? 'Use clear, polite beginner-friendly Japanese (です/ます) for questionJa and options.'
-        : `Match JLPT ${level} reading comprehension question style in natural Japanese (for example asking about main facts, reasons, or accurate statements matching the article).`;
+      level === 'N5'
+        ? 'TARGET JLPT N5 BEGINNER: Write questionJa AND all 4 options strictly in VERY SIMPLE, SHORT polite Japanese (日本語のみ, です/ます, max 18 words). Use mostly Hiragana/Katakana and ONLY basic N5 Kanji; if any harder Kanji appears, put its hiragana reading in parentheses like 駅(えき). Avoid N3/N2/N1 grammar or newspaper jargon.'
+        : level === 'N4'
+          ? 'TARGET JLPT N4 ELEMENTARY: Write questionJa AND all 4 options strictly in clear, polite elementary Japanese (日本語のみ, です/ます) using N5-N4 vocabulary and grammar.'
+          : `TARGET JLPT ${level}: Write questionJa AND all 4 options strictly in natural Japanese (日本語のみ) matching authentic JLPT ${level} reading comprehension (読解) style (asking about main facts, reasons, speaker intent, or accurate statements matching the article).`;
 
     const prompt = [
       `Target learner level: JLPT ${level}.`,
       levelGuidance,
       outputLangInstruction,
-      'Create a reading comprehension study pack strictly based on the Japanese news article below.',
-      'Rules:',
-      '1. Generate exactly 3 multiple-choice questions (4 options each, 0-based correctIndex). Every answer must be directly verifiable from the article text with zero outside assumptions.',
+      'Create a JLPT reading comprehension (読解) study pack strictly based on the Japanese news article below.',
+      'STRICT LANGUAGE RULES:',
+      '- questionJa: 100% Japanese (日本語のみ).',
+      '- options (all 4 choices): 100% Japanese (日本語のみ). NEVER write choices in Indonesian or English!',
+      `- questionTranslation, summary, keyVocab[].meaning, explanation: ${lang === 'en' ? 'English' : 'Indonesian'}.`,
+      'Content Rules:',
+      '1. Generate exactly 3 multiple-choice questions (4 Japanese options each, 0-based correctIndex). Every answer must be directly verifiable from the article text with zero outside assumptions.',
       '2. Distractor options must be plausible Japanese statements that clearly contradict or are not stated in the article.',
       '3. Extract 5 useful Japanese vocabulary words or phrases that literally appear in the article, with accurate kana readings and concise meanings.',
       '4. Write a 2-sentence factual summary of the article.',
@@ -4063,98 +4092,145 @@ async function startServer() {
       }
     };
 
-    const generateQuizOnce = async (): Promise<ArticleStudyPackResponse | null> => {
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
+    const quizResponseSchema = {
+      type: Type.OBJECT,
+      properties: {
+        summary: {
+          type: Type.STRING,
+          description:
+            'Concise 2-sentence factual summary of the article in the requested UI language.',
+        },
+        keyVocab: {
+          type: Type.ARRAY,
+          items: {
             type: Type.OBJECT,
             properties: {
-              summary: {
-                type: Type.STRING,
-                description:
-                  'Concise 2-sentence factual summary of the article in the requested UI language.',
-              },
-              keyVocab: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    ja: { type: Type.STRING },
-                    reading: { type: Type.STRING },
-                    meaning: { type: Type.STRING },
-                  },
-                  required: ['ja', 'reading', 'meaning'],
-                },
-              },
-              questions: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    questionJa: { type: Type.STRING },
-                    questionTranslation: { type: Type.STRING },
-                    options: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
-                    },
-                    correctIndex: { type: Type.INTEGER },
-                    explanation: { type: Type.STRING },
-                  },
-                  required: [
-                    'questionJa',
-                    'questionTranslation',
-                    'options',
-                    'correctIndex',
-                    'explanation',
-                  ],
-                },
-              },
+              ja: { type: Type.STRING, description: 'Japanese word/phrase from the article.' },
+              reading: { type: Type.STRING, description: 'Hiragana/katakana reading.' },
+              meaning: { type: Type.STRING, description: 'Concise meaning in requested UI language.' },
             },
-            required: ['summary', 'keyVocab', 'questions'],
+            required: ['ja', 'reading', 'meaning'],
           },
         },
-      });
+        questions: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              questionJa: {
+                type: Type.STRING,
+                description: 'Question written strictly in Japanese (日本語のみ).',
+              },
+              questionTranslation: {
+                type: Type.STRING,
+                description: 'Translation of questionJa in the requested UI language.',
+              },
+              options: {
+                type: Type.ARRAY,
+                description:
+                  'Exactly 4 answer choices written STRICTLY in Japanese (日本語のみ). NEVER use Indonesian or English here.',
+                items: {
+                  type: Type.STRING,
+                  description: 'A single answer choice written strictly in Japanese (日本語のみ).',
+                },
+              },
+              correctIndex: { type: Type.INTEGER },
+              explanation: {
+                type: Type.STRING,
+                description: 'Brief explanation in the requested UI language.',
+              },
+            },
+            required: [
+              'questionJa',
+              'questionTranslation',
+              'options',
+              'correctIndex',
+              'explanation',
+            ],
+          },
+        },
+      },
+      required: ['summary', 'keyVocab', 'questions'],
+    };
+
+    const isJapaneseChoiceText = (text: string): boolean => {
+      const jpChars = (text.match(/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/g) ?? []).length;
+      const latinChars = (text.match(/[A-Za-z]/g) ?? []).length;
+      return jpChars >= 2 && jpChars >= latinChars;
+    };
+
+    const generateQuizWithModel = async (
+      model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite',
+    ): Promise<ArticleStudyPackResponse | null> => {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            thinkingConfig: {
+              thinkingLevel:
+                model === 'gemini-3.1-flash-lite'
+                  ? ThinkingLevel.MINIMAL
+                  : ThinkingLevel.LOW,
+            },
+            responseMimeType: 'application/json',
+            responseSchema: quizResponseSchema,
+          },
+        }),
+        24_000,
+        `ReadingNewsQuiz ${model}`,
+      );
 
       const rawText = (response.text ?? '').trim();
       if (!rawText) {
         throw new Error('Empty model response');
       }
       const parsed = parseJsonObject<Partial<ArticleStudyPackResponse>>(rawText);
-      return sanitizeArticleStudyPack(parsed, {
+      const sanitized = sanitizeArticleStudyPack(parsed, {
         articleId,
         level,
         lang,
       });
+      if (!sanitized) return null;
+
+      // Guarantee all answer choices are actually written in Japanese (never Indonesian/English)
+      const allOptionsJapanese = sanitized.questions.every((q) =>
+        q.options.every((opt) => isJapaneseChoiceText(opt)),
+      );
+      if (!allOptionsJapanese) {
+        throw new Error('Model returned non-Japanese answer options');
+      }
+      return sanitized;
     };
 
     try {
       let sanitized: ArticleStudyPackResponse | null = null;
       let lastErr: unknown = null;
 
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      // Try free-tier primary model, then seamlessly fall back to gemini-3.1-flash-lite (separate quota pool)
+      const modelOrder: Array<'gemini-4-hydrogen' | 'gemini-3.1-flash-lite'> = [
+        'gemini-3.1-flash-lite',
+        'gemini-4-hydrogen',
+      ];
+
+      for (const model of modelOrder) {
         try {
-          sanitized = await generateQuizOnce();
+          sanitized = await generateQuizWithModel(model);
           if (sanitized) break;
         } catch (err) {
           lastErr = err;
-          if (isGeminiQuotaError(err)) {
-            throw err;
-          }
           const msg = err instanceof Error ? err.message : String(err);
+          console.warn(
+            `[ReadingNewsQuiz] ${model} failed, trying fallback if available:`,
+            msg.slice(0, 180),
+          );
           if (
             msg.includes('API_KEY_INVALID') ||
-            msg.includes('PERMISSION_DENIED') ||
-            msg.includes('NOT_FOUND')
+            msg.includes('PERMISSION_DENIED')
           ) {
             throw err;
           }
-        }
-        if (attempt === 0) {
-          await new Promise((resolve) => setTimeout(resolve, 750));
+          await new Promise((resolve) => setTimeout(resolve, 450));
         }
       }
 
@@ -4192,6 +4268,7 @@ async function startServer() {
         expiresAt: Date.now() + READING_QUIZ_CACHE_TTL_MS,
         payload: cleanedPack,
       });
+      saveReadingQuizzesToDisk();
 
       res.status(200).json(cleanedPack);
     } catch (err) {
@@ -4223,6 +4300,844 @@ async function startServer() {
           lang === 'en'
             ? 'Failed to generate comprehension questions. Please retry.'
             : 'Gagal menyusun soal pemahaman. Silakan coba lagi.',
+      });
+    }
+  });
+
+  // =========================================================================
+  // 3-Day Curated Reading Batch Engine (Download -> Sort N5-N1 -> Auto-Adapt)
+  // Formula: X = 3 days x 2 articles/day = 6 articles per JLPT level (30 total)
+  // =========================================================================
+  const READING_BATCH_FILE_PATH = path.join(
+    os.tmpdir(),
+    'utamago-reading-3day-batch-v2.json',
+  );
+  const READING_QUIZZES_FILE_PATH = path.join(
+    os.tmpdir(),
+    'utamago-reading-quizzes-v2.json',
+  );
+  const READING_BATCH_VERSION = 2;
+  let activeReadingBatch: ReadingBatchStore | null = null;
+  let activeReadingBatchPromise: Promise<ReadingBatchStore> | null = null;
+
+  function loadReadingQuizzesFromDisk(): void {
+    try {
+      if (!fs.existsSync(READING_QUIZZES_FILE_PATH)) return;
+      const raw = fs.readFileSync(READING_QUIZZES_FILE_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Record<
+        string,
+        { expiresAt: number; payload: ArticleStudyPackResponse }
+      >;
+      if (!parsed || typeof parsed !== 'object') return;
+      const now = Date.now();
+      for (const [k, entry] of Object.entries(parsed)) {
+        if (
+          entry &&
+          typeof entry.expiresAt === 'number' &&
+          entry.expiresAt > now &&
+          entry.payload &&
+          Array.isArray(entry.payload.questions)
+        ) {
+          readingQuizCache.set(k, entry);
+        }
+      }
+    } catch {
+      // Ignore corrupt quiz cache file
+    }
+  }
+
+  function saveReadingQuizzesToDisk(): void {
+    try {
+      const now = Date.now();
+      const obj: Record<
+        string,
+        { expiresAt: number; payload: ArticleStudyPackResponse }
+      > = {};
+      for (const [k, entry] of readingQuizCache.entries()) {
+        if (entry.expiresAt > now) {
+          obj[k] = entry;
+        }
+      }
+      const tmpPath = `${READING_QUIZZES_FILE_PATH}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(obj), 'utf8');
+      fs.renameSync(tmpPath, READING_QUIZZES_FILE_PATH);
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  loadReadingQuizzesFromDisk();
+
+  async function generateGeminiJsonWithFallback(
+    ai: GoogleGenAI,
+    contents: string,
+    responseSchema: Record<string, unknown>,
+    timeoutMs: number,
+    label: string,
+  ): Promise<string> {
+    const models: Array<'gemini-3.1-flash-lite' | 'gemini-4-hydrogen'> = [
+      'gemini-3.1-flash-lite',
+      'gemini-4-hydrogen',
+    ];
+    let lastErr: unknown = null;
+    for (const model of models) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents,
+            config: {
+              thinkingConfig: {
+                thinkingLevel:
+                  model === 'gemini-3.1-flash-lite'
+                    ? ThinkingLevel.MINIMAL
+                    : ThinkingLevel.LOW,
+              },
+              responseMimeType: 'application/json',
+              responseSchema,
+            },
+          }),
+          timeoutMs,
+          `${label} (${model})`,
+        );
+        const text = (response.text ?? '').trim();
+        if (text) return text;
+        throw new Error('Empty model response');
+      } catch (err) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[ReadingBatch] ${label} (${model}) failed:`, msg.slice(0, 160));
+        if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+    throw lastErr ?? new Error(`${label} failed on all models`);
+  }
+
+  function parseModelJsonObject<T>(raw: string): T {
+    const cleaned = raw
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    try {
+      return JSON.parse(cleaned) as T;
+    } catch {
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start >= 0 && end > start) {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      }
+      throw new Error('Malformed JSON object from model');
+    }
+  }
+
+  function loadReadingBatchFromDisk(): ReadingBatchStore | null {
+    try {
+      if (!fs.existsSync(READING_BATCH_FILE_PATH)) return null;
+      const raw = fs.readFileSync(READING_BATCH_FILE_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<ReadingBatchStore>;
+      if (
+        parsed.version !== READING_BATCH_VERSION ||
+        typeof parsed.generatedAt !== 'string' ||
+        typeof parsed.nextRefreshAt !== 'string' ||
+        !parsed.levels
+      ) {
+        return null;
+      }
+      for (const lvl of READING_BATCH_LEVELS) {
+        if (!Array.isArray(parsed.levels[lvl])) return null;
+      }
+      return parsed as ReadingBatchStore;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveReadingBatchToDisk(batch: ReadingBatchStore): void {
+    try {
+      const tmpPath = `${READING_BATCH_FILE_PATH}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(batch), 'utf8');
+      fs.renameSync(tmpPath, READING_BATCH_FILE_PATH);
+    } catch (err) {
+      console.warn(
+        '[ReadingBatch] Failed to persist batch file:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
+    }
+  }
+
+  async function mapWithConcurrency<T, R>(
+    items: T[],
+    concurrency: number,
+    worker: (item: T, index: number) => Promise<R>,
+  ): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let cursor = 0;
+    const runners = Array.from(
+      { length: Math.min(concurrency, items.length) },
+      async () => {
+        while (true) {
+          const idx = cursor;
+          cursor += 1;
+          if (idx >= items.length) break;
+          results[idx] = await worker(items[idx], idx);
+        }
+      },
+    );
+    await Promise.all(runners);
+    return results;
+  }
+
+  function withTimeout<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+    label: string,
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+      promise.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      );
+    });
+  }
+
+  async function downloadFullNewsPool(): Promise<JapaneseNewsItem[]> {
+    const sources: NewsSourceId[] = ['yasashii', 'nippon-ja', 'bbc-ja'];
+    const feedResults = await Promise.allSettled(
+      sources.map(async (sourceId) => {
+        const feedUrl = resolveAllowlistedFeedUrl(sourceId);
+        if (!feedUrl || !isSafeFeedHostUrl(feedUrl, sourceId)) return [];
+        const { text: xml } = await fetchAllowlistedText(
+          feedUrl,
+          (candidate) => isSafeFeedHostUrl(candidate, sourceId),
+          'application/rss+xml, application/xml, text/xml;q=0.9',
+          READING_NEWS_MAX_BYTES,
+          { timeoutMs: 9_000, maxAttempts: 1 },
+        );
+        if (sourceId === 'yasashii') return parseYasashiiAsahiRss(xml, 14);
+        if (sourceId === 'nippon-ja') return parseNipponJaRss(xml, 8);
+        return parseBbcJapaneseRss(xml, 8);
+      }),
+    );
+
+    const yasashiiItems =
+      feedResults[0].status === 'fulfilled' ? feedResults[0].value : [];
+    const nipponRss =
+      feedResults[1].status === 'fulfilled' ? feedResults[1].value : [];
+    const bbcRss =
+      feedResults[2].status === 'fulfilled' ? feedResults[2].value : [];
+
+    const externalRssItems = [...nipponRss, ...bbcRss];
+    const fetchedExternal = await mapWithConcurrency(
+      externalRssItems,
+      8,
+      async (rssItem): Promise<JapaneseNewsItem | null> => {
+        if (!isSafeArticleFetchUrl(rssItem.articleUrl, rssItem.sourceId)) {
+          return null;
+        }
+        try {
+          const { text: html } = await fetchAllowlistedText(
+            rssItem.articleUrl,
+            (candidate) => isSafeArticleFetchUrl(candidate, rssItem.sourceId),
+            'text/html, application/xhtml+xml;q=0.9',
+            READING_ARTICLE_MAX_BYTES,
+            { timeoutMs: 7_500, maxAttempts: 1 },
+          );
+          const blocks =
+            rssItem.sourceId === 'nippon-ja'
+              ? parseNipponArticleHtml(html)
+              : parseBbcJapaneseArticleHtml(html);
+          if (blocks.length === 0) return null;
+          const plainBody = blocks.map((b) => b.plainText).join('\n').trim();
+          if (plainBody.length < 60) return null;
+          return {
+            ...rssItem,
+            blocks,
+            plainBody,
+            hasFullBodyInFeed: true,
+          };
+        } catch {
+          return null;
+        }
+      },
+    );
+
+    const pool: JapaneseNewsItem[] = [];
+    const seenUrls = new Set<string>();
+    for (const item of [
+      ...yasashiiItems,
+      ...fetchedExternal.filter((x): x is JapaneseNewsItem => x !== null),
+    ]) {
+      if (item.blocks.length === 0 || item.plainBody.length < 40) continue;
+      if (seenUrls.has(item.articleUrl)) continue;
+      seenUrls.add(item.articleUrl);
+      pool.push(item);
+    }
+
+    return pool;
+  }
+
+  interface ArticleClassificationMeta {
+    level: ReadingBatchJlptLevel;
+    reason?: string;
+    keyGrammar?: string[];
+    outlierVocab?: string[];
+  }
+
+  async function classifyPoolWithGemini(
+    pool: JapaneseNewsItem[],
+  ): Promise<Map<string, ArticleClassificationMeta>> {
+    const map = new Map<string, ArticleClassificationMeta>();
+    for (const item of pool) {
+      map.set(item.id, { level: classifyArticleLevelHeuristic(item) });
+    }
+
+    const ai = getGeminiExplainClient();
+    if (!ai || pool.length === 0) return map;
+
+    const summaries = pool.map((item) => {
+      const metrics = analyzeJapaneseReadability(item.plainBody);
+      return {
+        id: item.id,
+        source: item.sourceId,
+        hasFurigana: item.hasFurigana,
+        charCount: metrics.charCount,
+        kanjiRatio: metrics.kanjiRatio,
+        title: item.titlePlain.slice(0, 80),
+        excerpt: item.plainBody.slice(0, 320),
+      };
+    });
+
+    const prompt = [
+      'Kamu adalah seorang pengajar bahasa Jepang dan ahli kurikulum JLPT (N5 sampai N1).',
+      'Tugasmu adalah menganalisis dan mengklasifikasikan setiap artikel berita bahasa Jepang berikut ke dalam satu level JLPT yang paling sesuai (N5, N4, N3, N2, atau N1).',
+      '',
+      'Gunakan 4 kriteria ini untuk menilai:',
+      '1. Tata Bahasa (Bunpou): Pola kalimat dominan yang digunakan (bukan hanya satu pola tersulit, tapi pola yang paling sering muncul).',
+      '2. Kosakata (Goi): Tingkat kesulitan kata kerja, kata sifat, dan istilah umum.',
+      '3. Kanji: Tingkat kerumitan kanji (abaikan jika teks dilengkapi furigana, nilai dari tingkat kesulitannya).',
+      '4. Struktur Kalimat: Panjang kalimat, penggunaan kalimat majemuk, bentuk pasif/kausatif, dan gaya bahasa jurnalistik (seperti bentuk である, penghilangan partikel, atau gaya koran).',
+      '',
+      'Aturan Penting (Wajib Diikuti):',
+      '- Abaikan Proper Nouns: Nama orang, nama kota, nama perusahaan, atau nama jabatan tidak boleh menaikkan level teks menjadi N1.',
+      '- Fokus pada Pemahaman Keseluruhan: Jika 80% teks adalah N3 tetapi ada 1-2 kosakata N1, tetap klasifikasikan sebagai N3 (tulis kosakata N1 tersebut di outlierVocab).',
+      '- Jika teks sangat pendek atau bergaya NHK News Web Easy / Yasashii Asahi, pertimbangkan level N4 atau N3 secara realistis (bukan N5, kecuali benar-benar memakai kalimat super dasar N5).',
+      '',
+      'Kembalikan JSON dengan field: id, level (N5/N4/N3/N2/N1), reason (1-2 kalimat singkat dalam bahasa Indonesia), keyGrammar (array 2-3 pola bunpou kunci), dan outlierVocab (array kosakata sulit yang lebih tinggi dari level utama, boleh kosong).',
+      '',
+      JSON.stringify(summaries),
+    ].join('\n');
+
+    try {
+      const rawText = await generateGeminiJsonWithFallback(
+        ai,
+        prompt,
+        {
+          type: Type.OBJECT,
+          properties: {
+            items: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  level: { type: Type.STRING },
+                  reason: { type: Type.STRING },
+                  keyGrammar: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  outlierVocab: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                },
+                required: ['id', 'level', 'reason', 'keyGrammar', 'outlierVocab'],
+              },
+            },
+          },
+          required: ['items'],
+        },
+        26_000,
+        'ReadingBatch classify',
+      );
+
+      const parsed = parseModelJsonObject<{
+        items?: Array<{
+          id?: string;
+          level?: string;
+          reason?: string;
+          keyGrammar?: string[];
+          outlierVocab?: string[];
+        }>;
+      }>(rawText);
+      if (Array.isArray(parsed.items)) {
+        for (const row of parsed.items) {
+          const id = typeof row?.id === 'string' ? row.id.trim() : '';
+          const lvl =
+            typeof row?.level === 'string'
+              ? row.level.trim().toUpperCase()
+              : '';
+          if (id && map.has(id) && ALLOWED_READING_LEVELS.has(lvl)) {
+            const reason =
+              typeof row.reason === 'string'
+                ? sanitizeAiSlopText(row.reason, 220)
+                : undefined;
+            const keyGrammar = Array.isArray(row.keyGrammar)
+              ? row.keyGrammar
+                  .filter((g): g is string => typeof g === 'string' && g.trim().length > 0)
+                  .map((g) => g.trim().slice(0, 60))
+                  .slice(0, 3)
+              : undefined;
+            const outlierVocab = Array.isArray(row.outlierVocab)
+              ? row.outlierVocab
+                  .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+                  .map((v) => v.trim().slice(0, 60))
+                  .slice(0, 5)
+              : undefined;
+            map.set(id, {
+              level: lvl as ReadingBatchJlptLevel,
+              reason: reason || undefined,
+              keyGrammar: keyGrammar && keyGrammar.length > 0 ? keyGrammar : undefined,
+              outlierVocab: outlierVocab && outlierVocab.length > 0 ? outlierVocab : undefined,
+            });
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(
+        '[ReadingBatch] Gemini classification fallback to heuristic:',
+        err instanceof Error ? err.message.slice(0, 200) : 'unknown error',
+      );
+    }
+
+    return map;
+  }
+
+  function buildAdaptedCuratedArticle(
+    donor: JapaneseNewsItem,
+    donorLevel: ReadingBatchJlptLevel,
+    targetLevel: ReadingBatchJlptLevel,
+    rawTitle: string,
+    rawParas: string[],
+    reason?: string,
+    keyGrammar?: string[],
+  ): CuratedReadingArticle | null {
+    const cleanTitle = rawTitle.trim();
+    const cleanParas = rawParas
+      .map((p) => (typeof p === 'string' ? p.trim() : ''))
+      .filter((p) => p.length >= 10)
+      .slice(0, 14);
+
+    if (!cleanTitle || cleanParas.length < 2) return null;
+
+    const titleSegments = parseSafeRubyHtml(cleanTitle);
+    const titlePlain = segmentsToPlainText(titleSegments) || donor.titlePlain;
+    const blocks: NewsContentBlock[] = cleanParas
+      .map((paraHtml) => {
+        const segments = parseSafeRubyHtml(paraHtml);
+        const plainText = segmentsToPlainText(segments);
+        return { kind: 'p' as const, segments, plainText };
+      })
+      .filter((b) => b.plainText.length >= 8);
+
+    if (blocks.length < 2) return null;
+
+    const plainBody = blocks.map((b) => b.plainText).join('\n').trim();
+    const hasFurigana =
+      titleSegments.some((s) => Boolean(s.reading)) ||
+      blocks.some((b) => b.segments.some((s) => Boolean(s.reading)));
+    const metrics = analyzeJapaneseReadability(plainBody);
+
+    return {
+      ...donor,
+      id: `${donor.id}-adapt-${targetLevel.toLowerCase()}`,
+      titlePlain,
+      titleSegments,
+      excerptPlain: blocks[0]?.plainText.slice(0, 140),
+      blocks,
+      plainBody,
+      hasFullBodyInFeed: true,
+      hasFurigana,
+      assignedLevel: targetLevel,
+      originalLevel: donorLevel,
+      isAdapted: true,
+      adaptedFromLevel: donorLevel,
+      estimatedMinutes: metrics.estimatedMinutes,
+      kanjiRatio: metrics.kanjiRatio,
+      classificationReason:
+        reason ||
+        (targetLevel === 'N5'
+          ? 'Berita asli ini disederhanakan khusus untuk pemula JLPT N5 dengan kalimat pendek, tata bahasa です/ます dasar, dan furigana lengkap.'
+          : `Berita asli dari level ${donorLevel} ini disesuaikan agar tata bahasa dan kosakatanya cocok untuk level JLPT ${targetLevel}.`),
+      keyGrammar:
+        keyGrammar && keyGrammar.length > 0
+          ? keyGrammar
+          : targetLevel === 'N5'
+            ? ['〜は〜です', '〜ます / 〜ました', '〜で / 〜に / 〜を']
+            : undefined,
+    };
+  }
+
+  async function adaptBatchForLevel(
+    ai: GoogleGenAI,
+    plans: Array<{
+      donor: JapaneseNewsItem;
+      donorLevel: ReadingBatchJlptLevel;
+      targetLevel: ReadingBatchJlptLevel;
+    }>,
+    targetLevel: ReadingBatchJlptLevel,
+  ): Promise<Map<string, CuratedReadingArticle>> {
+    const out = new Map<string, CuratedReadingArticle>();
+    if (plans.length === 0) return out;
+
+    const wantsFurigana = targetLevel === 'N5' || targetLevel === 'N4';
+    const levelRules: Record<ReadingBatchJlptLevel, string> = {
+      N5: [
+        'STRICT JLPT N5 ABSOLUTE BEGINNER LEVEL (super easy!):',
+        '- Write ONLY 3 to 4 very short paragraphs (130 to 210 Japanese characters total per article).',
+        '- Every sentence MUST be short and direct (under 24 Japanese characters per sentence).',
+        '- Use ONLY basic JLPT N5 grammar: 〜は〜です, 〜ます, 〜ました, 〜ません, 〜で, 〜に, 〜を, 〜から, 〜が, 〜たいです, 〜ことができます.',
+        '- NO passive, NO causative, NO newspaper/political jargon, NO long relative clauses!',
+        '- Write mostly in Hiragana and Katakana. Use ONLY super basic N5 Kanji (日, 人, 今, 年, 月, 大, 小, 行, 来, 見, 食, 山, 川, 車, 電, 話, 学, 校, 友, 家, 水, 雨, 花, 国, 前, 後, 上, 下, 中, 新, 高, 安, 時, 分, 円, 男, 女, 子, 町). Replace ALL difficult nouns/verbs with simple everyday Hiragana explanations!',
+        '- Wrap EVERY SINGLE Kanji word in <ruby>漢字<rt>かんじ</rt></ruby> tags so beginners can read 100% of the text without struggling.',
+      ].join('\n'),
+      N4: [
+        'JLPT N4 ELEMENTARY LEVEL:',
+        '- Write 4 to 5 clear paragraphs (260 to 400 Japanese characters total per article).',
+        '- Use natural polite Japanese (です/ます) with N5-N4 grammar (〜と思います, 〜たり〜たり, 〜から, 〜ので, 〜てみる, 〜ことができる).',
+        '- Explain hard news terms simply and wrap EVERY Kanji word in <ruby>漢字<rt>かんじ</rt></ruby> tags.',
+      ].join('\n'),
+      N3: 'JLPT N3 intermediate level: 5 to 7 well-structured paragraphs (480-720 Japanese characters). Use clear modern Japanese news style with N3 grammar and everyday Kanji. Do not use ruby tags.',
+      N2: 'JLPT N2 upper-intermediate level: 6 to 8 paragraphs (700-1000 Japanese characters). Use formal Japanese newspaper style with N2 connectors and compound Kanji. Do not use ruby tags.',
+      N1: 'JLPT N1 advanced level: 6 to 9 paragraphs (850-1200 Japanese characters). Use sophisticated Japanese journalism phrasing, nuanced clauses, and N1-level Kanji compounds. Do not use ruby tags.',
+    };
+
+    const payload = plans.map((p) => ({
+      donorId: p.donor.id,
+      title: p.donor.titlePlain.slice(0, 100),
+      body: p.donor.plainBody.slice(0, 950),
+    }));
+
+    const prompt = [
+      `Kamu adalah pengajar JLPT profesional. Tugasmu menulis ulang ${plans.length} artikel berita Jepang asli di bawah ini agar BENAR-BENAR sesuai untuk pembaca JLPT ${targetLevel}, sambil tetap setia pada fakta inti berita aslinya.`,
+      '',
+      `Aturan Ketat untuk JLPT ${targetLevel}:`,
+      levelRules[targetLevel],
+      '',
+      'Aturan Tambahan:',
+      '1. Pertahankan fakta inti (siapa, di mana, apa yang terjadi) dari berita aslinya, jangan mengarang kejadian baru.',
+      wantsFurigana
+        ? '2. Gunakan HANYA tag <ruby>漢字<rt>ふりがな</rt></ruby> untuk semua kanji (jangan pakai tag HTML lain).'
+        : '2. Gunakan teks Jepang polos tanpa tag HTML atau markdown.',
+      '3. Kembalikan JSON object { "articles": [...] } dengan jumlah item yang sama persis dan donorId yang cocok.',
+      '',
+      JSON.stringify(payload),
+    ].join('\n');
+
+    try {
+      const rawText = await generateGeminiJsonWithFallback(
+        ai,
+        prompt,
+        {
+          type: Type.OBJECT,
+          properties: {
+            articles: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  donorId: { type: Type.STRING },
+                  titleRuby: { type: Type.STRING },
+                  paragraphsRuby: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  keyGrammar: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                },
+                required: ['donorId', 'titleRuby', 'paragraphsRuby'],
+              },
+            },
+          },
+          required: ['articles'],
+        },
+        36_000,
+        `ReadingBatch adaptBatch ${targetLevel}`,
+      );
+
+      const parsed = parseModelJsonObject<{
+        articles?: Array<{
+          donorId?: string;
+          titleRuby?: string;
+          paragraphsRuby?: string[];
+          keyGrammar?: string[];
+        }>;
+      }>(rawText);
+
+      const planById = new Map(plans.map((p) => [p.donor.id, p]));
+      if (Array.isArray(parsed.articles)) {
+        for (const row of parsed.articles) {
+          const donorId =
+            typeof row?.donorId === 'string' ? row.donorId.trim() : '';
+          const plan = planById.get(donorId);
+          if (!plan) continue;
+          const built = buildAdaptedCuratedArticle(
+            plan.donor,
+            plan.donorLevel,
+            targetLevel,
+            typeof row.titleRuby === 'string' ? row.titleRuby : '',
+            Array.isArray(row.paragraphsRuby) ? row.paragraphsRuby : [],
+            undefined,
+            Array.isArray(row.keyGrammar) ? row.keyGrammar.slice(0, 3) : undefined,
+          );
+          if (built) {
+            out.set(donorId, built);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(
+        `[ReadingBatch] Batch adaptation failed for ${targetLevel}:`,
+        err instanceof Error ? err.message.slice(0, 200) : 'unknown error',
+      );
+    }
+
+    return out;
+  }
+
+  function toCuratedArticle(
+    item: JapaneseNewsItem,
+    level: ReadingBatchJlptLevel,
+    meta?: ArticleClassificationMeta,
+  ): CuratedReadingArticle {
+    const metrics = analyzeJapaneseReadability(item.plainBody);
+    return {
+      ...item,
+      assignedLevel: level,
+      originalLevel: level,
+      isAdapted: false,
+      estimatedMinutes: metrics.estimatedMinutes,
+      kanjiRatio: metrics.kanjiRatio,
+      classificationReason: meta?.reason,
+      keyGrammar: meta?.keyGrammar,
+      outlierVocab: meta?.outlierVocab,
+    };
+  }
+
+  async function buildThreeDayReadingBatch(): Promise<ReadingBatchStore> {
+    const pool = await downloadFullNewsPool();
+    if (pool.length === 0) {
+      throw new Error('Tidak ada berita Jepang yang berhasil diunduh saat ini.');
+    }
+
+    const metaMap = await classifyPoolWithGemini(pool);
+    const classified = pool.map((item) => ({
+      item,
+      level: metaMap.get(item.id)?.level ?? classifyArticleLevelHeuristic(item),
+    }));
+
+    const { buckets, donorPlans } = planLevelRebalancing(
+      classified,
+      READING_TARGET_PER_LEVEL,
+    );
+
+    const levels: Record<ReadingBatchJlptLevel, CuratedReadingArticle[]> = {
+      N5: buckets.N5.map((it) => toCuratedArticle(it, 'N5', metaMap.get(it.id))),
+      N4: buckets.N4.map((it) => toCuratedArticle(it, 'N4', metaMap.get(it.id))),
+      N3: buckets.N3.map((it) => toCuratedArticle(it, 'N3', metaMap.get(it.id))),
+      N2: buckets.N2.map((it) => toCuratedArticle(it, 'N2', metaMap.get(it.id))),
+      N1: buckets.N1.map((it) => toCuratedArticle(it, 'N1', metaMap.get(it.id))),
+    };
+
+    const ai = getGeminiExplainClient();
+    if (donorPlans.length > 0) {
+      // Group scarce plans by targetLevel so each scarce level needs ONLY 1 Gemini API call!
+      const plansByTarget = new Map<
+        ReadingBatchJlptLevel,
+        Array<{
+          donor: JapaneseNewsItem;
+          donorLevel: ReadingBatchJlptLevel;
+          targetLevel: ReadingBatchJlptLevel;
+        }>
+      >();
+      for (const plan of donorPlans) {
+        const list = plansByTarget.get(plan.targetLevel) ?? [];
+        list.push(plan);
+        plansByTarget.set(plan.targetLevel, list);
+      }
+
+      for (const [targetLevel, levelPlans] of plansByTarget.entries()) {
+        const adaptedMap = ai
+          ? await adaptBatchForLevel(ai, levelPlans, targetLevel)
+          : new Map<string, CuratedReadingArticle>();
+
+        for (const plan of levelPlans) {
+          if (levels[targetLevel].length >= READING_TARGET_PER_LEVEL) break;
+          const adapted = adaptedMap.get(plan.donor.id);
+          if (adapted) {
+            levels[targetLevel].push(adapted);
+          } else {
+            const fallbackArticle = toCuratedArticle(
+              plan.donor,
+              targetLevel,
+              metaMap.get(plan.donor.id),
+            );
+            fallbackArticle.originalLevel = plan.donorLevel;
+            fallbackArticle.id = `${plan.donor.id}-curated-${targetLevel.toLowerCase()}`;
+            levels[targetLevel].push(fallbackArticle);
+          }
+        }
+      }
+    }
+
+    const nowDate = new Date();
+    const batch: ReadingBatchStore = {
+      version: READING_BATCH_VERSION,
+      batchId: createBatchIdFromDate(nowDate),
+      generatedAt: nowDate.toISOString(),
+      nextRefreshAt: new Date(
+        nowDate.getTime() + READING_CYCLE_MS,
+      ).toISOString(),
+      cycleDays: READING_CYCLE_DAYS,
+      articlesPerDay: READING_ARTICLES_PER_DAY,
+      targetPerLevel: READING_TARGET_PER_LEVEL,
+      levels,
+    };
+
+    activeReadingBatch = batch;
+    saveReadingBatchToDisk(batch);
+    return batch;
+  }
+
+  async function ensureFreshThreeDayBatch(): Promise<ReadingBatchStore> {
+    if (!activeReadingBatch) {
+      const onDisk = loadReadingBatchFromDisk();
+      if (onDisk) {
+        activeReadingBatch = onDisk;
+      }
+    }
+
+    if (
+      activeReadingBatch &&
+      isReadingBatchFresh(activeReadingBatch.generatedAt)
+    ) {
+      return activeReadingBatch;
+    }
+
+    if (!activeReadingBatchPromise) {
+      activeReadingBatchPromise = buildThreeDayReadingBatch().finally(() => {
+        activeReadingBatchPromise = null;
+      });
+    }
+
+    try {
+      return await activeReadingBatchPromise;
+    } catch (err) {
+      if (activeReadingBatch) {
+        return activeReadingBatch;
+      }
+      throw err;
+    }
+  }
+
+  // Hydrate persisted 3-day batch on startup and auto-refresh every 3 days (checked hourly)
+  activeReadingBatch = loadReadingBatchFromDisk();
+  setTimeout(() => {
+    if (
+      !activeReadingBatch ||
+      !isReadingBatchFresh(activeReadingBatch.generatedAt)
+    ) {
+      void ensureFreshThreeDayBatch().catch((err) => {
+        console.warn(
+          '[ReadingBatch] Startup warmup skipped:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+      });
+    }
+  }, 3_000).unref();
+
+  setInterval(() => {
+    if (
+      !activeReadingBatch ||
+      !isReadingBatchFresh(activeReadingBatch.generatedAt)
+    ) {
+      void ensureFreshThreeDayBatch().catch((err) => {
+        console.warn(
+          '[ReadingBatch] Scheduled 3-day refresh failed:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+      });
+    }
+  }, 60 * 60 * 1000).unref();
+
+  app.get('/api/reading-batch', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (
+      !checkBucketRateLimit(
+        readingNewsRateBuckets,
+        clientIp,
+        READING_NEWS_RATE_MAX,
+      )
+    ) {
+      res.status(429).json({
+        error: 'Terlalu banyak permintaan bacaan. Coba lagi sebentar.',
+      });
+      return;
+    }
+
+    const rawLevel = String(req.query.level ?? 'N5').trim().toUpperCase();
+    const level: ReadingBatchJlptLevel = ALLOWED_READING_LEVELS.has(rawLevel)
+      ? (rawLevel as ReadingBatchJlptLevel)
+      : 'N5';
+
+    try {
+      const batch = await ensureFreshThreeDayBatch();
+      const levelCounts: Record<ReadingBatchJlptLevel, number> = {
+        N5: batch.levels.N5.length,
+        N4: batch.levels.N4.length,
+        N3: batch.levels.N3.length,
+        N2: batch.levels.N2.length,
+        N1: batch.levels.N1.length,
+      };
+      const payload: ReadingLevelBatchResponse = {
+        batchId: batch.batchId,
+        level,
+        generatedAt: batch.generatedAt,
+        nextRefreshAt: batch.nextRefreshAt,
+        cycleDays: batch.cycleDays,
+        articlesPerDay: batch.articlesPerDay,
+        targetPerLevel: batch.targetPerLevel,
+        levelCounts,
+        items: batch.levels[level],
+      };
+
+      res
+        .status(200)
+        .setHeader('Cache-Control', 'public, max-age=300')
+        .json(payload);
+    } catch (err) {
+      console.error(
+        '[ReadingBatch] Failed to serve reading batch:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
+      res.status(502).json({
+        error:
+          'Paket bacaan 3 hari sedang disiapkan atau sumber berita belum dapat dijangkau. Coba muat ulang sebentar lagi.',
       });
     }
   });

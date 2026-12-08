@@ -11,13 +11,16 @@ import {
   Clock,
   History,
   PauseCircle,
+  Pencil,
   Play,
   PlayCircle,
+  Plus,
   RotateCcw,
   RotateCw,
   Search,
   Shuffle,
   SlidersHorizontal,
+  Trash2,
   X,
   Zap,
 } from 'lucide-react';
@@ -88,6 +91,27 @@ import {
 } from '../utils/studyNotes';
 import { extractKanjiCharacters } from '../utils/writingPractice';
 import type { DailyTargetTier } from '../utils/beginnerProgress';
+import {
+  deleteAnkiCardFromFirestore,
+  deleteAnkiCustomCardFromFirestore,
+  loadAnkiCustomCardsFromFirestore,
+  saveAnkiCustomCardToFirestore,
+} from '../services/ankiPersistence';
+import {
+  applyAnkiCardCustomizations,
+  createCustomCardRecord,
+  createDeletedBuiltInCardRecord,
+  createEditedBuiltInCardRecord,
+  isCustomAnkiCardId,
+  loadLocalAnkiCustomizations,
+  makeAnkiCustomizationKey,
+  mergeAnkiCustomizations,
+  removeCardFromAnkiSession,
+  saveLocalAnkiCustomizations,
+  type AnkiCardFormInput,
+  type AnkiCustomCardsMap,
+} from '../utils/ankiCustomCards';
+import { AnkiCardEditorModal } from './AnkiCardEditorModal';
 import { BunpouFormula } from './BunpouFormula';
 import { ConfirmDialog } from './ConfirmDialog';
 import { BunpouExplanation } from './BunpouExplanation';
@@ -190,6 +214,7 @@ const SWIPE_THRESHOLD = 75;
 const SWIPE_VELOCITY_THRESHOLD = 360;
 
 export function AnkiN5Section({
+  userId,
   initialDeckId = 'N5',
   deckOpenSignal = 0,
   closeModalSignal = 0,
@@ -268,6 +293,47 @@ export function AnkiN5Section({
   const [lightModeActive, setLightModeActive] = useState(false);
   const [showDetailedStats, setShowDetailedStats] = useState(false);
 
+  // User-managed card customizations (Add / Edit / Delete / Restore)
+  const [customCardsMap, setCustomCardsMap] = useState<AnkiCustomCardsMap>(() =>
+    loadLocalAnkiCustomizations(),
+  );
+  const [editorState, setEditorState] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    card: AnkiCard | null;
+  }>({ open: false, mode: 'create', card: null });
+  const [cardPendingDelete, setCardPendingDelete] = useState<AnkiCard | null>(
+    null,
+  );
+  const [showDeletedDrawer, setShowDeletedDrawer] = useState(false);
+  const [cardActionNotice, setCardActionNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!cardActionNotice) return;
+    const timer = window.setTimeout(() => setCardActionNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [cardActionNotice]);
+
+  useEffect(() => {
+    if (!userId || userId === 'utamago-preview') return;
+    let cancelled = false;
+    loadAnkiCustomCardsFromFirestore(userId)
+      .then((remoteMap) => {
+        if (cancelled || !remoteMap) return;
+        setCustomCardsMap((localPrev) => {
+          const merged = mergeAnkiCustomizations(localPrev, remoteMap);
+          saveLocalAnkiCustomizations(merged);
+          return merged;
+        });
+      })
+      .catch((err) => {
+        console.warn('Gagal memuat kartu kustom Anki dari Firestore:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
   useEffect(() => {
     return subscribeStudyNotes(setStudyNotes);
   }, []);
@@ -329,7 +395,7 @@ export function AnkiN5Section({
   });
 
   useEffect(() => {
-    if (!studyModalOpen) return;
+    if (!studyModalOpen || editorState.open || Boolean(cardPendingDelete)) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -397,7 +463,7 @@ export function AnkiN5Section({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [studyModalOpen]);
+  }, [studyModalOpen, editorState.open, cardPendingDelete]);
 
   useEffect(() => {
     if (deckOpenSignal > 0) {
@@ -465,11 +531,19 @@ export function AnkiN5Section({
     bunpouN1Cards,
   ]);
 
-  // Strict data-layer isolation: only cards matching exact Category + JLPT Level
-  const activeDeckCards = useMemo(
-    () => selectCardsForDeck(deckId, rawDeckCards),
-    [deckId, rawDeckCards],
+  // Strict data-layer isolation + user card CRUD (custom, edited, deleted)
+  const deckCustomResult = useMemo(
+    () =>
+      applyAnkiCardCustomizations(
+        deckId,
+        selectCardsForDeck(deckId, rawDeckCards),
+        customCardsMap,
+      ),
+    [deckId, rawDeckCards, customCardsMap],
   );
+  const activeDeckCards = deckCustomResult.cards;
+  const deletedBuiltInCards = deckCustomResult.deletedBuiltInCards;
+  const editedCardIds = deckCustomResult.editedCardIds;
 
   const cardById = useMemo(() => {
     const map = new Map<string, AnkiCard>();
@@ -549,6 +623,7 @@ export function AnkiN5Section({
     setBrowsePreviewSession(null);
     setSessionReviewedCount(0);
     setLightModeActive(false);
+    setShowDeletedDrawer(false);
   }, [deckId]);
 
   // Persist stable Fisher-Yates daily New-card order once per deck per local day
@@ -1031,6 +1106,143 @@ export function AnkiN5Section({
     onUpdateDeckSettings(deckId, { newCardOrder: nextOrder }, false);
   };
 
+  const handleOpenCreateCardModal = () => {
+    vibrateTap();
+    setEditorState({ open: true, mode: 'create', card: null });
+  };
+
+  const handleOpenEditCardModal = (card: AnkiCard) => {
+    vibrateTap();
+    setEditorState({ open: true, mode: 'edit', card });
+  };
+
+  const handleSaveCardForm = (form: AnkiCardFormInput) => {
+    if (editorState.mode === 'create') {
+      const record = createCustomCardRecord(deckId, form);
+      const key = makeAnkiCustomizationKey(deckId, record.cardId);
+      setCustomCardsMap((prev) => {
+        const next = { ...prev, [key]: record };
+        saveLocalAnkiCustomizations(next);
+        return next;
+      });
+      if (userId) {
+        void saveAnkiCustomCardToFirestore(userId, record);
+      }
+      setEditorState({ open: false, mode: 'create', card: null });
+      setCardActionNotice(`Kartu "${record.word}" ditambahkan ke ${activeDeckLabel}.`);
+      return;
+    }
+
+    const targetCard = editorState.card;
+    if (!targetCard) return;
+
+    const record = isCustomAnkiCardId(targetCard.id)
+      ? createCustomCardRecord(deckId, form, targetCard.id)
+      : createEditedBuiltInCardRecord(deckId, targetCard.id, form);
+    const key = makeAnkiCustomizationKey(deckId, targetCard.id);
+
+    setCustomCardsMap((prev) => {
+      const next = { ...prev, [key]: record };
+      saveLocalAnkiCustomizations(next);
+      return next;
+    });
+    if (userId) {
+      void saveAnkiCustomCardToFirestore(userId, record);
+    }
+    setEditorState({ open: false, mode: 'create', card: null });
+    setCardActionNotice(`Perubahan kartu "${record.word}" tersimpan.`);
+  };
+
+  const handleRestoreEditedBuiltInCard = (card: AnkiCard) => {
+    const key = makeAnkiCustomizationKey(deckId, card.id);
+    setCustomCardsMap((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      saveLocalAnkiCustomizations(next);
+      return next;
+    });
+    if (userId) {
+      void deleteAnkiCustomCardFromFirestore(userId, deckId, card.id);
+    }
+    setEditorState({ open: false, mode: 'create', card: null });
+    setCardActionNotice(`Kartu "${card.word}" dikembalikan ke versi asli.`);
+  };
+
+  const handleConfirmDeleteCard = () => {
+    const targetCard = cardPendingDelete;
+    if (!targetCard) return;
+    vibrateTap();
+
+    const key = makeAnkiCustomizationKey(deckId, targetCard.id);
+    const isCustom = isCustomAnkiCardId(targetCard.id);
+
+    if (isCustom) {
+      setCustomCardsMap((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        saveLocalAnkiCustomizations(next);
+        return next;
+      });
+      if (userId) {
+        void deleteAnkiCustomCardFromFirestore(userId, deckId, targetCard.id);
+        void deleteAnkiCardFromFirestore(userId, deckId, targetCard.id);
+      }
+    } else {
+      const deleteRecord = createDeletedBuiltInCardRecord(deckId, targetCard.id);
+      setCustomCardsMap((prev) => {
+        const next = { ...prev, [key]: deleteRecord };
+        saveLocalAnkiCustomizations(next);
+        return next;
+      });
+      if (userId) {
+        void saveAnkiCustomCardToFirestore(userId, deleteRecord);
+      }
+    }
+
+    if (browsePreviewSession) {
+      const cleanedPreview = removeCardFromAnkiSession(
+        browsePreviewSession,
+        targetCard.id,
+      );
+      setBrowsePreviewSession(cleanedPreview);
+      if (!cleanedPreview && studyModalOpen) {
+        setPopupOpen(false);
+      }
+    }
+    if (persistedSession) {
+      const cleanedPersisted = removeCardFromAnkiSession(
+        persistedSession,
+        targetCard.id,
+      );
+      if (cleanedPersisted !== persistedSession) {
+        onUpdateDeckSession(deckId, cleanedPersisted);
+      }
+    }
+
+    setIsFlipped(false);
+    setCardPendingDelete(null);
+    setCardActionNotice(
+      isCustom
+        ? `Kartu "${targetCard.word}" dihapus.`
+        : `Kartu "${targetCard.word}" disembunyikan dari deck (bisa dipulihkan kapan saja).`,
+    );
+  };
+
+  const handleRestoreDeletedCard = (card: AnkiCard) => {
+    vibrateTap();
+    const key = makeAnkiCustomizationKey(deckId, card.id);
+    setCustomCardsMap((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      saveLocalAnkiCustomizations(next);
+      return next;
+    });
+    if (userId) {
+      void deleteAnkiCustomCardFromFirestore(userId, deckId, card.id);
+    }
+    setCardActionNotice(`Kartu "${card.word}" dipulihkan kembali ke deck.`);
+  };
+
   const visibleCards = filteredBrowseCards.slice(0, visibleBrowseCount);
 
   const activeFilterSummary = isBunpouDeck
@@ -1229,6 +1441,24 @@ export function AnkiN5Section({
               )}
             </button>
           </div>
+
+          {cardActionNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary-container/50 px-3.5 py-2.5 text-xs font-semibold text-on-primary-container"
+            >
+              <span>{cardActionNotice}</span>
+              <button
+                type="button"
+                onClick={() => setCardActionNotice(null)}
+                aria-label="Tutup notifikasi"
+                className="rounded-lg p-1 hover:bg-black/5"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           {mode === 'study' &&
             deckStatus === 'loading' &&
@@ -1701,20 +1931,30 @@ export function AnkiN5Section({
                         </span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        vibrateTap();
-                        setMode('options');
-                      }}
-                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:underline"
-                    >
-                      <SlidersHorizontal
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                      <span>Filter &amp; Pengaturan</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleOpenCreateCardModal}
+                        className="m3-tactile inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 py-1.5 font-bold text-on-surface hover:border-primary/40 hover:text-primary"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Tambah Kartu</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          setMode('options');
+                        }}
+                        className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2 font-bold text-primary hover:underline"
+                      >
+                        <SlidersHorizontal
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>Filter &amp; Pengaturan</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -1774,10 +2014,22 @@ export function AnkiN5Section({
                       ({deckFavoritesCount})
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateCardModal}
+                    className="m3-tactile inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden sm:inline">Tambah Kartu</span>
+                    <span className="sm:hidden">Tambah</span>
+                  </button>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
                   <p className="font-mono text-xs tabular-nums text-on-surface-variant">
                     {filteredBrowseCards.length} kartu
+                    {deckCustomResult.customCount > 0
+                      ? ` · ${deckCustomResult.customCount} buatan sendiri`
+                      : ''}
                     {activeFilterSummary ? ` · ${activeFilterSummary}` : ''}
                   </p>
                   {browseFavoritesOnly && filteredBrowseCards.length > 0 && (
@@ -1913,6 +2165,17 @@ export function AnkiN5Section({
                                     · Mastered
                                   </span>
                                 )}
+                                {isCustomAnkiCardId(card.id) && (
+                                  <span className="font-bold text-primary">
+                                    · Kartu Sendiri
+                                  </span>
+                                )}
+                                {!isCustomAnkiCardId(card.id) &&
+                                  editedCardIds.has(card.id) && (
+                                    <span className="font-bold text-warning">
+                                      · Diedit
+                                    </span>
+                                  )}
                                 {rec && st !== 'new' && (
                                   <>
                                     <span>· Tempo: {rec.dueDate}</span>
@@ -1955,14 +2218,14 @@ export function AnkiN5Section({
                                       ? 'Hapus dari Favorit'
                                       : 'Simpan ke Favorit'
                                   }
-                                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                                  className={`m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                     cardNoteEntry.bookmarked
                                       ? 'border-warning/60 bg-warning-container text-on-warning-container'
                                       : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
                                   }`}
                                 >
                                   <Bookmark
-                                    className={`h-3 w-3 ${
+                                    className={`h-3.5 w-3.5 ${
                                       cardNoteEntry.bookmarked
                                         ? 'fill-warning text-warning'
                                         : ''
@@ -1980,14 +2243,14 @@ export function AnkiN5Section({
                                         isExpanded ? null : card.id,
                                       );
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface px-2 py-1 font-mono text-[10px] font-semibold text-on-surface-variant hover:text-on-surface"
+                                    className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:border-outline hover:text-on-surface"
                                     title="Lihat riwayat review"
                                   >
-                                    <History className="h-3 w-3" aria-hidden="true" />
+                                    <History className="h-3.5 w-3.5" aria-hidden="true" />
                                     {isExpanded ? (
-                                      <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
                                     ) : (
-                                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                                     )}
                                   </button>
                                 )}
@@ -1997,7 +2260,7 @@ export function AnkiN5Section({
                                     vibrateTap();
                                     onToggleSuspendCard(deckId, card);
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface px-2 py-1 font-mono text-[10px] font-semibold text-on-surface-variant hover:border-outline hover:text-on-surface"
+                                  className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:border-outline hover:text-on-surface"
                                   title={
                                     st === 'suspended'
                                       ? 'Aktifkan kembali kartu ini'
@@ -2007,7 +2270,7 @@ export function AnkiN5Section({
                                   {st === 'suspended' ? (
                                     <>
                                       <PlayCircle
-                                        className="h-3 w-3 text-primary"
+                                        className="h-3.5 w-3.5 text-primary"
                                         aria-hidden="true"
                                       />
                                       <span>Aktifkan</span>
@@ -2015,12 +2278,35 @@ export function AnkiN5Section({
                                   ) : (
                                     <>
                                       <PauseCircle
-                                        className="h-3 w-3"
+                                        className="h-3.5 w-3.5"
                                         aria-hidden="true"
                                       />
                                       <span>Tunda</span>
                                     </>
                                   )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditCardModal(card)}
+                                  aria-label={`Edit kartu ${card.word}`}
+                                  title="Edit kartu ini"
+                                  className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    vibrateTap();
+                                    setCardPendingDelete(card);
+                                  }}
+                                  aria-label={`Hapus kartu ${card.word}`}
+                                  title="Hapus kartu ini"
+                                  className="m3-tactile ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:border-error/50 hover:bg-error-container hover:text-error"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Hapus</span>
                                 </button>
                               </div>
                             </div>
@@ -2078,6 +2364,55 @@ export function AnkiN5Section({
                     </div>
                   )}
                 </>
+              )}
+
+              {deletedBuiltInCards.length > 0 && (
+                <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      vibrateTap();
+                      setShowDeletedDrawer((prev) => !prev);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold text-on-surface"
+                  >
+                    <span>
+                      Kartu Bawaan yang Dihapus ({deletedBuiltInCards.length})
+                    </span>
+                    {showDeletedDrawer ? (
+                      <ChevronUp className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-on-surface-variant" aria-hidden="true" />
+                    )}
+                  </button>
+                  {showDeletedDrawer && (
+                    <div className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
+                      {deletedBuiltInCards.map((card) => (
+                        <div
+                          key={card.id}
+                          className="flex items-center justify-between gap-3 py-2.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-display text-sm font-bold text-on-surface">
+                              {card.word}
+                            </p>
+                            <p className="truncate text-xs text-on-surface-variant">
+                              {card.meaning}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreDeletedCard(card)}
+                            className="m3-tactile inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-outline bg-surface px-3 py-1.5 text-xs font-bold text-primary hover:bg-surface-container"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Pulihkan</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -2523,6 +2858,27 @@ export function AnkiN5Section({
                         </button>
                       );
                     })()}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditCardModal(activeCard)}
+                      aria-label="Edit kartu ini"
+                      title="Edit kartu ini"
+                      className="m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface text-on-surface-variant hover:border-primary/40 hover:text-primary"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setCardPendingDelete(activeCard);
+                      }}
+                      aria-label="Hapus kartu ini"
+                      title="Hapus kartu ini"
+                      className="m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface text-on-surface-variant hover:border-error/40 hover:text-error"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -3005,6 +3361,47 @@ export function AnkiN5Section({
           setConfirmGlobalApplyOpen(false);
         }}
         onCancel={() => setConfirmGlobalApplyOpen(false)}
+      />
+
+      <AnkiCardEditorModal
+        open={editorState.open}
+        mode={editorState.mode}
+        deckLabel={activeDeckLabel}
+        isBunpou={isBunpouDeck}
+        initialCard={editorState.card}
+        canRestoreOriginal={Boolean(
+          editorState.mode === 'edit' &&
+            editorState.card &&
+            !isCustomAnkiCardId(editorState.card.id) &&
+            editedCardIds.has(editorState.card.id),
+        )}
+        onSave={handleSaveCardForm}
+        onRestoreOriginal={
+          editorState.card
+            ? () => handleRestoreEditedBuiltInCard(editorState.card!)
+            : undefined
+        }
+        onClose={() =>
+          setEditorState({ open: false, mode: 'create', card: null })
+        }
+      />
+
+      <ConfirmDialog
+        open={Boolean(cardPendingDelete)}
+        title={
+          cardPendingDelete
+            ? `Hapus Kartu "${cardPendingDelete.word}"?`
+            : 'Hapus Kartu?'
+        }
+        description={
+          cardPendingDelete && isCustomAnkiCardId(cardPendingDelete.id)
+            ? `Kartu buatan sendiri ini akan dihapus permanen dari ${activeDeckLabel}.`
+            : `Kartu bawaan ini akan dihapus dari antrean ${activeDeckLabel}. Kamu masih bisa memulihkannya lewat Daftar Kartu kapan saja.`
+        }
+        confirmLabel="Ya, Hapus Kartu"
+        cancelLabel="Batal"
+        onConfirm={handleConfirmDeleteCard}
+        onCancel={() => setCardPendingDelete(null)}
       />
     </div>
   );

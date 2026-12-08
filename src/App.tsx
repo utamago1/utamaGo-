@@ -4042,7 +4042,7 @@ export default function App() {
           className={
             activeTab === 'home'
               ? 'w-full min-w-0 flex-1 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none lg:py-8'
-              : 'mx-auto w-full max-w-[520px] min-w-0 flex-1 px-4 pt-5 pb-[calc(3.5rem+2rem+env(safe-area-inset-bottom,0px))] focus:outline-none lg:max-w-5xl lg:px-10 lg:py-8'
+              : 'mx-auto w-full max-w-[560px] min-w-0 flex-1 px-4 pt-5 pb-[calc(3.5rem+2rem+env(safe-area-inset-bottom,0px))] focus:outline-none sm:max-w-2xl sm:px-6 md:max-w-3xl md:px-8 lg:max-w-5xl lg:px-10 lg:py-8 xl:max-w-6xl'
           }
         >
           <h1 className="sr-only">{activePageHeading}</h1>

@@ -40,6 +40,10 @@ service cloud.firestore {
       return rating is string && rating in ['again', 'hard', 'good', 'easy'];
     }
 
+    function isValidAnkiCustomCardAction(act) {
+      return act is string && act in ['custom', 'edit', 'delete'];
+    }
+
     function isValidDateKey(key) {
       return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
     }
@@ -390,6 +394,58 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidAnkiCustomCard(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'cardId',
+          'deckId',
+          'action',
+          'word',
+          'readingTerm',
+          'furigana',
+          'meaning',
+          'partOfSpeech',
+          'formula',
+          'note',
+          'exampleJp',
+          'exampleId',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'cardId',
+          'deckId',
+          'action',
+          'word',
+          'readingTerm',
+          'furigana',
+          'meaning',
+          'partOfSpeech',
+          'formula',
+          'note',
+          'exampleJp',
+          'exampleId',
+          'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.cardId is string && data.cardId.size() >= 1 && data.cardId.size() <= 200 &&
+        isValidAnkiDeckId(data.deckId) &&
+        isValidAnkiCustomCardAction(data.action) &&
+        data.word is string && data.word.size() <= 120 &&
+        data.readingTerm is string && data.readingTerm.size() <= 250 &&
+        data.furigana is string && data.furigana.size() <= 120 &&
+        data.meaning is string && data.meaning.size() <= 300 &&
+        data.partOfSpeech is string && data.partOfSpeech.size() <= 60 &&
+        data.formula is string && data.formula.size() <= 240 &&
+        data.note is string && data.note.size() <= 400 &&
+        data.exampleJp is string && data.exampleJp.size() <= 260 &&
+        data.exampleId is string && data.exampleId.size() <= 260 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     function isValidMasteryScore(s) {
       return s is map &&
         s.keys().hasAll(['bestScore', 'total', 'attempts', 'lastCompletedAt']) &&
@@ -563,6 +619,37 @@ service cloud.firestore {
             'lastRating',
             'isMastered',
             'reviewHistory',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardDocId);
+      }
+
+      match /ankiCustomCards/{cardDocId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(cardDocId);
+        allow list: if (isOwner(userId) && isValidId(userId) && resource.data.userId == request.auth.uid) ||
+          (isVerifiedBootstrapAdmin() && isValidId(userId));
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(cardDocId) &&
+          isValidAnkiCustomCard(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(cardDocId) &&
+          isValidAnkiCustomCard(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().cardId == existing().cardId &&
+          incoming().deckId == existing().deckId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'action',
+            'word',
+            'readingTerm',
+            'furigana',
+            'meaning',
+            'partOfSpeech',
+            'formula',
+            'note',
+            'exampleJp',
+            'exampleId',
             'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(cardDocId);

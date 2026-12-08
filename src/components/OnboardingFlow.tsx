@@ -253,7 +253,7 @@ export function OnboardingFlow({
                     <span className="font-mono text-xs font-extrabold">
                       {opt.label}
                     </span>
-                    <span className="text-[9px] font-medium opacity-85">
+                    <span className="text-[11px] leading-tight font-medium opacity-85">
                       {opt.desc}
                     </span>
                   </button>

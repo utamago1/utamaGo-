@@ -447,7 +447,7 @@ export function HomeScreen({
   const activeWeaknessCount = weaknessReport?.insights.length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-[520px] space-y-6 px-4 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6 lg:space-y-0 lg:px-10">
+    <div className="mx-auto w-full max-w-[560px] space-y-6 px-4 sm:max-w-2xl sm:px-6 md:max-w-3xl md:px-8 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6 lg:space-y-0 lg:px-10 xl:max-w-6xl">
       {/* Strip Atas: Hitung Mundur JLPT (ringkas, langsung terlihat di atas tanpa menutupi CTA utama) */}
       <div className="min-w-0 lg:col-span-12">
         <JlptCountdownCard
@@ -876,103 +876,105 @@ export function HomeScreen({
           </div>
         </section>
 
-        {/* BLOK 4: Panel Lipat Terpadu — Alat Pendukung, Tersimpan & Evaluasi JLPT */}
+        {/* BLOK 4: Alat Bantu Praktis (Langsung terlihat & terpisah jelas dari Evaluasi JLPT) */}
         <section
-          aria-label={t('Alat Lainnya dan Evaluasi', 'More Tools and Insights')}
-          className="w-full min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
+          aria-label={t('Alat Bantu Praktis', 'Practical Study Tools')}
+          className="w-full min-w-0 space-y-2.5"
         >
-          <button
-            type="button"
-            aria-expanded={insightsOpen}
-            onClick={() => {
-              vibrateTap();
-              setInsightsOpen((prev) => !prev);
-            }}
-            className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface sm:px-5"
-          >
-            <div className="min-w-0">
-              <p className="font-display text-sm font-bold text-on-surface">
-                {t('Alat Lainnya & Evaluasi', 'More Tools & Insights')}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-                {t('Menulis · Tersimpan', 'Writing · Saved')}
-                {combinedReviewCount > 0 ? ` (${combinedReviewCount})` : ''} ·{' '}
-                {t('Kerja & Yen', 'Work & Yen')}
-                {activeWeaknessCount > 0
-                  ? ` · ${t(
-                      `${Math.min(activeWeaknessCount, 2)} fokus latihan`,
-                      `${Math.min(activeWeaknessCount, 2)} focus tips`,
-                    )}`
-                  : ''}
-              </p>
-            </div>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-200 ${
-                insightsOpen ? 'rotate-180 text-primary' : ''
-              }`}
-              aria-hidden="true"
-            />
-          </button>
+          <h2 className="px-0.5 font-display text-sm font-bold text-on-surface">
+            {t('Alat Bantu Praktis', 'Practical Study Tools')}
+          </h2>
 
-          {insightsOpen && (
-            <div className="divide-y divide-outline-variant border-t border-outline-variant">
-              {onOpenWritingStudio && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    onOpenWritingStudio();
-                  }}
-                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <PenTool
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
-                        {t('Latihan Menulis', 'Writing Studio')}
-                      </p>
-                      <p className="truncate text-xs text-on-surface-variant">
-                        {t('Goresan Kanji & Kana', 'Kanji & Kana strokes')}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-
+          <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+            {onOpenWritingStudio && (
               <button
                 type="button"
                 onClick={() => {
                   vibrateTap();
-                  setShowDifficultView(true);
+                  onOpenWritingStudio();
                 }}
-                className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <Bookmark
+                  <PenTool
                     className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
                     <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
-                      {t('Tersimpan & Perlu Diulang', 'Saved & Review')}
+                      {t('Latihan Menulis', 'Writing Studio')}
                     </p>
                     <p className="truncate text-xs text-on-surface-variant">
-                      {combinedReviewCount > 0 ? (
-                        <>
-                          <span className="font-mono font-semibold tabular-nums text-on-surface">
-                            {combinedReviewCount}
-                          </span>{' '}
-                          {t('materi & kata disimpan', 'saved & missed items')}
-                        </>
-                      ) : (
-                        t('Kumpulan kata & materi disimpan', 'Saved words & notes')
+                      {t('Goresan Kanji & Kana', 'Kanji & Kana strokes')}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                vibrateTap();
+                setShowDifficultView(true);
+              }}
+              className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <Bookmark
+                  className="h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                    {t('Tersimpan & Perlu Diulang', 'Saved & Review')}
+                  </p>
+                  <p className="truncate text-xs text-on-surface-variant">
+                    {combinedReviewCount > 0 ? (
+                      <>
+                        <span className="font-mono font-semibold tabular-nums text-on-surface">
+                          {combinedReviewCount}
+                        </span>{' '}
+                        {t('materi & kata disimpan', 'saved & missed items')}
+                      </>
+                    ) : (
+                      t('Kumpulan kata & materi disimpan', 'Saved words & notes')
+                    )}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </button>
+
+            {onOpenWorkInterview && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onOpenWorkInterview();
+                }}
+                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Briefcase
+                    className="h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                      {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
+                    </p>
+                    <p className="truncate text-xs text-on-surface-variant">
+                      {t(
+                        'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
+                        'Intro · Interview Q&A · Workplace · CV & KK',
                       )}
                     </p>
                   </div>
@@ -982,85 +984,93 @@ export function HomeScreen({
                   aria-hidden="true"
                 />
               </button>
+            )}
 
-              {onOpenWorkInterview && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    onOpenWorkInterview();
-                  }}
-                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Briefcase
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
-                        {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
-                      </p>
-                      <p className="truncate text-xs text-on-surface-variant">
-                        {t(
-                          'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
-                          'Intro · Interview Q&A · Workplace · CV & KK',
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+            {onOpenNumberHelper && (
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  onOpenNumberHelper();
+                }}
+                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <Coins
+                    className="h-4 w-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                </button>
-              )}
-
-              {onOpenNumberHelper && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    vibrateTap();
-                    onOpenNumberHelper();
-                  }}
-                  className="m3-tactile group flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <Coins
-                      className="h-4 w-4 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
-                        {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
-                      </p>
-                      <p className="truncate text-xs text-on-surface-variant">
-                        {t(
-                          'Konverter harga ¥, jam, tanggal + suara',
-                          'Convert ¥ prices, times & dates with audio',
-                        )}
-                      </p>
-                    </div>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                      {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
+                    </p>
+                    <p className="truncate text-xs text-on-surface-variant">
+                      {t(
+                        'Konverter harga ¥, jam, tanggal + suara',
+                        'Convert ¥ prices, times & dates with audio',
+                      )}
+                    </p>
                   </div>
-                  <ChevronRight
-                    className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-
-              {weaknessReport && onExecuteWeaknessAction && (
-                <div className="px-4 py-4 sm:px-5">
-                  <WeaknessDetectorCard
-                    embedded
-                    report={weaknessReport}
-                    onExecuteAction={onExecuteWeaknessAction}
-                  />
                 </div>
-              )}
-            </div>
-          )}
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
         </section>
+
+        {/* BLOK 5: Evaluasi & Rekomendasi Fokus JLPT (khusus diagnostik kelemahan) */}
+        {weaknessReport && onExecuteWeaknessAction && (
+          <section
+            aria-label={t('Evaluasi dan Fokus JLPT', 'JLPT Evaluation and Focus')}
+            className="w-full min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
+          >
+            <button
+              type="button"
+              aria-expanded={insightsOpen}
+              onClick={() => {
+                vibrateTap();
+                setInsightsOpen((prev) => !prev);
+              }}
+              className="flex min-h-[58px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface sm:px-5"
+            >
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-on-surface">
+                  {t('Evaluasi & Fokus JLPT', 'JLPT Focus & Evaluation')}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                  {activeWeaknessCount > 0
+                    ? t(
+                        `${Math.min(activeWeaknessCount, 3)} saran fokus latihan berdasarkan progresmu`,
+                        `${Math.min(activeWeaknessCount, 3)} focus recommendations from your progress`,
+                      )
+                    : t(
+                        'Ringkasan kekuatan & area yang perlu ditingkatkan',
+                        'Summary of strengths & areas to improve',
+                      )}
+                </p>
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-200 ${
+                  insightsOpen ? 'rotate-180 text-primary' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {insightsOpen && (
+              <div className="border-t border-outline-variant px-4 py-4 sm:px-5">
+                <WeaknessDetectorCard
+                  embedded
+                  report={weaknessReport}
+                  onExecuteAction={onExecuteWeaknessAction}
+                />
+              </div>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

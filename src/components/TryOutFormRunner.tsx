@@ -1760,6 +1760,8 @@ export function TryOutFormRunner({
                     alt={`${activeSheet.label} ${levelLabel} ${examCode}`}
                     width={activeSheet.image.w}
                     height={activeSheet.image.h}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
                     draggable={false}
                     onContextMenu={(e) => e.preventDefault()}
                     className="h-auto w-full select-none bg-white object-contain"

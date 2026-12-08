@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import {
   FONDASI_LEVEL_DESCRIPTIONS,
 } from '../data/jlptLevelFoundationsData';
@@ -236,6 +236,43 @@ export function LearnScreen({
     level: KanjiLevel;
     chapterNumber: number | null;
   } | null>(null);
+  const tabListRef = useRef<HTMLElement | null>(null);
+  const [tabCanScrollLeft, setTabCanScrollLeft] = useState(false);
+  const [tabCanScrollRight, setTabCanScrollRight] = useState(false);
+
+  const updateTabScrollHints = useCallback(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 4) {
+      setTabCanScrollLeft(false);
+      setTabCanScrollRight(false);
+      return;
+    }
+    setTabCanScrollLeft(el.scrollLeft > 6);
+    setTabCanScrollRight(el.scrollLeft < maxScroll - 6);
+  }, []);
+
+  useEffect(() => {
+    updateTabScrollHints();
+    window.addEventListener('resize', updateTabScrollHints);
+    return () => window.removeEventListener('resize', updateTabScrollHints);
+  }, [updateTabScrollHints]);
+
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (activeBtn && el.scrollWidth > el.clientWidth + 4) {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+    const timer = window.setTimeout(updateTabScrollHints, 180);
+    return () => window.clearTimeout(timer);
+  }, [subTab, updateTabScrollHints]);
 
   useEffect(() => {
     if (!urlSync || urlSync.nonce === handledUrlSyncNonceRef.current) return;
@@ -782,9 +819,25 @@ export function LearnScreen({
         </div>
       </header>
 
-      {/* Sticky Category Tabs (single hairline bar, mobile sticky <= 15%) */}
-      <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] z-30 -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
+      {/* Category Tabs: flows naturally on mobile to maximize reading area, sticky on desktop */}
+      <div className="relative -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:sticky lg:top-0 lg:z-30 lg:mx-0 lg:px-0">
+        {tabCanScrollLeft && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t('Geser kategori ke kiri', 'Scroll categories left')}
+            onClick={() => {
+              tabListRef.current?.scrollBy({ left: -140, behavior: 'smooth' });
+            }}
+            className="absolute inset-y-0 left-0 z-10 flex w-9 items-center justify-start bg-gradient-to-r from-surface via-surface/90 to-transparent pl-1.5 text-on-surface-variant hover:text-on-surface sm:hidden"
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+        )}
+
         <nav
+          ref={tabListRef}
+          onScroll={updateTabScrollHints}
           role="tablist"
           aria-label={t('Kategori Materi', 'Study Categories')}
           className="no-scrollbar flex w-full overflow-x-auto sm:grid sm:grid-cols-6"
@@ -798,7 +851,7 @@ export function LearnScreen({
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectTab(tab.id)}
-                className={`-mb-px inline-flex min-h-[46px] shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-3 py-2.5 text-xs transition-colors sm:min-w-0 sm:px-2 sm:text-sm ${
+                className={`-mb-px inline-flex min-h-[46px] shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs transition-colors sm:min-w-0 sm:px-2 sm:text-sm ${
                   active
                     ? 'border-primary font-bold text-on-surface'
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
@@ -809,6 +862,20 @@ export function LearnScreen({
             );
           })}
         </nav>
+
+        {tabCanScrollRight && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t('Geser kategori ke kanan', 'Scroll categories right')}
+            onClick={() => {
+              tabListRef.current?.scrollBy({ left: 140, behavior: 'smooth' });
+            }}
+            className="absolute inset-y-0 right-0 z-10 flex w-10 items-center justify-end bg-gradient-to-l from-surface via-surface/90 to-transparent pr-1.5 text-on-surface-variant hover:text-on-surface sm:hidden"
+          >
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {/* 1-Line Plain-Indonesian Helper for the Active Category */}

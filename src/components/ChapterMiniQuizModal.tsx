@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -50,6 +50,14 @@ export function ChapterMiniQuizModal({
   const [finished, setFinished] = useState(false);
   const [isWrongRetryRound, setIsWrongRetryRound] = useState(false);
   const [ankiAddedMsg, setAnkiAddedMsg] = useState<string>('');
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const currentQuestion = activeQuestions[currentIndex] ?? null;
   const offerKanjiSlice = useMemo(

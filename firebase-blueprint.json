@@ -303,6 +303,69 @@
         "updatedAt"
       ]
     },
+    "AnkiCustomCard": {
+      "title": "AnkiCustomCard",
+      "description": "Kartu hafalan buatan pengguna, suntingan kartu bawaan, atau penanda penghapusan kartu bawaan pada satu deck Anki.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "deckId": {
+          "type": "string",
+          "enum": [
+            "N5",
+            "N4",
+            "N3",
+            "N2",
+            "N1",
+            "N5_BUNPOU",
+            "N4_BUNPOU",
+            "N3_BUNPOU",
+            "N2_BUNPOU",
+            "N1_BUNPOU"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "enum": ["custom", "edit", "delete"]
+        },
+        "word": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "readingTerm": { "type": "string", "minLength": 0, "maxLength": 250 },
+        "furigana": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "meaning": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "partOfSpeech": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "formula": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "note": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "exampleJp": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "exampleId": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "cardId",
+        "deckId",
+        "action",
+        "word",
+        "readingTerm",
+        "furigana",
+        "meaning",
+        "partOfSpeech",
+        "formula",
+        "note",
+        "exampleJp",
+        "exampleId",
+        "updatedAt"
+      ]
+    },
     "BetaFeedback": {
       "title": "BetaFeedback",
       "description": "Laporan bug, typo materi, dan saran fitur dari Beta Tester UtamaGo!.",
@@ -445,6 +508,10 @@
     "/users/{userId}/ankiCards/{cardDocId}": {
       "schema": { "$ref": "#/entities/AnkiCardProgress" },
       "description": "Status SRS SM-2 dan riwayat review per kartu Anki milik pengguna."
+    },
+    "/users/{userId}/ankiCustomCards/{cardDocId}": {
+      "schema": { "$ref": "#/entities/AnkiCustomCard" },
+      "description": "Kartu Anki buatan pengguna, hasil suntingan, dan penanda hapus kartu bawaan milik pengguna."
     },
     "/users/{userId}/foundationsProgress/{docId}": {
       "schema": { "$ref": "#/entities/FoundationsProgress" },

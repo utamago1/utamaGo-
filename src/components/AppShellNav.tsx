@@ -297,7 +297,7 @@ export function MobileBottomNav({
                 {item.id === 'anki' && dueAnkiCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-1 -right-2 font-mono text-[9px] leading-none font-bold tabular-nums text-primary"
+                    className="absolute -top-1.5 -right-2.5 font-mono text-[11px] leading-none font-bold tabular-nums text-primary"
                   >
                     {dueAnkiCount > 99 ? '99+' : dueAnkiCount}
                   </span>
@@ -305,7 +305,7 @@ export function MobileBottomNav({
                 {item.id === 'messages' && unreadMessagesCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-1 -right-1.5 inline-flex min-w-[16px] items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] leading-[15px] font-bold tabular-nums text-on-primary"
+                    className="absolute -top-1.5 -right-2 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 font-mono text-[11px] leading-[16px] font-bold tabular-nums text-on-primary"
                   >
                     {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
                   </span>
