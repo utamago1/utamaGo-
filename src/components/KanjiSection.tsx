@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Bookmark,
@@ -7,13 +8,18 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Eye,
+  EyeOff,
   Layers,
   PenTool,
+  Play,
   Search,
   SlidersHorizontal,
   Volume2,
   X,
 } from 'lucide-react';
+import type { ChallengeStage } from '../data/challengeLevels';
+import { getSimilarKanjiFor } from '../data/similarKanji';
 import type { JlptLevel } from '../data/utamagoContent';
 import type { AnkiSrsMap } from '../utils/ankiSrs';
 import {
@@ -71,6 +77,10 @@ import {
   toggleStudyBookmark,
   type StudyNotesStore,
 } from '../utils/studyNotes';
+import { generateKanjiChapterQuiz } from '../utils/practiceGenerators';
+import { prefetchCharacterStrokeData } from '../utils/strokeOrder';
+import { ChallengeRunnerModal } from './ChallengeRunnerModal';
+import { StrokeOrderPlayer } from './StrokeOrderPlayer';
 import { TermInfoButton } from './TermInfoButton';
 
 export interface ExternalKanjiTarget {
@@ -92,6 +102,7 @@ interface KanjiSectionProps {
   onSelectLevel: (level: KanjiLevel) => void;
   reviewedLessonIds: string[];
   onMarkLessonReviewed?: (lessonId: string) => void;
+  onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
   mobileDetailOpen: boolean;
   onMobileDetailOpenChange: (open: boolean) => void;
   externalOpenKanji?: ExternalKanjiTarget | null;
@@ -119,11 +130,16 @@ interface KanjiSectionProps {
 
 const DICTIONARY_PAGE_SIZE = 80;
 
+function cleanReadingForSpeech(raw: string): string {
+  return raw.replace(/[-.・()（）\s]/g, '').trim();
+}
+
 export function KanjiSection({
   selectedLevel,
   onSelectLevel,
   reviewedLessonIds,
   onMarkLessonReviewed,
+  onAwardPracticeXp,
   mobileDetailOpen,
   onMobileDetailOpenChange,
   externalOpenKanji,
@@ -165,6 +181,14 @@ export function KanjiSection({
     null,
   );
   const [selectedId, setSelectedId] = useState<string>('');
+  const [kakijunPlayNonce, setKakijunPlayNonce] = useState<number>(0);
+  const [hideMeanings, setHideMeanings] = useState(false);
+  const [activeChapterQuiz, setActiveChapterQuiz] = useState<{
+    stage: ChallengeStage;
+    seed: number;
+    chapterTitle: string;
+    chapterItems: KanjiEntry[];
+  } | null>(null);
 
   // Cross-level Kamus Kanji search & filter state
   const [query, setQuery] = useState('');
@@ -396,6 +420,7 @@ export function KanjiSection({
     setFavoritesOnly(false);
     setOpenedChapterNumber(targetChapter.chapterNumber);
     setSelectedId(externalOpenKanji.id);
+    setKakijunPlayNonce((n) => n + 1);
     setFromKosakataActive(Boolean(externalOpenKanji.fromKosakata));
     setFromKosakataWord(externalOpenKanji.fromKosakataWord ?? '');
     markBeginnerItemStatus(makeKanjiLessonId(externalOpenKanji.id), 'dilihat', {
@@ -484,6 +509,15 @@ export function KanjiSection({
     setShowMoreKosakata(false);
   }, [activeKanji?.id]);
 
+  // Prefetch next Kanji's stroke order so stepping feels instant
+  useEffect(() => {
+    if (!activeKanji || displayedItems.length <= 1) return;
+    const nextItem = displayedItems[(activePos + 1) % displayedItems.length];
+    if (nextItem?.kanji) {
+      prefetchCharacterStrokeData(nextItem.kanji);
+    }
+  }, [activeKanji, activePos, displayedItems]);
+
   const relatedKosakata = useMemo(() => {
     if (!activeKanji || !allKosakataItems || allKosakataItems.length === 0) {
       return [];
@@ -506,6 +540,7 @@ export function KanjiSection({
     setOpenedChapterNumber(chapterNumber);
     setSelectedId('');
     setBatchFeedback('');
+    setHideMeanings(false);
     onMobileDetailOpenChange(false);
     window.requestAnimationFrame(() => {
       chapterTopRef.current?.scrollIntoView({
@@ -520,6 +555,7 @@ export function KanjiSection({
     setOpenedChapterNumber(null);
     setSelectedId('');
     setBatchFeedback('');
+    setHideMeanings(false);
     onMobileDetailOpenChange(false);
   };
 
@@ -533,6 +569,7 @@ export function KanjiSection({
   const openKanjiDetail = (kanjiId: string) => {
     vibrateTap();
     setSelectedId(kanjiId);
+    setKakijunPlayNonce((n) => n + 1);
     markBeginnerItemStatus(makeKanjiLessonId(kanjiId), 'dilihat', {
       kind: 'kanji',
     });
@@ -552,8 +589,42 @@ export function KanjiSection({
       (activePos + delta + displayedItems.length) % displayedItems.length;
     const nextId = displayedItems[nextIdx].id;
     setSelectedId(nextId);
+    setKakijunPlayNonce((n) => n + 1);
     markBeginnerItemStatus(makeKanjiLessonId(nextId), 'dilihat', {
       kind: 'kanji',
+    });
+  };
+
+  const handleOpenSimilarKanji = (targetChar: string) => {
+    vibrateTap();
+    const inDisplayed = displayedItems.find((k) => k.kanji === targetChar);
+    if (inDisplayed) {
+      openKanjiDetail(inDisplayed.id);
+      return;
+    }
+    const inLevel = levelItems.find((k) => k.kanji === targetChar);
+    if (inLevel) {
+      const targetChapter = chapters.find((ch) =>
+        ch.items.some((k) => k.id === inLevel.id),
+      );
+      if (targetChapter) {
+        setOpenedChapterNumber(targetChapter.chapterNumber);
+      }
+      openKanjiDetail(inLevel.id);
+      return;
+    }
+    // Cross-level jump via Kamus Kanji search mode
+    setQuery(targetChar);
+    setDictLevelFilter('ALL');
+    setStrokeFilter('ALL');
+    setFavoritesOnly(false);
+    setKakijunPlayNonce((n) => n + 1);
+    onMobileDetailOpenChange(true);
+    window.requestAnimationFrame(() => {
+      detailTopRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     });
   };
 
@@ -632,6 +703,28 @@ export function KanjiSection({
     }
   };
 
+  const handleStartChapterQuiz = () => {
+    if (!activeChapter || activeChapter.items.length === 0) return;
+    vibrateTap();
+    stopJapaneseSpeech();
+    const seed = 1;
+    const stage = generateKanjiChapterQuiz({
+      chapterItems: activeChapter.items,
+      allItems: levelItems.length >= 4 ? levelItems : activeChapter.items,
+      levelLabel: selectedLevel,
+      chapterTitle: activeChapter.title,
+      count: Math.min(5, activeChapter.items.length),
+      seed,
+    });
+    if (!stage) return;
+    setActiveChapterQuiz({
+      stage,
+      seed,
+      chapterTitle: activeChapter.title,
+      chapterItems: activeChapter.items,
+    });
+  };
+
   const renderKanjiGrid = (items: readonly KanjiEntry[], showLevelBadge: boolean) => (
     <div
       role="list"
@@ -691,8 +784,16 @@ export function KanjiSection({
             >
               {item.kanji}
             </span>
-            <span className="mt-1.5 w-full truncate text-[11px] font-medium text-on-surface-variant">
-              {getKanjiShortMeaning(item)}
+            <span
+              className={`mt-1.5 w-full truncate text-[11px] font-medium ${
+                hideMeanings && !showLevelBadge
+                  ? 'tracking-widest text-on-surface-variant/60'
+                  : 'text-on-surface-variant'
+              }`}
+            >
+              {hideMeanings && !showLevelBadge
+                ? '•••'
+                : getKanjiShortMeaning(item)}
             </span>
           </button>
         );
@@ -782,14 +883,14 @@ export function KanjiSection({
           </span>
         </div>
 
-        {/* Hero Kanji (min 96px, Noto Sans JP) */}
-        <div className="mt-5 flex flex-col items-center rounded-2xl border border-outline-variant bg-surface px-4 py-6 text-center">
-          <div
-            lang="ja"
-            className="font-kanji text-[104px] leading-none font-normal text-on-surface select-text"
-          >
-            {activeKanji.kanji}
-          </div>
+        {/* Hero Kanji dengan Animasi Urutan Goresan (Kakijun) */}
+        <div className="mt-5 flex flex-col items-center rounded-2xl border border-outline-variant bg-surface px-4 py-5 text-center">
+          <StrokeOrderPlayer
+            character={activeKanji.kanji}
+            expectedStrokes={activeKanji.goresan}
+            autoPlay
+            playNonce={kakijunPlayNonce}
+          />
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-on-surface-variant tabular-nums">
             <span>
@@ -862,50 +963,203 @@ export function KanjiSection({
           )}
         </div>
 
-        {/* On'yomi & Kun'yomi terpisah dengan ikon info (i) + romaji default di Mode Pemula */}
+        {/* On'yomi & Kun'yomi terpisah dengan ikon info (i), tombol suara, & romaji di Mode Pemula */}
         <div className="mt-5 grid grid-cols-1 gap-3 border-t border-outline-variant pt-5 sm:grid-cols-2">
           <div className="rounded-xl border border-outline-variant bg-surface p-3.5">
-            <div className="flex items-center gap-1">
-              <p className="text-xs font-semibold text-primary">On&apos;yomi</p>
-              <TermInfoButton term="onyomi" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <p className="text-xs font-semibold text-primary">
+                  On&apos;yomi
+                </p>
+                <TermInfoButton term="onyomi" />
+              </div>
+              {canSpeakJapanese && activeKanji.onyomi.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    const spoken = activeKanji.onyomi
+                      .slice(0, 3)
+                      .map(cleanReadingForSpeech)
+                      .filter(Boolean)
+                      .join('、');
+                    if (spoken) speakJapanese(spoken);
+                  }}
+                  aria-label={`Dengarkan bacaan On'yomi ${activeKanji.kanji}`}
+                  className="m3-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary-container/75 text-primary transition-colors hover:bg-primary-container"
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
-            <p
-              lang="ja"
-              className="mt-1 font-kanji text-base font-medium leading-relaxed text-on-surface"
-            >
-              {activeKanji.onyomi.length > 0
-                ? activeKanji.onyomi.join(' 、 ')
-                : '—'}
-            </p>
-            {!modeMahir && activeKanji.onyomi.length > 0 && (
-              <p className="mt-0.5 text-xs text-on-surface-variant">
-                {activeKanji.onyomi.map(kanaToRomaji).join(' · ')}
+            {activeKanji.onyomi.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {activeKanji.onyomi.map((reading, idx) => {
+                  const clean = cleanReadingForSpeech(reading);
+                  return (
+                    <button
+                      key={`on-${reading}-${idx}`}
+                      type="button"
+                      disabled={!canSpeakJapanese || !clean}
+                      onClick={() => {
+                        vibrateTap();
+                        if (clean) speakJapanese(clean);
+                      }}
+                      className="m3-tactile inline-flex flex-col items-start rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-1.5 text-left transition-colors hover:border-primary/40 disabled:cursor-default"
+                    >
+                      <span
+                        lang="ja"
+                        className="font-kanji text-sm font-semibold leading-snug text-on-surface"
+                      >
+                        {reading}
+                      </span>
+                      {!modeMahir && (
+                        <span className="text-[11px] text-on-surface-variant">
+                          {kanaToRomaji(reading)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-1.5 text-base font-medium text-on-surface-variant">
+                —
               </p>
             )}
           </div>
 
           <div className="rounded-xl border border-outline-variant bg-surface p-3.5">
-            <div className="flex items-center gap-1">
-              <p className="text-xs font-semibold text-on-surface-variant">
-                Kun&apos;yomi
-              </p>
-              <TermInfoButton term="kunyomi" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <p className="text-xs font-semibold text-on-surface-variant">
+                  Kun&apos;yomi
+                </p>
+                <TermInfoButton term="kunyomi" />
+              </div>
+              {canSpeakJapanese && activeKanji.kunyomi.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    const spoken = activeKanji.kunyomi
+                      .slice(0, 3)
+                      .map(cleanReadingForSpeech)
+                      .filter(Boolean)
+                      .join('、');
+                    if (spoken) speakJapanese(spoken);
+                  }}
+                  aria-label={`Dengarkan bacaan Kun'yomi ${activeKanji.kanji}`}
+                  className="m3-tactile inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
-            <p
-              lang="ja"
-              className="mt-1 font-kanji text-base font-medium leading-relaxed text-on-surface"
-            >
-              {activeKanji.kunyomi.length > 0
-                ? activeKanji.kunyomi.join(' 、 ')
-                : '—'}
-            </p>
-            {!modeMahir && activeKanji.kunyomi.length > 0 && (
-              <p className="mt-0.5 text-xs text-on-surface-variant">
-                {activeKanji.kunyomi.map(kanaToRomaji).join(' · ')}
+            {activeKanji.kunyomi.length > 0 ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {activeKanji.kunyomi.map((reading, idx) => {
+                  const clean = cleanReadingForSpeech(reading);
+                  return (
+                    <button
+                      key={`kun-${reading}-${idx}`}
+                      type="button"
+                      disabled={!canSpeakJapanese || !clean}
+                      onClick={() => {
+                        vibrateTap();
+                        if (clean) speakJapanese(clean);
+                      }}
+                      className="m3-tactile inline-flex flex-col items-start rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-1.5 text-left transition-colors hover:border-primary/40 disabled:cursor-default"
+                    >
+                      <span
+                        lang="ja"
+                        className="font-kanji text-sm font-semibold leading-snug text-on-surface"
+                      >
+                        {reading}
+                      </span>
+                      {!modeMahir && (
+                        <span className="text-[11px] text-on-surface-variant">
+                          {kanaToRomaji(reading)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-1.5 text-base font-medium text-on-surface-variant">
+                —
               </p>
             )}
           </div>
         </div>
+
+        {/* Awas Tertukar: Kanji yang bentuknya mirip */}
+        {(() => {
+          const similarInfo = getSimilarKanjiFor(activeKanji.kanji);
+          if (!similarInfo) return null;
+          return (
+            <div className="mt-5 space-y-2.5 border-t border-outline-variant pt-5">
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-on-surface">
+                    Awas Tertukar (Kanji Mirip)
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
+                    {similarInfo.tipId}
+                  </p>
+                </div>
+              </div>
+
+              {similarInfo.currentCueId && (
+                <p className="rounded-xl border border-warning/35 bg-warning-container/45 px-3 py-2 text-xs text-on-surface">
+                  Ciri{' '}
+                  <strong lang="ja" className="font-kanji text-sm">
+                    「{activeKanji.kanji}」
+                  </strong>
+                  : {similarInfo.currentCueId}
+                </p>
+              )}
+
+              <ul className="divide-y divide-outline-variant overflow-hidden rounded-xl border border-outline-variant bg-surface">
+                {similarInfo.others.map((other) => (
+                  <li key={other.kanji}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSimilarKanji(other.kanji)}
+                      className="group flex min-h-[54px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-container-low"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          lang="ja"
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low font-kanji text-xl font-normal text-on-surface group-hover:border-primary/40 group-hover:text-primary"
+                        >
+                          {other.kanji}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-on-surface group-hover:text-primary">
+                            {other.meaningId}
+                          </p>
+                          <p className="text-xs text-on-surface-variant">
+                            {other.cueId}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
 
         {/* Contoh Kosakata (terintegrasi dengan Materi Kosakata) */}
         {((activeKanji.contoh && activeKanji.contoh.length > 0) ||
@@ -1242,6 +1496,25 @@ export function KanjiSection({
               </span>
             </button>
           )}
+
+          {!isDictionaryMode &&
+            activeChapter &&
+            activeChapter.items.length >= 2 && (
+              <button
+                type="button"
+                onClick={handleStartChapterQuiz}
+                className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary-container/45 px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary"
+              >
+                <Play
+                  className="h-4 w-4 shrink-0 fill-current text-primary"
+                  aria-hidden="true"
+                />
+                <span>
+                  Kuis Cepat Bab Ini ({Math.min(5, activeChapter.items.length)}{' '}
+                  soal)
+                </span>
+              </button>
+            )}
 
           {displayedItems.length > 1 && (
             <>
@@ -1616,11 +1889,50 @@ export function KanjiSection({
                   </div>
                 </div>
 
-                <div
-                  className={`grid gap-2 ${
-                    onOpenKanjiWriting ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
-                  }`}
-                >
+                <div className="grid grid-cols-2 gap-2">
+                  {activeChapter.items.length >= 2 && (
+                    <button
+                      type="button"
+                      onClick={handleStartChapterQuiz}
+                      className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary-container/45 px-3 py-2.5 text-xs font-semibold text-on-surface transition-colors hover:border-primary sm:text-sm"
+                    >
+                      <Play
+                        className="h-4 w-4 shrink-0 fill-current text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Kuis Cepat ({Math.min(5, activeChapter.items.length)}{' '}
+                        soal)
+                      </span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    aria-pressed={hideMeanings}
+                    onClick={() => {
+                      vibrateTap();
+                      setHideMeanings((prev) => !prev);
+                    }}
+                    className={`m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                      hideMeanings
+                        ? 'border-warning bg-warning-container text-on-warning-container'
+                        : 'border-outline-variant bg-surface text-on-surface hover:border-outline'
+                    }`}
+                  >
+                    {hideMeanings ? (
+                      <>
+                        <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Tampilkan Arti</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Sembunyikan Arti</span>
+                      </>
+                    )}
+                  </button>
+
                   {onOpenKanjiWriting && (
                     <button
                       type="button"
@@ -1633,28 +1945,33 @@ export function KanjiSection({
                           `${formatKanjiLevelLabel(selectedLevel)} · ${activeChapter.shortLabel}`,
                         );
                       }}
-                      className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary bg-surface px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-container/35"
+                      className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-2.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline sm:text-sm"
                     >
-                      <PenTool className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>
-                        Latih Menulis ({activeChapter.items.length} Kanji)
-                      </span>
+                      <PenTool className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span>Latih Menulis</span>
                     </button>
                   )}
 
                   <button
                     type="button"
                     onClick={handleAddChapterToAnki}
-                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover sm:text-sm"
                   >
                     <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       {activeChapter.reviewedCount >= activeChapter.items.length
-                        ? `Bab selesai! Tambah ke Hafalan`
-                        : 'Tambah bab ke Hafalan'}
+                        ? 'Bab Selesai · Hafalan'
+                        : 'Tambah ke Hafalan'}
                     </span>
                   </button>
                 </div>
+
+                {hideMeanings && (
+                  <p className="text-xs text-on-surface-variant">
+                    Mode uji hafal aktif — coba tebak arti &amp; bacaan tiap Kanji,
+                    lalu ketuk Kanji untuk mengecek jawabannya.
+                  </p>
+                )}
 
                 {batchFeedback && (
                   <p
@@ -1907,6 +2224,47 @@ export function KanjiSection({
             </div>
           </div>
         </div>
+      )}
+
+      {activeChapterQuiz && (
+        <ChallengeRunnerModal
+          key={activeChapterQuiz.stage.id}
+          stage={activeChapterQuiz.stage}
+          previousBestStars={0}
+          hasNextStage={false}
+          unlimitedHearts
+          useFormattedExplanation
+          headerLabel={`Kuis Cepat · Kanji ${selectedLevel}`}
+          closeButtonLabel="Kembali ke Kanji"
+          onShuffleNewSet={() => {
+            const nextSeed = activeChapterQuiz.seed + 1;
+            const nextStage = generateKanjiChapterQuiz({
+              chapterItems: activeChapterQuiz.chapterItems,
+              allItems:
+                levelItems.length >= 4
+                  ? levelItems
+                  : activeChapterQuiz.chapterItems,
+              levelLabel: selectedLevel,
+              chapterTitle: activeChapterQuiz.chapterTitle,
+              count: Math.min(5, activeChapterQuiz.chapterItems.length),
+              seed: nextSeed,
+            });
+            if (nextStage) {
+              setActiveChapterQuiz({
+                ...activeChapterQuiz,
+                stage: nextStage,
+                seed: nextSeed,
+              });
+            }
+          }}
+          onComplete={(_stage, evaluation) => {
+            if (evaluation.xpAwarded > 0) {
+              onAwardPracticeXp?.(evaluation.xpAwarded, 'learn');
+            }
+          }}
+          onNextStage={() => {}}
+          onClose={() => setActiveChapterQuiz(null)}
+        />
       )}
     </section>
   );

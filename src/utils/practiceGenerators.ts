@@ -15,6 +15,14 @@ import {
   isPrefixJapaneseVariantMatch,
   matchesJapaneseVariant,
 } from './japaneseRomajiSearch';
+import {
+  getKanjiDisplayMeaning,
+  getKanjiShortMeaning,
+  kanaToRomaji,
+  type KanjiEntry,
+  type KanjiLevel,
+} from './kanjiData';
+import type { KosakataEntry } from './kosakataData';
 
 export type DictionaryLevelFilter = 'ALL' | JlptLevel;
 export type DictionaryStatusFilter = 'ALL' | 'DIFFICULT' | 'LEARNED' | 'SAVED';
@@ -543,6 +551,361 @@ export function generateFavoriteBunpouQuiz(params: {
     title: `Kuis Bunpou Favorit ${levelLabel}`,
     subtitle: `Latihan fokus dari ${favoriteItems.length} pola yang kamu simpan`,
     xpReward: 30 + questions.length * 8,
+    questions,
+  };
+}
+
+export function generateBunpouChapterQuiz(params: {
+  chapterItems: readonly BunpouN2Item[];
+  allItems: readonly BunpouN2Item[];
+  levelLabel: JlptLevel;
+  chapterTitle: string;
+  count?: number;
+  seed?: number;
+}): ChallengeStage | null {
+  const {
+    chapterItems,
+    allItems,
+    levelLabel,
+    chapterTitle,
+    count = 5,
+    seed = 1,
+  } = params;
+  const targetCount = Math.max(1, Math.min(count, chapterItems.length));
+  const base = generateFavoriteBunpouQuiz({
+    favoriteItems: chapterItems,
+    allItems,
+    levelLabel,
+    count: targetCount,
+    seed,
+  });
+  if (!base) return null;
+
+  return {
+    ...base,
+    id: `bunpou-chapter-quiz-${levelLabel}-${seed}`,
+    chapter: `Kuis Cepat · ${chapterTitle}`,
+    title: `Kuis Cepat ${chapterTitle}`,
+    subtitle: `${base.questions.length} soal latihan dari bab ini`,
+    questions: base.questions.map((q) => ({
+      ...q,
+      tag: q.tag.replace(/^Favorit /, 'Bab · '),
+    })),
+  };
+}
+
+// ============================================================================
+// 2B. Kanji & Kosakata Quick Chapter Quiz Generators (5 Soal per Bab)
+// ============================================================================
+
+function formatKanjiReadingOption(rawReading: string): string {
+  const cleaned = rawReading.replace(/[-‐・]/g, '').trim();
+  if (!cleaned) return '';
+  const kanaForRomaji = cleaned.replace(/\./g, '');
+  const romaji = kanaToRomaji(kanaForRomaji);
+  return romaji ? `${cleaned} (${romaji})` : cleaned;
+}
+
+function getPrimaryKanjiReading(entry: KanjiEntry): string {
+  const firstKun = entry.kunyomi.find((r) => r.trim().length > 0);
+  if (firstKun) return formatKanjiReadingOption(firstKun);
+  const firstOn = entry.onyomi.find((r) => r.trim().length > 0);
+  if (firstOn) return formatKanjiReadingOption(firstOn);
+  return '';
+}
+
+export function generateKanjiChapterQuiz(params: {
+  chapterItems: readonly KanjiEntry[];
+  allItems: readonly KanjiEntry[];
+  levelLabel: KanjiLevel;
+  chapterTitle: string;
+  count?: number;
+  seed?: number;
+}): ChallengeStage | null {
+  const {
+    chapterItems,
+    allItems,
+    levelLabel,
+    chapterTitle,
+    count = 5,
+    seed = 1,
+  } = params;
+
+  if (chapterItems.length === 0) return null;
+
+  const rng = createSeededRandom(
+    hashSeed(`kanji-chapter-quiz:${levelLabel}:${chapterTitle}:${seed}`),
+  );
+  const targetCount = Math.max(1, Math.min(count, chapterItems.length));
+  const targets = seededShuffle(chapterItems, rng).slice(0, targetCount);
+
+  const distractorPool: KanjiEntry[] = [];
+  const seenIds = new Set<string>();
+  for (const item of [...chapterItems, ...allItems]) {
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    distractorPool.push(item);
+  }
+
+  const questions: ChallengeQuestion[] = [];
+
+  for (let idx = 0; idx < targets.length; idx++) {
+    const target = targets[idx];
+    const targetMeaning = getKanjiShortMeaning(target);
+    const fullMeaning = getKanjiDisplayMeaning(target);
+    const targetReading = getPrimaryKanjiReading(target);
+
+    const preferReading = idx % 2 === 1 && Boolean(targetReading);
+
+    let prompt = '';
+    let passage: string | undefined;
+    let options: Array<{ label: string; isCorrect: boolean }> | null = null;
+
+    if (preferReading) {
+      const usedReadings = new Set<string>([targetReading.toLowerCase()]);
+      const distractorReadings: string[] = [];
+      for (const cand of seededShuffle(distractorPool, rng)) {
+        if (distractorReadings.length >= 3) break;
+        if (cand.id === target.id || cand.kanji === target.kanji) continue;
+        const r = getPrimaryKanjiReading(cand);
+        if (!r || usedReadings.has(r.toLowerCase())) continue;
+        usedReadings.add(r.toLowerCase());
+        distractorReadings.push(r);
+      }
+
+      if (distractorReadings.length >= 3) {
+        prompt = `Manakah bacaan yang tepat untuk Kanji 「${target.kanji}」?`;
+        passage =
+          fullMeaning && fullMeaning !== '—'
+            ? `Arti Kanji: ${fullMeaning}`
+            : undefined;
+        options = seededShuffle(
+          [
+            { label: targetReading, isCorrect: true },
+            ...distractorReadings.map((label) => ({ label, isCorrect: false })),
+          ],
+          rng,
+        );
+      }
+    }
+
+    if (!options) {
+      if (!targetMeaning || targetMeaning === '—') continue;
+      const usedMeanings = new Set<string>([targetMeaning.toLowerCase()]);
+      const distractorMeanings: string[] = [];
+      for (const cand of seededShuffle(distractorPool, rng)) {
+        if (distractorMeanings.length >= 3) break;
+        if (cand.id === target.id || cand.kanji === target.kanji) continue;
+        const m = getKanjiShortMeaning(cand);
+        if (!m || m === '—' || usedMeanings.has(m.toLowerCase())) continue;
+        usedMeanings.add(m.toLowerCase());
+        distractorMeanings.push(m);
+      }
+
+      if (distractorMeanings.length < 3) continue;
+
+      prompt = `Apa arti dari Kanji 「${target.kanji}」?`;
+      passage = `Jumlah goresan: ${target.goresan} goresan${
+        target.radikal ? ` · Radikal: ${target.radikal}` : ''
+      }`;
+      options = seededShuffle(
+        [
+          { label: targetMeaning, isCorrect: true },
+          ...distractorMeanings.map((label) => ({ label, isCorrect: false })),
+        ],
+        rng,
+      );
+    }
+
+    const correctIndex = options.findIndex((o) => o.isCorrect);
+    const explanationLines: string[] = [
+      `**Jawaban benar:** Kanji **「${target.kanji}」** berarti **${fullMeaning}**.`,
+    ];
+    if (target.onyomi.length > 0) {
+      explanationLines.push(`- **On'yomi:** ${target.onyomi.join('、')}`);
+    }
+    if (target.kunyomi.length > 0) {
+      explanationLines.push(`- **Kun'yomi:** ${target.kunyomi.join('、')}`);
+    }
+    const firstEx = target.contoh?.[0];
+    if (firstEx?.kata) {
+      const exMeaning = firstEx.arti?.trim() || firstEx.artiEn?.trim() || '';
+      explanationLines.push(
+        `- **Contoh kata:** ${firstEx.kata}${
+          firstEx.baca ? ` (${firstEx.baca})` : ''
+        }${exMeaning ? ` — ${exMeaning}` : ''}`,
+      );
+    }
+
+    questions.push({
+      id: `kanji-ch-${target.id}-${seed}-${questions.length}`,
+      tag: `Kanji ${levelLabel} · ${preferReading && prompt.includes('bacaan') ? 'Bacaan' : 'Arti'}`,
+      prompt,
+      passage,
+      options: options.map((o) => o.label),
+      correctIndex,
+      explanation: explanationLines.join('\n'),
+    });
+  }
+
+  if (questions.length === 0) return null;
+
+  const safeJlptLevel: JlptLevel = levelLabel === 'N0' ? 'N1' : levelLabel;
+
+  return {
+    id: `kanji-chapter-quiz-${levelLabel}-${seed}`,
+    order: 0,
+    chapter: `Kuis Cepat · ${chapterTitle}`,
+    jlptLevel: safeJlptLevel,
+    title: `Kuis Cepat ${chapterTitle}`,
+    subtitle: `${questions.length} soal latihan Kanji dari bab ini`,
+    xpReward: 25 + questions.length * 8,
+    questions,
+  };
+}
+
+function formatKosakataJapaneseOption(entry: KosakataEntry): string {
+  const kata = entry.kata.trim();
+  const baca = entry.baca.trim();
+  if (!kata) return baca;
+  if (baca && baca !== kata) {
+    return `${kata} (${baca})`;
+  }
+  return kata;
+}
+
+export function generateKosakataChapterQuiz(params: {
+  chapterItems: readonly KosakataEntry[];
+  allItems: readonly KosakataEntry[];
+  levelLabel: JlptLevel;
+  chapterTitle: string;
+  count?: number;
+  seed?: number;
+}): ChallengeStage | null {
+  const {
+    chapterItems,
+    allItems,
+    levelLabel,
+    chapterTitle,
+    count = 5,
+    seed = 1,
+  } = params;
+
+  if (chapterItems.length === 0) return null;
+
+  const rng = createSeededRandom(
+    hashSeed(`kosakata-chapter-quiz:${levelLabel}:${chapterTitle}:${seed}`),
+  );
+  const targetCount = Math.max(1, Math.min(count, chapterItems.length));
+  const targets = seededShuffle(chapterItems, rng).slice(0, targetCount);
+
+  const distractorPool: KosakataEntry[] = [];
+  const seenIds = new Set<string>();
+  for (const item of [...chapterItems, ...allItems]) {
+    if (seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    distractorPool.push(item);
+  }
+
+  const questions: ChallengeQuestion[] = [];
+
+  for (let idx = 0; idx < targets.length; idx++) {
+    const target = targets[idx];
+    const targetMeaning = firstMeaningClause(target.arti);
+    const targetJapanese = formatKosakataJapaneseOption(target);
+    if (!targetMeaning || !targetJapanese) continue;
+
+    const askJapaneseFromMeaning = idx % 2 === 1;
+    let prompt = '';
+    let passage: string | undefined;
+    let options: Array<{ label: string; isCorrect: boolean }> | null = null;
+    const firstEx = target.contoh?.[0];
+
+    if (askJapaneseFromMeaning) {
+      const usedJapanese = new Set<string>([targetJapanese.toLowerCase()]);
+      const distractorWords: string[] = [];
+      for (const cand of seededShuffle(distractorPool, rng)) {
+        if (distractorWords.length >= 3) break;
+        if (cand.id === target.id || cand.kata === target.kata) continue;
+        const label = formatKosakataJapaneseOption(cand);
+        if (!label || usedJapanese.has(label.toLowerCase())) continue;
+        usedJapanese.add(label.toLowerCase());
+        distractorWords.push(label);
+      }
+
+      if (distractorWords.length >= 3) {
+        prompt = `Manakah bahasa Jepang untuk "${targetMeaning}"?`;
+        passage = firstEx?.id ? `Contoh arti: ${firstEx.id}` : undefined;
+        options = seededShuffle(
+          [
+            { label: targetJapanese, isCorrect: true },
+            ...distractorWords.map((label) => ({ label, isCorrect: false })),
+          ],
+          rng,
+        );
+      }
+    }
+
+    if (!options) {
+      const usedMeanings = new Set<string>([targetMeaning.toLowerCase()]);
+      const distractorMeanings: string[] = [];
+      for (const cand of seededShuffle(distractorPool, rng)) {
+        if (distractorMeanings.length >= 3) break;
+        if (cand.id === target.id) continue;
+        const m = firstMeaningClause(cand.arti);
+        if (!m || usedMeanings.has(m.toLowerCase())) continue;
+        usedMeanings.add(m.toLowerCase());
+        distractorMeanings.push(m);
+      }
+
+      if (distractorMeanings.length < 3) continue;
+
+      prompt = `Apa arti dari kosakata 「${targetJapanese}」?`;
+      passage = firstEx?.jp ? `Contoh: ${firstEx.jp}` : undefined;
+      options = seededShuffle(
+        [
+          { label: targetMeaning, isCorrect: true },
+          ...distractorMeanings.map((label) => ({ label, isCorrect: false })),
+        ],
+        rng,
+      );
+    }
+
+    const correctIndex = options.findIndex((o) => o.isCorrect);
+    const romaji = kanaToRomaji(target.baca || target.kata);
+    const explanationLines: string[] = [
+      `**Jawaban benar:** **「${targetJapanese}」** berarti **${target.arti}**.`,
+    ];
+    if (romaji) {
+      explanationLines.push(`- **Romaji:** ${romaji}`);
+    }
+    if (firstEx?.jp) {
+      explanationLines.push(
+        `- **Contoh:** ${firstEx.jp}${firstEx.id ? ` (${firstEx.id})` : ''}`,
+      );
+    }
+
+    questions.push({
+      id: `kosakata-ch-${target.id}-${seed}-${questions.length}`,
+      tag: `Kosakata ${levelLabel} · ${askJapaneseFromMeaning ? 'Pilih Kata' : 'Arti'}`,
+      prompt,
+      passage,
+      options: options.map((o) => o.label),
+      correctIndex,
+      explanation: explanationLines.join('\n'),
+    });
+  }
+
+  if (questions.length === 0) return null;
+
+  return {
+    id: `kosakata-chapter-quiz-${levelLabel}-${seed}`,
+    order: 0,
+    chapter: `Kuis Cepat · ${chapterTitle}`,
+    jlptLevel: levelLabel,
+    title: `Kuis Cepat ${chapterTitle}`,
+    subtitle: `${questions.length} soal latihan kosakata dari bab ini`,
+    xpReward: 25 + questions.length * 8,
     questions,
   };
 }

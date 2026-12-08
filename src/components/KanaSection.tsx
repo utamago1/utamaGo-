@@ -18,6 +18,7 @@ import {
   type KanaRowSpec,
   type KanaScript,
 } from '../data/kanaCompleteData';
+import { BUNDLED_KANA_STROKES } from '../data/kanaStrokeData';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   countStudiedKanaForScript,
@@ -39,6 +40,7 @@ import {
   type StudyNotesStore,
 } from '../utils/studyNotes';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
+import { StrokeOrderPlayer } from './StrokeOrderPlayer';
 
 type KanaSubView = 'seion' | 'dakuten' | 'youon' | 'rules' | 'quiz';
 
@@ -91,6 +93,7 @@ export function KanaSection({
   const [selectedChar, setSelectedChar] = useState<KanaCharEntry>(
     ALL_KANA_ENTRIES[0],
   );
+  const [kanaPlayNonce, setKanaPlayNonce] = useState(0);
 
   const [progress, setProgress] = useState<FoundationsProgressStore>(() =>
     loadFoundationsProgress(),
@@ -222,6 +225,7 @@ export function KanaSection({
   const handleSelectCell = (entry: KanaCharEntry) => {
     vibrateTap();
     setSelectedChar(entry);
+    setKanaPlayNonce((n) => n + 1);
     recordKanaCharStudied(script, entry.romaji);
     speakJapanese(entry.hiragana);
   };
@@ -301,6 +305,7 @@ export function KanaSection({
                 onClick={() => {
                   vibrateTap();
                   setScript(item.id);
+                  setKanaPlayNonce((n) => n + 1);
                 }}
                 className={`min-h-[44px] whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold transition-colors ${
                   active
@@ -487,12 +492,15 @@ export function KanaSection({
                     {selectedChar.romaji}
                   </span>
                 </p>
-                <div className="mt-1 flex items-baseline gap-3">
-                  <span className="font-jp text-5xl font-extrabold text-on-surface">
+                <div className="mt-1 flex items-baseline gap-2.5">
+                  <span className="font-jp text-3xl font-extrabold text-on-surface">
                     {displayChar(selectedChar)}
                   </span>
-                  <span className="font-jp text-2xl font-semibold text-on-surface-variant">
-                    {pairChar(selectedChar)}
+                  <span className="text-xs text-on-surface-variant">
+                    {script === 'hiragana' ? 'Katakana:' : 'Hiragana:'}{' '}
+                    <span className="font-jp text-lg font-semibold text-on-surface">
+                      {pairChar(selectedChar)}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -509,6 +517,16 @@ export function KanaSection({
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
+
+            {Boolean(BUNDLED_KANA_STROKES[displayChar(selectedChar)]) && (
+              <div className="mt-4 flex flex-col items-center rounded-2xl border border-outline-variant bg-surface px-3 py-4">
+                <StrokeOrderPlayer
+                  character={displayChar(selectedChar)}
+                  autoPlay
+                  playNonce={kanaPlayNonce}
+                />
+              </div>
+            )}
 
             <p className="mt-4 border-t border-outline-variant pt-3 text-xs leading-relaxed text-on-surface-variant">
               {selectedChar.tipId}

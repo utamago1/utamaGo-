@@ -36,6 +36,7 @@ import {
 } from '../utils/bunpouN2Parser';
 import { vibrateSuccess, vibrateTap } from '../utils/haptics';
 import {
+  generateBunpouChapterQuiz,
   generateBunpouComparisonQuiz,
   generateFavoriteBunpouQuiz,
 } from '../utils/practiceGenerators';
@@ -143,8 +144,10 @@ export function BunpouSection({
   const handledChapterNonceRef = useRef<number>(0);
   const [activeCompareQuiz, setActiveCompareQuiz] = useState<{
     stage: ChallengeStage;
-    mode: 'topic' | 'mixed' | 'favorite';
+    mode: 'topic' | 'mixed' | 'favorite' | 'chapter';
     seed: number;
+    chapterTitle?: string;
+    chapterItems?: BunpouN2Item[];
   } | null>(null);
   const detailTopRef = useRef<HTMLDivElement | null>(null);
   const chapterTopRef = useRef<HTMLDivElement | null>(null);
@@ -548,6 +551,29 @@ export function BunpouSection({
     onMobileDetailOpenChange(false);
   };
 
+  const handleStartChapterQuiz = () => {
+    if (!activeChapter || activeChapter.items.length === 0) return;
+    vibrateTap();
+    const seed = Date.now() % 10000;
+    const quiz = generateBunpouChapterQuiz({
+      chapterItems: activeChapter.items,
+      allItems: activeBunpouItems,
+      levelLabel: bunpouLevel,
+      chapterTitle: activeChapter.title,
+      count: Math.min(5, activeChapter.items.length),
+      seed,
+    });
+    if (quiz) {
+      setActiveCompareQuiz({
+        stage: quiz,
+        mode: 'chapter',
+        seed,
+        chapterTitle: activeChapter.title,
+        chapterItems: activeChapter.items,
+      });
+    }
+  };
+
   const stepChapter = (delta: -1 | 1) => {
     if (chapters.length === 0 || activeChapterIdx < 0) return;
     const nextIdx = activeChapterIdx + delta;
@@ -775,6 +801,23 @@ export function BunpouSection({
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 {reviewed ? 'Sudah Dipelajari' : 'Tandai Paham (+5 XP)'}
+              </span>
+            </button>
+          )}
+
+          {activeChapter && activeChapter.items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleStartChapterQuiz}
+              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary-container/45 px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:border-primary"
+            >
+              <Play
+                className="h-4 w-4 shrink-0 fill-current text-primary"
+                aria-hidden="true"
+              />
+              <span>
+                Kuis Cepat Bab Ini ({Math.min(5, activeChapter.items.length)}{' '}
+                soal)
               </span>
             </button>
           )}
@@ -1567,7 +1610,7 @@ export function BunpouSection({
             /* STEP 2: BUNPOU DALAM BAB (atau hasil pencarian / tersimpan) */
             <div className="space-y-4">
               {!isFlatListMode && activeChapter && !mobileDetailOpen && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 sm:px-4">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <button
                       type="button"
@@ -1587,6 +1630,23 @@ export function BunpouSection({
                       </p>
                     </div>
                   </div>
+
+                  {activeChapter.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleStartChapterQuiz}
+                      className="m3-tactile inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-hover sm:w-auto sm:text-sm"
+                    >
+                      <Play
+                        className="h-3.5 w-3.5 shrink-0 fill-current"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Kuis Cepat ({Math.min(5, activeChapter.items.length)}{' '}
+                        soal)
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1884,15 +1944,40 @@ export function BunpouSection({
           unlimitedHearts
           useFormattedExplanation
           headerLabel={
-            activeCompareQuiz.mode === 'favorite'
-              ? `Kuis Favorit · Bunpou ${bunpouLevel}`
-              : activeCompareQuiz.mode === 'topic'
-                ? 'Kuis Pembeda · Topik Ini'
-                : 'Kuis Pembeda · Lintas Topik'
+            activeCompareQuiz.mode === 'chapter'
+              ? `Kuis Cepat · ${activeCompareQuiz.chapterTitle ?? `Bunpou ${bunpouLevel}`}`
+              : activeCompareQuiz.mode === 'favorite'
+                ? `Kuis Favorit · Bunpou ${bunpouLevel}`
+                : activeCompareQuiz.mode === 'topic'
+                  ? 'Kuis Pembeda · Topik Ini'
+                  : 'Kuis Pembeda · Lintas Topik'
           }
           closeButtonLabel="Kembali ke Materi"
           onShuffleNewSet={() => {
             const nextSeed = activeCompareQuiz.seed + 1;
+            if (activeCompareQuiz.mode === 'chapter') {
+              const items = activeCompareQuiz.chapterItems;
+              if (!items || items.length === 0) return;
+              const nextQuiz = generateBunpouChapterQuiz({
+                chapterItems: items,
+                allItems: activeBunpouItems,
+                levelLabel: bunpouLevel,
+                chapterTitle:
+                  activeCompareQuiz.chapterTitle ?? `Bunpou ${bunpouLevel}`,
+                count: Math.min(5, items.length),
+                seed: nextSeed,
+              });
+              if (nextQuiz) {
+                setActiveCompareQuiz({
+                  stage: nextQuiz,
+                  mode: 'chapter',
+                  seed: nextSeed,
+                  chapterTitle: activeCompareQuiz.chapterTitle,
+                  chapterItems: items,
+                });
+              }
+              return;
+            }
             if (activeCompareQuiz.mode === 'favorite') {
               const favPool = activeBunpouItems.filter((item) =>
                 isStudyItemSaved(studyNotes, 'bunpou', item.id),

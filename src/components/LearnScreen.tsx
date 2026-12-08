@@ -983,6 +983,7 @@ export function LearnScreen({
             onSelectLevel={handleSelectKanjiLevel}
             reviewedLessonIds={reviewedLessonIds}
             onMarkLessonReviewed={onMarkLessonReviewed}
+            onAwardPracticeXp={onAwardPracticeXp}
             mobileDetailOpen={mobileDetailOpen}
             onMobileDetailOpenChange={setMobileDetailOpen}
             externalOpenKanji={pendingKanjiFocus}
