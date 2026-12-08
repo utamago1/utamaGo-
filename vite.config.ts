@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'UtamaGo! — Belajar JLPT',
+          name: 'UtamaGo! · Belajar JLPT',
           short_name: 'UtamaGo!',
           description:
-            'Platform persiapan JLPT N5–N1 terstruktur dengan Kana, Kanji, Kosakata, Bunpou, Anki, dan Try Out.',
+            'Ruang belajar JLPT N5–N1 gratis berisi kartu hafalan Anki, Kanji, Kosakata, Bunpou, bacaan berita, dan Try Out.',
           theme_color: '#fafaf8',
           background_color: '#fafaf8',
           display: 'standalone',
@@ -55,14 +55,29 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          // Keep index.html out of CacheFirst precache so refreshing online always loads the latest release
+          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
+          navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          navigateFallbackDenylist: [
-            /^\/api\//,
-            /^\/privacy-policy/,
-            /^\/delete-account/,
-          ],
           runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'utamago-pages',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -93,9 +108,10 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /\/data\/.*\.json$/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
                 cacheName: 'utamago-study-data',
+                networkTimeoutSeconds: 4,
                 expiration: {
                   maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 30,

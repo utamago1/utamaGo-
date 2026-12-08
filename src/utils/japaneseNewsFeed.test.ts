@@ -102,15 +102,23 @@ test('parseSafeRubyHtml parses ruby segments cleanly and strips script/HTML tags
   assert.equal(segmentsToPlainText(segs), '東京の天気です。');
 });
 
-test('parseYasashiiAsahiRss extracts ruby blocks and drops non-allowlisted links', () => {
+test('parseYasashiiAsahiRss extracts ruby blocks, splits newline paragraphs, and drops non-allowlisted links', () => {
   const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
   <item>
     <title>&lt;ruby&gt;東京&lt;rt&gt;とうきょう&lt;/rt&gt;&lt;/ruby&gt;で&lt;ruby&gt;雨&lt;rt&gt;あめ&lt;/rt&gt;&lt;/ruby&gt;が&lt;ruby&gt;多&lt;rt&gt;おお&lt;/rt&gt;&lt;/ruby&gt;い</title>
     <link>https://yasashii.asahi.com/articles/article_0019525.html</link>
-    <description>&lt;p&gt;&lt;ruby&gt;今年&lt;rt&gt;ことし&lt;/rt&gt;&lt;/ruby&gt;は&lt;ruby&gt;雨&lt;rt&gt;あめ&lt;/rt&gt;&lt;/ruby&gt;が&lt;ruby&gt;多&lt;rt&gt;おお&lt;/rt&gt;&lt;/ruby&gt;いです。&lt;/p&gt;&lt;h2&gt;&lt;ruby&gt;注意&lt;rt&gt;ちゅうい&lt;/rt&gt;&lt;/ruby&gt;&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;かさを持ってください&lt;/li&gt;&lt;/ul&gt;</description>
+    <description>&lt;p&gt;&lt;ruby&gt;今年&lt;rt&gt;ことし&lt;/rt&gt;&lt;/ruby&gt;は&lt;ruby&gt;東京&lt;rt&gt;とうきょう&lt;/rt&gt;&lt;/ruby&gt;で&lt;ruby&gt;雨&lt;rt&gt;あめ&lt;/rt&gt;&lt;/ruby&gt;がとても&lt;ruby&gt;多&lt;rt&gt;おお&lt;/rt&gt;&lt;/ruby&gt;いです。&lt;/p&gt;&lt;h2&gt;&lt;ruby&gt;注意&lt;rt&gt;ちゅうい&lt;/rt&gt;&lt;/ruby&gt;&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;出かけるときはかさを持ってください。&lt;/li&gt;&lt;/ul&gt;</description>
     <pubDate>Tue, 08 Dec 26 07:54:00 +0900</pubDate>
     <category>&lt;ruby&gt;国内&lt;rt&gt;こくない&lt;/rt&gt;&lt;/ruby&gt;</category>
+  </item>
+  <item>
+    <title>&lt;ruby&gt;動物園&lt;rt&gt;どうぶつえん&lt;/rt&gt;&lt;/ruby&gt;のイベント</title>
+    <link>https://yasashii.asahi.com/articles/article_0019347.html</link>
+    <description>&lt;ruby&gt;秋田県&lt;rt&gt;あきたけん&lt;/rt&gt;&lt;/ruby&gt;の&lt;ruby&gt;動物園&lt;rt&gt;どうぶつえん&lt;/rt&gt;&lt;/ruby&gt;でイベントがあります。
+&lt;ruby&gt;毎週&lt;rt&gt;まいしゅう&lt;/rt&gt;&lt;/ruby&gt;日曜日にたくさんの人が来ます。</description>
+    <pubDate>Tue, 08 Dec 26 07:54:00 +0900</pubDate>
+    <category>地域</category>
   </item>
   <item>
     <title>Unsafe Link</title>
@@ -120,7 +128,7 @@ test('parseYasashiiAsahiRss extracts ruby blocks and drops non-allowlisted links
 </channel></rss>`;
 
   const items = parseYasashiiAsahiRss(sampleXml);
-  assert.equal(items.length, 1);
+  assert.equal(items.length, 2);
   assert.equal(items[0].id, 'yasashii-0019525');
   assert.equal(items[0].titlePlain, '東京で雨が多い');
   assert.equal(items[0].categoryPlain, '国内');
@@ -131,6 +139,9 @@ test('parseYasashiiAsahiRss extracts ruby blocks and drops non-allowlisted links
   assert.equal(items[0].blocks[1].kind, 'heading');
   assert.equal(items[0].blocks[2].kind, 'li');
   assert.ok(items[0].publishedLabelId.includes('2026'));
+
+  assert.equal(items[1].id, 'yasashii-0019347');
+  assert.equal(items[1].blocks.length, 2);
 });
 
 test('parseNipponJaRss and parseNipponArticleHtml extract clean full-text paragraphs', () => {

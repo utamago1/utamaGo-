@@ -4,11 +4,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
-  Globe,
-  Newspaper,
   Play,
   RefreshCw,
   RotateCcw,
@@ -51,6 +52,9 @@ interface NewsProgressRecord {
   completedAt: string;
 }
 
+type AdvancedTopicFilter = 'all' | 'nippon-ja' | 'bbc-ja';
+type ReadingStage = 'read' | 'quiz';
+
 const PROGRESS_STORAGE_KEY = 'utamago_live_news_quiz_progress_v1';
 
 function loadNewsProgress(): Record<string, NewsProgressRecord> {
@@ -77,8 +81,21 @@ function saveNewsProgress(map: Record<string, NewsProgressRecord>) {
   }
 }
 
-function getDefaultSourceForLevel(level: JlptLevel): NewsSourceId {
-  return level === 'N5' || level === 'N4' ? 'yasashii' : 'nippon-ja';
+function isBeginnerLevel(level: JlptLevel): boolean {
+  return level === 'N5' || level === 'N4';
+}
+
+function interleaveNewsItems(
+  first: JapaneseNewsItem[],
+  second: JapaneseNewsItem[],
+): JapaneseNewsItem[] {
+  const merged: JapaneseNewsItem[] = [];
+  const maxLen = Math.max(first.length, second.length);
+  for (let i = 0; i < maxLen; i += 1) {
+    if (first[i]) merged.push(first[i]);
+    if (second[i]) merged.push(second[i]);
+  }
+  return merged;
 }
 
 function RubySegmentsText({
@@ -110,22 +127,86 @@ function RubySegmentsText({
   );
 }
 
+function ArticleBlocksView({
+  blocks,
+  showFurigana,
+  isBeginner,
+}: {
+  blocks: NewsContentBlock[];
+  showFurigana: boolean;
+  isBeginner: boolean;
+}) {
+  const textSizeClass = isBeginner
+    ? 'text-[17px] leading-[2.35] sm:text-lg'
+    : 'text-base leading-[2.15] sm:text-[17px]';
+
+  return (
+    <div className="space-y-4">
+      {blocks.map((block, bIdx) => {
+        if (block.kind === 'heading') {
+          return (
+            <h4
+              key={bIdx}
+              className="pt-2 font-kanji text-base font-extrabold leading-[1.9] text-on-surface sm:text-lg"
+            >
+              <RubySegmentsText
+                segments={block.segments}
+                showFurigana={showFurigana}
+              />
+            </h4>
+          );
+        }
+        if (block.kind === 'li') {
+          return (
+            <p
+              key={bIdx}
+              className={`flex gap-2.5 font-kanji tracking-wide text-on-surface ${textSizeClass}`}
+            >
+              <span className="text-primary" aria-hidden="true">
+                •
+              </span>
+              <span>
+                <RubySegmentsText
+                  segments={block.segments}
+                  showFurigana={showFurigana}
+                />
+              </span>
+            </p>
+          );
+        }
+        return (
+          <p
+            key={bIdx}
+            className={`font-kanji tracking-wide text-on-surface ${textSizeClass}`}
+          >
+            <RubySegmentsText
+              segments={block.segments}
+              showFurigana={showFurigana}
+            />
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LiveJapaneseNewsReader({
   selectedLevel,
   onAwardPracticeXp,
 }: LiveJapaneseNewsReaderProps) {
   const { lang, t } = useLanguage();
-  const [sourceId, setSourceId] = useState<NewsSourceId>(() =>
-    getDefaultSourceForLevel(selectedLevel),
-  );
-  const [showFurigana, setShowFurigana] = useState<boolean>(
-    selectedLevel === 'N5' || selectedLevel === 'N4',
-  );
-  const [feed, setFeed] = useState<JapaneseNewsFeedResponse | null>(null);
+  const beginner = isBeginnerLevel(selectedLevel);
+
+  const [topicFilter, setTopicFilter] = useState<AdvancedTopicFilter>('all');
+  const [showFurigana, setShowFurigana] = useState<boolean>(beginner);
+  const [items, setItems] = useState<JapaneseNewsItem[]>([]);
   const [isLoadingFeed, setIsLoadingFeed] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
 
   const [activeItem, setActiveItem] = useState<JapaneseNewsItem | null>(null);
+  const [readingStage, setReadingStage] = useState<ReadingStage>('read');
+  const [showTextReferenceInQuiz, setShowTextReferenceInQuiz] = useState(false);
+
   const [articleBlocks, setArticleBlocks] = useState<NewsContentBlock[]>([]);
   const [articlePlainBody, setArticlePlainBody] = useState<string>('');
   const [isLoadingArticle, setIsLoadingArticle] = useState(false);
@@ -138,6 +219,7 @@ export function LiveJapaneseNewsReader({
   const [quizError, setQuizError] = useState<string | null>(null);
 
   const [showSummary, setShowSummary] = useState(false);
+  const [showVocab, setShowVocab] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [recordedIds, setRecordedIds] = useState<Record<string, boolean>>({});
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
@@ -149,7 +231,6 @@ export function LiveJapaneseNewsReader({
     loadStudyNotes(),
   );
 
-  // Session-local caches so returning to an opened article or quiz is instant
   const articleCacheRef = useRef<
     Map<string, { blocks: NewsContentBlock[]; plainBody: string }>
   >(new Map());
@@ -165,42 +246,88 @@ export function LiveJapaneseNewsReader({
     };
   }, []);
 
-  // Sync recommended news source and furigana default when switching JLPT level
+  // Automatically align reading difficulty and Furigana when JLPT level changes
   useEffect(() => {
     stopJapaneseSpeech();
     setSpeakingKey(null);
     setActiveItem(null);
-    setSourceId(getDefaultSourceForLevel(selectedLevel));
-    setShowFurigana(selectedLevel === 'N5' || selectedLevel === 'N4');
+    setReadingStage('read');
+    setTopicFilter('all');
+    setShowFurigana(isBeginnerLevel(selectedLevel));
   }, [selectedLevel]);
 
-  const fetchFeed = useCallback(
+  const fetchSourceFeed = useCallback(
     async (
-      targetSource: NewsSourceId,
-      forceRefresh = false,
+      sourceId: NewsSourceId,
+      forceRefresh: boolean,
       signal?: AbortSignal,
-    ) => {
+    ): Promise<JapaneseNewsItem[]> => {
+      const params = new URLSearchParams({ source: sourceId });
+      if (forceRefresh) params.set('refresh', '1');
+      const res = await fetch(`/api/reading-news?${params.toString()}`, {
+        signal,
+      });
+      const data = (await res.json()) as
+        | JapaneseNewsFeedResponse
+        | { error?: string };
+      if (!res.ok || !('items' in data)) {
+        throw new Error(
+          ('error' in data && data.error) ||
+            t(
+              'Gagal memuat daftar berita Jepang. Coba lagi sebentar.',
+              'Failed to load Japanese news list. Please try again shortly.',
+            ),
+        );
+      }
+      return data.items;
+    },
+    [t],
+  );
+
+  const loadLevelFeed = useCallback(
+    async (forceRefresh = false, signal?: AbortSignal) => {
       setIsLoadingFeed(true);
       setFeedError(null);
       try {
-        const params = new URLSearchParams({ source: targetSource });
-        if (forceRefresh) params.set('refresh', '1');
-        const res = await fetch(`/api/reading-news?${params.toString()}`, {
-          signal,
-        });
-        const data = (await res.json()) as
-          | JapaneseNewsFeedResponse
-          | { error?: string };
-        if (!res.ok || !('items' in data)) {
-          throw new Error(
-            ('error' in data && data.error) ||
-              t(
-                'Gagal memuat daftar berita Jepang. Coba lagi sebentar.',
-                'Failed to load Japanese news list. Please try again shortly.',
-              ),
+        if (beginner) {
+          const easyItems = await fetchSourceFeed(
+            'yasashii',
+            forceRefresh,
+            signal,
           );
+          if (!signal?.aborted) setItems(easyItems);
+        } else {
+          // For N3-N1, fetch both Japan society/culture and international Japanese news seamlessly
+          const [nipponResult, bbcResult] = await Promise.allSettled([
+            fetchSourceFeed('nippon-ja', forceRefresh, signal),
+            fetchSourceFeed('bbc-ja', forceRefresh, signal),
+          ]);
+          if (signal?.aborted) return;
+
+          const nipponItems =
+            nipponResult.status === 'fulfilled' ? nipponResult.value : [];
+          const bbcItems =
+            bbcResult.status === 'fulfilled' ? bbcResult.value : [];
+
+          if (nipponItems.length === 0 && bbcItems.length === 0) {
+            const firstErr =
+              nipponResult.status === 'rejected'
+                ? nipponResult.reason
+                : bbcResult.status === 'rejected'
+                  ? bbcResult.reason
+                  : null;
+            throw firstErr instanceof Error
+              ? firstErr
+              : new Error(
+                  t(
+                    'Berita sedang tidak dapat dimuat dari internet.',
+                    'News articles could not be loaded right now.',
+                  ),
+                );
+          }
+
+          setItems(interleaveNewsItems(nipponItems, bbcItems));
         }
-        setFeed(data);
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
         setFeedError(
@@ -217,17 +344,19 @@ export function LiveJapaneseNewsReader({
         }
       }
     },
-    [t],
+    [beginner, fetchSourceFeed, t],
   );
 
   useEffect(() => {
     const controller = new AbortController();
-    setActiveItem(null);
-    stopJapaneseSpeech();
-    setSpeakingKey(null);
-    void fetchFeed(sourceId, false, controller.signal);
+    void loadLevelFeed(false, controller.signal);
     return () => controller.abort();
-  }, [sourceId, fetchFeed]);
+  }, [loadLevelFeed]);
+
+  const visibleItems = useMemo(() => {
+    if (beginner || topicFilter === 'all') return items;
+    return items.filter((item) => item.sourceId === topicFilter);
+  }, [beginner, items, topicFilter]);
 
   const fetchStudyPack = useCallback(
     async (
@@ -296,12 +425,13 @@ export function LiveJapaneseNewsReader({
   const loadFullArticleAndQuiz = useCallback(
     async (item: JapaneseNewsItem, signal?: AbortSignal) => {
       setShowSummary(false);
+      setShowVocab(false);
+      setShowTextReferenceInQuiz(false);
       setAnswers({});
       setStudyPack(null);
       setQuizError(null);
       setArticleError(null);
 
-      // Yasashii Asahi already ships full ruby-annotated paragraphs inside the RSS feed
       if (item.hasFullBodyInFeed && item.blocks.length > 0) {
         setArticleBlocks(item.blocks);
         setArticlePlainBody(item.plainBody);
@@ -310,7 +440,6 @@ export function LiveJapaneseNewsReader({
         return;
       }
 
-      // Check session cache for N3-N1 full article text
       const cachedArticle = articleCacheRef.current.get(item.id);
       if (cachedArticle) {
         setArticleBlocks(cachedArticle.blocks);
@@ -368,7 +497,6 @@ export function LiveJapaneseNewsReader({
     [fetchStudyPack, t],
   );
 
-  // Trigger article + quiz load whenever activeItem, level, or UI language changes
   useEffect(() => {
     if (!activeItem) return;
     const controller = new AbortController();
@@ -380,6 +508,7 @@ export function LiveJapaneseNewsReader({
     vibrateTap();
     stopJapaneseSpeech();
     setSpeakingKey(null);
+    setReadingStage('read');
     setActiveItem(item);
   };
 
@@ -453,17 +582,30 @@ export function LiveJapaneseNewsReader({
     setRecordedIds((prev) => ({ ...prev, [activeItem.id]: false }));
   };
 
-  const completedInCurrentFeed = useMemo(() => {
-    if (!feed) return 0;
-    return feed.items.filter((item) => Boolean(progressMap[item.id])).length;
-  }, [feed, progressMap]);
+  const completedCount = useMemo(
+    () => visibleItems.filter((item) => Boolean(progressMap[item.id])).length,
+    [visibleItems, progressMap],
+  );
 
-  // 2-Zone In-App Reading & Comprehension Quiz Desk
+  // Pick one clear featured article (first unread, or first item if all read)
+  const featuredItem = useMemo(() => {
+    if (visibleItems.length === 0) return null;
+    return visibleItems.find((item) => !progressMap[item.id]) ?? visibleItems[0];
+  }, [visibleItems, progressMap]);
+
+  const remainingItems = useMemo(() => {
+    if (!featuredItem) return [];
+    return visibleItems.filter((item) => item.id !== featuredItem.id);
+  }, [visibleItems, featuredItem]);
+
+  // =========================================================================
+  // GUIDED 2-STEP IN-APP READING & QUIZ VIEW (Calm, Single-Focus Flow)
+  // =========================================================================
   if (activeItem) {
-    const activeIdx = feed?.items.findIndex((it) => it.id === activeItem.id) ?? -1;
+    const activeIdx = visibleItems.findIndex((it) => it.id === activeItem.id);
     const nextItem =
-      feed && activeIdx >= 0 && activeIdx + 1 < feed.items.length
-        ? feed.items[activeIdx + 1]
+      activeIdx >= 0 && activeIdx + 1 < visibleItems.length
+        ? visibleItems[activeIdx + 1]
         : null;
 
     const questions = studyPack?.questions ?? [];
@@ -473,16 +615,15 @@ export function LiveJapaneseNewsReader({
     const currentScore = questions.filter(
       (q) => answers[q.id] === q.correctIndex,
     ).length;
-
     const audioText = articlePlainBody || activeItem.titlePlain;
 
     return (
       <section
-        aria-label={`${t('Berita', 'News')}: ${activeItem.titlePlain}`}
-        className="space-y-5"
+        aria-label={`${t('Bacaan', 'Reading')}: ${activeItem.titlePlain}`}
+        className="mx-auto max-w-3xl space-y-5"
       >
-        {/* Top Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3.5">
+        {/* Clean Top Navigation + 2-Step Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3.5">
           <button
             type="button"
             onClick={() => {
@@ -494,64 +635,71 @@ export function LiveJapaneseNewsReader({
             className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{t('Daftar Berita', 'News List')}</span>
+            <span>{t('Daftar Bacaan', 'Back to List')}</span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {activeItem.hasFurigana && (
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  setShowFurigana((prev) => !prev);
-                }}
-                aria-pressed={showFurigana}
-                className={`m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
-                  showFurigana
-                    ? 'border-primary bg-primary-container/60 text-on-surface'
-                    : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
-                }`}
-              >
-                {showFurigana ? (
-                  <Eye
-                    className="h-3.5 w-3.5 text-primary"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>
-                  {showFurigana
-                    ? t('Furigana Aktif', 'Furigana On')
-                    : t('Furigana Mati', 'Furigana Off')}
-                </span>
-              </button>
-            )}
-            <QuickSpeechRateToggle />
+          {/* Simple Step Indicator Tabs */}
+          <div
+            role="tablist"
+            aria-label={t('Tahap belajar bacaan', 'Reading steps')}
+            className="flex items-center gap-4"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={readingStage === 'read'}
+              onClick={() => {
+                vibrateTap();
+                setReadingStage('read');
+              }}
+              className={`min-h-[44px] whitespace-nowrap border-b-2 px-1 text-xs font-bold transition-colors ${
+                readingStage === 'read'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              1. {t('Baca Teks', 'Read Text')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={readingStage === 'quiz'}
+              onClick={() => {
+                vibrateTap();
+                stopJapaneseSpeech();
+                setSpeakingKey(null);
+                setReadingStage('quiz');
+              }}
+              className={`min-h-[44px] whitespace-nowrap border-b-2 px-1 text-xs font-bold transition-colors ${
+                readingStage === 'quiz'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              2. {t('Soal Latihan', 'Quiz')}
+              {questions.length > 0 ? ` (${questions.length})` : ''}
+            </button>
           </div>
         </div>
 
-        {/* 2-Zone Reading & Quiz Layout */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left Zone: Full In-App Japanese Article + Summary + Key Vocab */}
-          <article className="space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-7 lg:col-span-7">
-            <header className="space-y-1.5 border-b border-outline-variant pb-4">
+        {/* STEP 1: READ THE FULL ARTICLE IN-APP */}
+        {readingStage === 'read' && (
+          <article className="space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-8">
+            <header className="space-y-2 border-b border-outline-variant pb-4">
               <p className="text-xs text-on-surface-variant">
-                {activeItem.publisher}
-                {activeItem.categoryPlain ? ` · ${activeItem.categoryPlain}` : ''}
-                {' · '}
+                {selectedLevel} · {activeItem.publisher} ·{' '}
                 {activeItem.publishedLabelId}
               </p>
               <h3 className="font-kanji text-xl font-extrabold leading-[1.9] text-on-surface sm:text-2xl">
                 <RubySegmentsText
                   segments={activeItem.titleSegments}
-                  showFurigana={showFurigana}
+                  showFurigana={showFurigana && activeItem.hasFurigana}
                 />
               </h3>
             </header>
 
-            {/* Audio & Summary Controls (All In-App, Zero External Redirects) */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* Beginner-Friendly Reading Tools Row */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={isLoadingArticle || !audioText}
@@ -574,46 +722,47 @@ export function LiveJapaneseNewsReader({
                       className="h-3.5 w-3.5 fill-current"
                       aria-hidden="true"
                     />
-                    <span>{t('Dengarkan Berita', 'Listen to Article')}</span>
+                    <span>{t('Dengarkan Suara', 'Listen')}</span>
                   </>
                 )}
               </button>
 
-              {studyPack?.summary && (
+              <QuickSpeechRateToggle />
+
+              {activeItem.hasFurigana && (
                 <button
                   type="button"
                   onClick={() => {
                     vibrateTap();
-                    setShowSummary((prev) => !prev);
+                    setShowFurigana((prev) => !prev);
                   }}
-                  className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
+                  aria-pressed={showFurigana}
+                  className={`m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                    showFurigana
+                      ? 'border-primary bg-primary-container/50 text-on-surface'
+                      : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
+                  }`}
                 >
-                  {showSummary ? (
-                    <EyeOff
-                      className="h-3.5 w-3.5 text-primary"
-                      aria-hidden="true"
-                    />
+                  {showFurigana ? (
+                    <Eye className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   ) : (
-                    <Eye
-                      className="h-3.5 w-3.5 text-primary"
-                      aria-hidden="true"
-                    />
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
                   <span>
-                    {showSummary
-                      ? t('Sembunyikan Ringkasan', 'Hide Summary')
-                      : t('Lihat Ringkasan', 'Show Summary')}
+                    {showFurigana
+                      ? t('Cara Baca: Aktif', 'Furigana: On')
+                      : t('Cara Baca: Mati', 'Furigana: Off')}
                   </span>
                 </button>
               )}
             </div>
 
-            {/* Full In-App Article Body */}
+            {/* Article Body */}
             {isLoadingArticle ? (
               <div
                 role="status"
                 aria-label={t('Memuat isi lengkap berita', 'Loading full article')}
-                className="space-y-3 rounded-xl bg-surface p-5"
+                className="space-y-3 rounded-xl bg-surface p-5 sm:p-6"
               >
                 <div className="h-4 w-5/6 rounded bg-surface-container-high" />
                 <div className="h-4 w-full rounded bg-surface-container-high" />
@@ -621,13 +770,13 @@ export function LiveJapaneseNewsReader({
                 <div className="h-4 w-4/5 rounded bg-surface-container-high" />
                 <p className="pt-2 text-xs text-on-surface-variant">
                   {t(
-                    'Mengambil teks lengkap berita dari sumber internet…',
-                    'Loading full article text inside the app…',
+                    'Memuat teks lengkap berita ke dalam aplikasi…',
+                    'Loading full article inside the app…',
                   )}
                 </p>
               </div>
             ) : articleError ? (
-              <div className="rounded-xl bg-surface p-5 text-center">
+              <div className="rounded-xl bg-surface p-6 text-center">
                 <AlertCircle
                   className="mx-auto h-5 w-5 text-primary"
                   aria-hidden="true"
@@ -648,210 +797,281 @@ export function LiveJapaneseNewsReader({
                 </button>
               </div>
             ) : (
-              <div className="space-y-4 rounded-xl bg-surface p-4 sm:p-5">
-                {articleBlocks.map((block, bIdx) => {
-                  if (block.kind === 'heading') {
-                    return (
-                      <h4
-                        key={bIdx}
-                        className="pt-2 font-kanji text-base font-extrabold leading-[1.9] text-on-surface"
-                      >
-                        <RubySegmentsText
-                          segments={block.segments}
-                          showFurigana={showFurigana && activeItem.hasFurigana}
-                        />
-                      </h4>
-                    );
-                  }
-                  if (block.kind === 'li') {
-                    return (
-                      <p
-                        key={bIdx}
-                        className="flex gap-2 font-kanji text-base leading-[2.2] tracking-wide text-on-surface sm:text-[17px]"
-                      >
-                        <span className="text-primary" aria-hidden="true">
-                          •
-                        </span>
-                        <span>
-                          <RubySegmentsText
-                            segments={block.segments}
-                            showFurigana={showFurigana && activeItem.hasFurigana}
-                          />
-                        </span>
-                      </p>
-                    );
-                  }
-                  return (
-                    <p
-                      key={bIdx}
-                      className="font-kanji text-base leading-[2.2] tracking-wide text-on-surface sm:text-[17px]"
+              <div className="rounded-xl bg-surface p-5 sm:p-6">
+                <ArticleBlocksView
+                  blocks={articleBlocks}
+                  showFurigana={showFurigana && activeItem.hasFurigana}
+                  isBeginner={beginner}
+                />
+              </div>
+            )}
+
+            {/* Optional Study Helpers (Hidden by Default so Beginners Aren't Overwhelmed) */}
+            {studyPack && (
+              <div className="space-y-3 border-t border-outline-variant pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  {studyPack.summary && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setShowSummary((prev) => !prev);
+                      }}
+                      aria-expanded={showSummary}
+                      className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
                     >
-                      <RubySegmentsText
-                        segments={block.segments}
-                        showFurigana={showFurigana && activeItem.hasFurigana}
-                      />
-                    </p>
-                  );
-                })}
-              </div>
-            )}
+                      <span>
+                        {showSummary
+                          ? t('Tutup Ringkasan', 'Hide Summary')
+                          : t('Lihat Ringkasan Arti', 'Show Summary')}
+                      </span>
+                      {showSummary ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
 
-            {/* Collapsible Summary */}
-            {showSummary && studyPack?.summary && (
-              <div className="space-y-1 border-t border-outline-variant pt-4">
-                <p className="text-xs font-bold text-primary">
-                  {t('Ringkasan Isi Berita', 'Article Summary')}
-                </p>
-                <p className="text-sm leading-relaxed text-on-surface-variant">
-                  {studyPack.summary}
-                </p>
-              </div>
-            )}
-
-            {/* Key Vocabulary Extracted from the Live Article */}
-            {studyPack && studyPack.keyVocab.length > 0 && (
-              <div className="space-y-2.5 border-t border-outline-variant pt-4">
-                <p className="font-display text-sm font-bold text-on-surface">
-                  {t('Kosakata Kunci Berita', 'Key Vocabulary')}
-                </p>
-                <ul className="divide-y divide-outline-variant">
-                  {studyPack.keyVocab.map((vocab, vIdx) => {
-                    const saveKey = `news-${activeItem.id}-${vIdx}`;
-                    const saved = isStudyItemSaved(
-                      studyNotes,
-                      'fondasi',
-                      saveKey,
-                    );
-                    const vocabSpeakKey = `vocab-${activeItem.id}-${vIdx}`;
-
-                    return (
-                      <li
-                        key={saveKey}
-                        className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
-                      >
-                        <div className="min-w-0">
-                          <p className="font-kanji text-sm font-bold text-on-surface">
-                            {vocab.ja}{' '}
-                            {vocab.reading && (
-                              <span className="font-normal text-on-surface-variant">
-                                ({vocab.reading})
-                              </span>
+                  {studyPack.keyVocab.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        vibrateTap();
+                        setShowVocab((prev) => !prev);
+                      }}
+                      aria-expanded={showVocab}
+                      className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
+                    >
+                      <span>
+                        {showVocab
+                          ? t('Tutup Kosakata', 'Hide Vocabulary')
+                          : t(
+                              `Kosakata Penting (${studyPack.keyVocab.length})`,
+                              `Key Vocabulary (${studyPack.keyVocab.length})`,
                             )}
-                          </p>
-                          <p className="text-xs text-on-surface-variant">
-                            {vocab.meaning}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            aria-label={`${t('Dengar', 'Listen')} ${vocab.ja}`}
-                            onClick={() =>
-                              handleSpeakToggle(vocabSpeakKey, vocab.ja)
-                            }
-                            className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
-                              speakingKey === vocabSpeakKey
-                                ? 'bg-primary-container text-primary'
-                                : 'text-on-surface-variant hover:bg-surface-container hover:text-primary'
-                            }`}
+                      </span>
+                      {showVocab ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {showSummary && studyPack.summary && (
+                  <div className="rounded-xl bg-surface p-4">
+                    <p className="text-xs font-bold text-primary">
+                      {t('Ringkasan Isi Berita', 'Article Summary')}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
+                      {studyPack.summary}
+                    </p>
+                  </div>
+                )}
+
+                {showVocab && studyPack.keyVocab.length > 0 && (
+                  <div className="rounded-xl bg-surface p-4">
+                    <ul className="divide-y divide-outline-variant">
+                      {studyPack.keyVocab.map((vocab, vIdx) => {
+                        const saveKey = `news-${activeItem.id}-${vIdx}`;
+                        const saved = isStudyItemSaved(
+                          studyNotes,
+                          'fondasi',
+                          saveKey,
+                        );
+                        const vocabSpeakKey = `vocab-${activeItem.id}-${vIdx}`;
+
+                        return (
+                          <li
+                            key={saveKey}
+                            className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                           >
-                            <Volume2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={
-                              saved
-                                ? t(
-                                    `Hapus ${vocab.ja} dari tersimpan`,
-                                    `Remove ${vocab.ja} from saved`,
-                                  )
-                                : t(`Simpan ${vocab.ja}`, `Save ${vocab.ja}`)
-                            }
-                            aria-pressed={saved}
-                            onClick={() => {
-                              vibrateTap();
-                              toggleStudyBookmark('fondasi', saveKey);
-                            }}
-                            className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
-                              saved
-                                ? 'text-primary'
-                                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                            }`}
-                          >
-                            <Bookmark
-                              className={`h-4 w-4 ${saved ? 'fill-current' : ''}`}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <div className="min-w-0">
+                              <p className="font-kanji text-sm font-bold text-on-surface">
+                                {vocab.ja}{' '}
+                                {vocab.reading && (
+                                  <span className="font-normal text-on-surface-variant">
+                                    ({vocab.reading})
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-on-surface-variant">
+                                {vocab.meaning}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                aria-label={`${t('Dengar', 'Listen')} ${vocab.ja}`}
+                                onClick={() =>
+                                  handleSpeakToggle(vocabSpeakKey, vocab.ja)
+                                }
+                                className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                                  speakingKey === vocabSpeakKey
+                                    ? 'bg-primary-container text-primary'
+                                    : 'text-on-surface-variant hover:bg-surface-container hover:text-primary'
+                                }`}
+                              >
+                                <Volume2 className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={
+                                  saved
+                                    ? t(
+                                        `Hapus ${vocab.ja} dari tersimpan`,
+                                        `Remove ${vocab.ja} from saved`,
+                                      )
+                                    : t(`Simpan ${vocab.ja}`, `Save ${vocab.ja}`)
+                                }
+                                aria-pressed={saved}
+                                onClick={() => {
+                                  vibrateTap();
+                                  toggleStudyBookmark('fondasi', saveKey);
+                                }}
+                                className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+                                  saved
+                                    ? 'text-primary'
+                                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                                }`}
+                              >
+                                <Bookmark
+                                  className={`h-4 w-4 ${saved ? 'fill-current' : ''}`}
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
 
-            <p className="border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
-              {t('Sumber berita', 'News source')}:{' '}
-              <span className="font-semibold text-on-surface">
-                {activeItem.publisher}
-              </span>
-            </p>
-          </article>
-
-          {/* Right Zone: Comprehension Questions for This Article */}
-          <aside className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 lg:col-span-5">
-            <div className="flex items-center justify-between gap-2 border-b border-outline-variant pb-3">
-              <h4 className="font-display text-sm font-bold text-on-surface">
-                {t('Soal Pemahaman Bacaan', 'Comprehension Questions')}
-                {questions.length > 0
-                  ? ` (${questions.length} ${t('soal', 'items')})`
-                  : ''}
-              </h4>
-              {allQuestionsAnswered && (
-                <span className="font-mono text-xs font-bold tabular-nums text-success">
-                  {t('Skor', 'Score')} {currentScore}/{questions.length}
+            {/* Single Clear Next-Step Button */}
+            <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-on-surface-variant">
+                {t('Sudah selesai membaca? Lanjut cek pemahamanmu.', 'Finished reading? Check your understanding next.')}
+              </p>
+              <button
+                type="button"
+                disabled={isLoadingArticle || Boolean(articleError)}
+                onClick={() => {
+                  vibrateTap();
+                  stopJapaneseSpeech();
+                  setSpeakingKey(null);
+                  setReadingStage('quiz');
+                }}
+                className="m3-tactile inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover disabled:opacity-50"
+              >
+                <span>
+                  {questions.length > 0
+                    ? t(
+                        `Lanjut ke Soal Latihan (${questions.length})`,
+                        `Continue to Quiz (${questions.length})`,
+                      )
+                    : t('Lanjut ke Soal Latihan', 'Continue to Quiz')}
                 </span>
-              )}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </article>
+        )}
+
+        {/* STEP 2: INTERACTIVE COMPREHENSION QUIZ */}
+        {readingStage === 'quiz' && (
+          <div className="space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4">
+              <div className="space-y-0.5">
+                <h3 className="font-display text-lg font-extrabold text-on-surface">
+                  {t('Soal Pemahaman Bacaan', 'Reading Comprehension Quiz')}
+                </h3>
+                <p className="text-xs text-on-surface-variant">
+                  {t(
+                    'Jawab pertanyaan berikut sesuai isi berita yang baru kamu baca.',
+                    'Answer each question based on the article you just read.',
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {allQuestionsAnswered && (
+                  <span className="font-mono text-sm font-bold tabular-nums text-success">
+                    {t('Skor', 'Score')} {currentScore}/{questions.length}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setShowTextReferenceInQuiz((prev) => !prev);
+                  }}
+                  aria-expanded={showTextReferenceInQuiz}
+                  className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface hover:border-outline"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>
+                    {showTextReferenceInQuiz
+                      ? t('Tutup Teks', 'Hide Text')
+                      : t('Lihat Teks Berita', 'Peek Article')}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            {(isLoadingArticle || isLoadingQuiz) && (
+            {/* Optional Collapsible Article Reference Inside Quiz */}
+            {showTextReferenceInQuiz && articleBlocks.length > 0 && (
+              <div className="max-h-72 overflow-y-auto rounded-xl border border-outline-variant bg-surface p-4 sm:p-5">
+                <p className="mb-3 font-kanji text-sm font-extrabold text-on-surface">
+                  <RubySegmentsText
+                    segments={activeItem.titleSegments}
+                    showFurigana={showFurigana && activeItem.hasFurigana}
+                  />
+                </p>
+                <ArticleBlocksView
+                  blocks={articleBlocks}
+                  showFurigana={showFurigana && activeItem.hasFurigana}
+                  isBeginner={beginner}
+                />
+              </div>
+            )}
+
+            {isLoadingQuiz && (
               <div
                 role="status"
-                aria-label={t('Menyusun soal pemahaman', 'Generating questions')}
+                aria-label={t('Menyusun soal latihan', 'Preparing questions')}
                 className="space-y-4 py-2"
               >
                 <p className="text-xs text-on-surface-variant">
-                  {isLoadingArticle
-                    ? t(
-                        'Menunggu teks berita dimuat sebelum menyusun soal…',
-                        'Waiting for article text before building questions…',
-                      )
-                    : t(
-                        `Menyusun soal pemahaman level ${selectedLevel} dari isi berita ini…`,
-                        `Building ${selectedLevel} comprehension questions from this article…`,
-                      )}
+                  {t(
+                    `Sedang menyusun soal pemahaman level ${selectedLevel} dari berita ini…`,
+                    `Preparing ${selectedLevel} comprehension questions for this article…`,
+                  )}
                 </p>
                 {[0, 1, 2].map((slot) => (
                   <div
                     key={slot}
-                    className="space-y-2 rounded-xl border border-outline-variant/60 bg-surface p-3.5"
+                    className="space-y-2 rounded-xl border border-outline-variant/60 bg-surface p-4"
                   >
-                    <div className="h-3.5 w-4/5 rounded bg-surface-container-high" />
-                    <div className="h-9 w-full rounded-lg bg-surface-container" />
-                    <div className="h-9 w-full rounded-lg bg-surface-container" />
+                    <div className="h-4 w-4/5 rounded bg-surface-container-high" />
+                    <div className="h-10 w-full rounded-lg bg-surface-container" />
+                    <div className="h-10 w-full rounded-lg bg-surface-container" />
                   </div>
                 ))}
               </div>
             )}
 
-            {!isLoadingArticle && !isLoadingQuiz && quizError && (
-              <div className="rounded-xl bg-surface p-4 text-center">
+            {!isLoadingQuiz && quizError && (
+              <div className="rounded-xl bg-surface p-5 text-center">
                 <AlertCircle
                   className="mx-auto h-5 w-5 text-primary"
                   aria-hidden="true"
                 />
-                <p className="mt-2 text-xs font-bold text-on-surface">
+                <p className="mt-2 text-sm font-bold text-on-surface">
                   {quizError}
                 </p>
                 {articlePlainBody && (
@@ -870,21 +1090,21 @@ export function LiveJapaneseNewsReader({
               </div>
             )}
 
-            {!isLoadingArticle && !isLoadingQuiz && questions.length > 0 && (
-              <div className="space-y-6">
+            {!isLoadingQuiz && questions.length > 0 && (
+              <div className="space-y-7">
                 {questions.map((q, qIdx) => {
                   const picked = answers[q.id];
                   const isDone = picked !== undefined;
                   const isCorrect = picked === q.correctIndex;
 
                   return (
-                    <div key={q.id} className="space-y-2.5">
-                      <div className="space-y-0.5">
-                        <p className="font-kanji text-sm font-bold leading-relaxed text-on-surface">
+                    <div key={q.id} className="space-y-3">
+                      <div className="space-y-1">
+                        <p className="font-kanji text-base font-bold leading-relaxed text-on-surface">
                           {qIdx + 1}. {q.questionJa}
                         </p>
                         {q.questionTranslation && (
-                          <p className="text-xs text-on-surface-variant">
+                          <p className="text-xs leading-relaxed text-on-surface-variant">
                             {q.questionTranslation}
                           </p>
                         )}
@@ -915,7 +1135,7 @@ export function LiveJapaneseNewsReader({
                               type="button"
                               disabled={isDone}
                               onClick={() => handleAnswerQuestion(q.id, optIdx)}
-                              className={`m3-tactile flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left font-kanji text-xs font-semibold transition-colors sm:text-sm ${tone}`}
+                              className={`m3-tactile flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left font-kanji text-sm font-semibold transition-colors ${tone}`}
                             >
                               <span>{opt}</span>
                               {isDone && isCorrectOpt && (
@@ -937,7 +1157,7 @@ export function LiveJapaneseNewsReader({
 
                       {isDone && (
                         <p
-                          className={`text-xs leading-relaxed ${
+                          className={`text-xs leading-relaxed sm:text-sm ${
                             isCorrect
                               ? 'text-on-surface-variant'
                               : 'text-on-surface'
@@ -950,7 +1170,7 @@ export function LiveJapaneseNewsReader({
                           >
                             {isCorrect
                               ? t('Benar · ', 'Correct · ')
-                              : t('Pembahasan · ', 'Note · ')}
+                              : t('Pembahasan · ', 'Explanation · ')}
                           </strong>
                           {q.explanation}
                         </p>
@@ -962,115 +1182,73 @@ export function LiveJapaneseNewsReader({
             )}
 
             {allQuestionsAnswered && (
-              <div className="flex flex-col gap-2 border-t border-outline-variant pt-4 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={handleResetQuiz}
-                  className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('Ulangi Soal', 'Retry Quiz')}</span>
-                </button>
-
-                {nextItem && (
+              <div className="flex flex-col gap-2.5 border-t border-outline-variant pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-bold text-on-surface">
+                  {t(
+                    `Hasil latihan: ${currentScore} dari ${questions.length} benar`,
+                    `Result: ${currentScore} of ${questions.length} correct`,
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => handleOpenItem(nextItem)}
-                    className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                    onClick={handleResetQuiz}
+                    className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
                   >
-                    <span>{t('Berita Berikutnya', 'Next Article')}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('Ulangi Soal', 'Retry Quiz')}</span>
                   </button>
-                )}
+
+                  {nextItem && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenItem(nextItem)}
+                      className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                    >
+                      <span>{t('Berita Berikutnya', 'Next Article')}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               </div>
             )}
-          </aside>
-        </div>
+          </div>
+        )}
       </section>
     );
   }
 
+  // =========================================================================
+  // CALM, BEGINNER-FRIENDLY ARTICLE LIST VIEW (No Cluttered Source Pill Bar)
+  // =========================================================================
   return (
     <section
-      aria-label={t(
-        'Latihan Membaca Berita Jepang Asli',
-        'Real Japanese News Reading Practice',
-      )}
-      className="space-y-4"
+      aria-label={`${t('Latihan Bacaan Berita Jepang', 'Japanese News Reading')} ${selectedLevel}`}
+      className="space-y-6"
     >
-      {/* Source Selector: Pemula (Yasashii Asahi) vs N3-N1 Full In-App Sources */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="tablist"
-          aria-label={t('Pilih sumber berita Jepang', 'Choose Japanese news source')}
-          className="grid w-full grid-cols-1 gap-1 rounded-xl bg-surface-container p-1 sm:grid-cols-3 lg:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sourceId === 'yasashii'}
-            onClick={() => {
-              vibrateTap();
-              setSourceId('yasashii');
-            }}
-            className={`m3-tactile flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-              sourceId === 'yasashii'
-                ? 'bg-surface-container-low text-on-surface shadow-xs'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Newspaper
-              className="h-3.5 w-3.5 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-            <span>{t('Pemula · Yasashii Asahi', 'Beginner · Yasashii Asahi')}</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sourceId === 'nippon-ja'}
-            onClick={() => {
-              vibrateTap();
-              setSourceId('nippon-ja');
-            }}
-            className={`m3-tactile flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-              sourceId === 'nippon-ja'
-                ? 'bg-surface-container-low text-on-surface shadow-xs'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Globe
-              className="h-3.5 w-3.5 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-            <span>N3–N1 · Nippon.com</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sourceId === 'bbc-ja'}
-            onClick={() => {
-              vibrateTap();
-              setSourceId('bbc-ja');
-            }}
-            className={`m3-tactile flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-              sourceId === 'bbc-ja'
-                ? 'bg-surface-container-low text-on-surface shadow-xs'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <Globe
-              className="h-3.5 w-3.5 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-            <span>N3–N1 · BBC Japan</span>
-          </button>
+      {/* Clean Single Header Row */}
+      <div className="flex flex-col gap-3 border-b border-outline-variant pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h3 className="font-display text-lg font-extrabold text-on-surface sm:text-xl">
+            {beginner
+              ? t(`Bacaan Pemula · ${selectedLevel}`, `Beginner Reading · ${selectedLevel}`)
+              : t(`Bacaan Berita · ${selectedLevel}`, `News Reading · ${selectedLevel}`)}
+          </h3>
+          <p className="text-xs leading-relaxed text-on-surface-variant sm:text-sm">
+            {beginner
+              ? t(
+                  'Berita Jepang sederhana lengkap dengan cara baca (Furigana), suara, dan 3 soal latihan di tiap artikel.',
+                  'Easy Japanese news with Furigana readings, audio playback, and 3 comprehension questions per article.',
+                )
+              : t(
+                  'Artikel berita Jepang penuh yang dibaca langsung di aplikasi lengkap dengan 3 soal pemahaman.',
+                  'Full Japanese news articles read directly inside the app with 3 comprehension questions.',
+                )}
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-          {sourceId === 'yasashii' && (
+        <div className="flex flex-wrap items-center gap-2">
+          {beginner && (
             <button
               type="button"
               onClick={() => {
@@ -1080,7 +1258,7 @@ export function LiveJapaneseNewsReader({
               aria-pressed={showFurigana}
               className={`m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                 showFurigana
-                  ? 'border-primary bg-primary-container/60 text-on-surface'
+                  ? 'border-primary bg-primary-container/50 text-on-surface'
                   : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
               }`}
             >
@@ -1091,8 +1269,8 @@ export function LiveJapaneseNewsReader({
               )}
               <span>
                 {showFurigana
-                  ? t('Furigana Aktif', 'Furigana On')
-                  : t('Furigana Mati', 'Furigana Off')}
+                  ? t('Cara Baca: Aktif', 'Furigana: On')
+                  : t('Cara Baca: Mati', 'Furigana: Off')}
               </span>
             </button>
           )}
@@ -1102,7 +1280,7 @@ export function LiveJapaneseNewsReader({
             disabled={isLoadingFeed}
             onClick={() => {
               vibrateTap();
-              void fetchFeed(sourceId, true);
+              void loadLevelFeed(true);
             }}
             className="m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:border-outline hover:text-on-surface disabled:opacity-50"
           >
@@ -1110,59 +1288,65 @@ export function LiveJapaneseNewsReader({
               className={`h-3.5 w-3.5 ${isLoadingFeed ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            <span>{t('Muat Ulang', 'Refresh')}</span>
+            <span>{t('Perbarui', 'Refresh')}</span>
           </button>
         </div>
       </div>
 
-      {/* Source Description + Progress */}
-      <div className="flex flex-col gap-1.5 border-b border-outline-variant pb-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs leading-relaxed text-on-surface-variant">
-          {sourceId === 'yasashii' ? (
-            <>
-              {t('Berita berbahasa Jepang sederhana dari ', 'Easy Japanese news from ')}
-              <strong className="font-semibold text-on-surface">
-                yasashii.asahi.com
-              </strong>
-              {t(
-                ', lengkap dengan Furigana, audio bacaan, dan soal pemahaman untuk N5–N4.',
-                ', with Furigana, read-aloud audio, and comprehension questions for N5–N4.',
-              )}
-            </>
-          ) : sourceId === 'nippon-ja' ? (
-            <>
-              {t('Artikel Jepang penuh tentang budaya, masyarakat, dan ekonomi dari ', 'Full Japanese articles on society, culture, and economy from ')}
-              <strong className="font-semibold text-on-surface">
-                nippon.com
-              </strong>
-              {t(
-                ', dibaca langsung di aplikasi lengkap dengan soal pemahaman level N3–N1.',
-                ', read directly in-app with N3–N1 comprehension questions.',
-              )}
-            </>
-          ) : (
-            <>
-              {t('Berita internasional dan sains berbahasa Jepang dari ', 'International and science news in Japanese from ')}
-              <strong className="font-semibold text-on-surface">
-                BBC News Japan
-              </strong>
-              {t(
-                ', dibaca penuh di dalam aplikasi lengkap dengan kosakata kunci dan soal.',
-                ', read completely in-app with key vocabulary and comprehension quiz.',
-              )}
-            </>
-          )}
-        </p>
+      {/* Subtle Underline Topic Filter for N3-N1 Only (No Gray Pill Bar) */}
+      {!beginner && !isLoadingFeed && items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="radiogroup"
+            aria-label={t('Saring topik berita', 'Filter news topics')}
+            className="flex items-center gap-5"
+          >
+            {(
+              [
+                { id: 'all', idLabel: 'Semua Berita', enLabel: 'All Articles' },
+                {
+                  id: 'nippon-ja',
+                  idLabel: 'Jepang & Budaya',
+                  enLabel: 'Japan & Culture',
+                },
+                {
+                  id: 'bbc-ja',
+                  idLabel: 'Berita Dunia',
+                  enLabel: 'World News',
+                },
+              ] as const
+            ).map((opt) => {
+              const active = topicFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    vibrateTap();
+                    setTopicFilter(opt.id);
+                  }}
+                  className={`min-h-[40px] whitespace-nowrap border-b-2 pb-1 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-primary text-primary'
+                      : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {t(opt.idLabel, opt.enLabel)}
+                </button>
+              );
+            })}
+          </div>
 
-        {feed && feed.items.length > 0 && (
-          <p className="shrink-0 font-mono text-xs tabular-nums text-on-surface-variant">
+          <p className="font-mono text-xs tabular-nums text-on-surface-variant">
             <strong className="font-bold text-on-surface">
-              {completedInCurrentFeed}/{feed.items.length}
+              {completedCount}/{visibleItems.length}
             </strong>{' '}
-            {t('soal selesai', 'quizzes done')}
+            {t('selesai', 'done')}
           </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Loading Skeleton */}
       {isLoadingFeed && (
@@ -1173,7 +1357,7 @@ export function LiveJapaneseNewsReader({
 
       {/* Error State */}
       {!isLoadingFeed && feedError && (
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-5 text-center">
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center">
           <AlertCircle
             className="mx-auto h-6 w-6 text-primary"
             aria-hidden="true"
@@ -1183,7 +1367,7 @@ export function LiveJapaneseNewsReader({
             type="button"
             onClick={() => {
               vibrateTap();
-              void fetchFeed(sourceId, true);
+              void loadLevelFeed(true);
             }}
             className="m3-tactile mt-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
           >
@@ -1193,72 +1377,124 @@ export function LiveJapaneseNewsReader({
         </div>
       )}
 
-      {/* Live News Cards Grid */}
-      {!isLoadingFeed && !feedError && feed && feed.items.length > 0 && (
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          {feed.items.map((item) => {
-            const record = progressMap[item.id];
-            return (
+      {/* Main Content: 1 Featured Start Card + Clean Secondary List */}
+      {!isLoadingFeed && !feedError && featuredItem && (
+        <div className="space-y-6">
+          {/* Focal Anchor: Recommended Starting Article */}
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+              <span className="font-semibold text-primary">
+                {progressMap[featuredItem.id]
+                  ? t('Bacaan Pilihan', 'Featured Reading')
+                  : t('Mulai dari Berita Ini', 'Start with This Article')}
+              </span>
+              <span>
+                {featuredItem.publisher} · {featuredItem.publishedLabelId}
+              </span>
+            </div>
+
+            <h4 className="mt-2.5 font-kanji text-lg font-extrabold leading-[1.9] text-on-surface sm:text-xl">
+              <RubySegmentsText
+                segments={featuredItem.titleSegments}
+                showFurigana={showFurigana && featuredItem.hasFurigana}
+              />
+            </h4>
+
+            {featuredItem.excerptPlain && (
+              <p className="mt-2 line-clamp-2 font-kanji text-sm leading-relaxed text-on-surface-variant">
+                {featuredItem.excerptPlain}
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-4">
+              <p className="text-xs text-on-surface-variant">
+                {t('Langkah: 1. Baca teks & dengar suara · 2. Jawab 3 soal', 'Steps: 1. Read & listen · 2. Answer 3 questions')}
+              </p>
               <button
-                key={item.id}
                 type="button"
-                onClick={() => handleOpenItem(item)}
-                className="m3-tactile group flex min-h-[152px] w-full flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-colors hover:border-outline sm:p-5"
+                onClick={() => handleOpenItem(featuredItem)}
+                className="m3-tactile inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
-                    <span className="truncate">
-                      {item.categoryPlain ?? item.publisher} ·{' '}
-                      {item.publishedLabelId}
-                    </span>
-                    {record && (
-                      <span className="inline-flex shrink-0 items-center gap-1 font-mono font-bold tabular-nums text-success">
-                        <CheckCircle2
-                          className="h-3.5 w-3.5"
+                <span>{t('Mulai Baca & Latihan', 'Start Reading & Quiz')}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Remaining Articles in Clean Scannable List */}
+          {remainingItems.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-display text-sm font-bold text-on-surface">
+                  {t('Berita Lainnya', 'More Articles')}
+                </h4>
+                {beginner && (
+                  <p className="font-mono text-xs tabular-nums text-on-surface-variant">
+                    <strong className="font-bold text-on-surface">
+                      {completedCount}/{visibleItems.length}
+                    </strong>{' '}
+                    {t('selesai', 'done')}
+                  </p>
+                )}
+              </div>
+
+              <div className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface-container-low">
+                {remainingItems.map((item, idx) => {
+                  const record = progressMap[item.id];
+                  const numberLabel = String(idx + 2).padStart(2, '0');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleOpenItem(item)}
+                      className="m3-tactile group flex min-h-[72px] w-full items-center justify-between gap-4 p-4 text-left transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-surface sm:px-5"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <p className="text-xs text-on-surface-variant">
+                          <span className="font-mono tabular-nums">
+                            {numberLabel}.
+                          </span>{' '}
+                          {item.categoryPlain ?? item.publisher} ·{' '}
+                          {item.publishedLabelId}
+                        </p>
+                        <p className="font-kanji text-sm font-bold leading-[1.85] text-on-surface group-hover:text-primary sm:text-base">
+                          <RubySegmentsText
+                            segments={item.titleSegments}
+                            showFurigana={showFurigana && item.hasFurigana}
+                          />
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        {record && (
+                          <span className="inline-flex items-center gap-1 font-mono text-xs font-bold tabular-nums text-success">
+                            <CheckCircle2
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {record.bestScore}/{record.total}
+                            </span>
+                          </span>
+                        )}
+                        <ArrowRight
+                          className="h-4 w-4 text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
                           aria-hidden="true"
                         />
-                        <span>
-                          {record.bestScore}/{record.total}
-                        </span>
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="font-kanji text-base font-extrabold leading-[1.85] text-on-surface group-hover:text-primary">
-                    <RubySegmentsText
-                      segments={item.titleSegments}
-                      showFurigana={showFurigana && item.hasFurigana}
-                    />
-                  </p>
-
-                  {item.excerptPlain && (
-                    <p className="line-clamp-2 font-kanji text-xs leading-relaxed text-on-surface-variant">
-                      {item.excerptPlain}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-outline-variant pt-3 text-xs font-bold text-primary">
-                  <span>
-                    {record
-                      ? t('Baca & Latih Soal Lagi', 'Read & Practice Again')
-                      : t('Baca & Kerjakan Soal', 'Read & Take Quiz')}
-                  </span>
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </div>
-              </button>
-            );
-          })}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {!isLoadingFeed && !feedError && feed && feed.items.length === 0 && (
+      {!isLoadingFeed && !feedError && visibleItems.length === 0 && (
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center text-xs text-on-surface-variant">
           {t(
-            'Belum ada berita terbaru yang tersedia saat ini. Coba muat ulang sebentar lagi.',
+            'Belum ada berita terbaru yang tersedia saat ini. Coba perbarui sebentar lagi.',
             'No recent news articles available right now. Try refreshing in a moment.',
           )}
         </div>

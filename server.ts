@@ -3638,7 +3638,7 @@ async function startServer() {
 
   /**
    * Fetches text from an allowlisted HTTPS URL with manual redirect validation
-   * at every hop (max 2 redirects) and strict byte/timeout caps.
+   * at every hop (max 2 redirects), 1 transient retry, and strict byte/timeout caps.
    */
   async function fetchAllowlistedText(
     initialUrl: string,
@@ -3646,67 +3646,82 @@ async function startServer() {
     acceptHeader: string,
     maxBytes: number,
   ): Promise<{ finalUrl: string; text: string }> {
-    let currentUrl = initialUrl;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 9_000);
+    let lastError: unknown = null;
 
-    try {
-      for (let hop = 0; hop <= 2; hop += 1) {
-        if (!isUrlAllowed(currentUrl)) {
-          throw new Error('URL outside allowlisted news host');
-        }
-        const upstreamRes = await fetch(currentUrl, {
-          signal: controller.signal,
-          headers: {
-            'User-Agent': READING_NEWS_FETCH_UA,
-            Accept: acceptHeader,
-            'Accept-Language': 'ja,en;q=0.5',
-          },
-          redirect: 'manual',
-        });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      let currentUrl = initialUrl;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 14_000);
 
-        if (
-          upstreamRes.status >= 300 &&
-          upstreamRes.status < 400 &&
-          upstreamRes.headers.get('location')
-        ) {
-          if (hop === 2) {
-            throw new Error('Too many redirects');
+      try {
+        for (let hop = 0; hop <= 2; hop += 1) {
+          if (!isUrlAllowed(currentUrl)) {
+            throw new Error('URL outside allowlisted news host');
           }
-          const nextUrl = new URL(
-            upstreamRes.headers.get('location')!,
-            currentUrl,
-          ).toString();
-          if (!isUrlAllowed(nextUrl)) {
-            throw new Error('Redirected outside allowlisted news host');
+          const upstreamRes = await fetch(currentUrl, {
+            signal: controller.signal,
+            headers: {
+              'User-Agent': READING_NEWS_FETCH_UA,
+              Accept: acceptHeader,
+              'Accept-Language': 'ja,en;q=0.5',
+            },
+            redirect: 'manual',
+          });
+
+          if (
+            upstreamRes.status >= 300 &&
+            upstreamRes.status < 400 &&
+            upstreamRes.headers.get('location')
+          ) {
+            if (hop === 2) {
+              throw new Error('Too many redirects');
+            }
+            const nextUrl = new URL(
+              upstreamRes.headers.get('location')!,
+              currentUrl,
+            ).toString();
+            if (!isUrlAllowed(nextUrl)) {
+              throw new Error('Redirected outside allowlisted news host');
+            }
+            currentUrl = nextUrl;
+            continue;
           }
-          currentUrl = nextUrl;
-          continue;
-        }
 
-        if (!upstreamRes.ok) {
-          throw new Error(`Upstream status ${upstreamRes.status}`);
-        }
+          if (!upstreamRes.ok) {
+            throw new Error(`Upstream status ${upstreamRes.status}`);
+          }
 
-        const contentLengthHeader = upstreamRes.headers.get('content-length');
-        if (
-          contentLengthHeader &&
-          Number.parseInt(contentLengthHeader, 10) > maxBytes
-        ) {
-          throw new Error('Upstream response exceeded size cap');
-        }
+          const contentLengthHeader = upstreamRes.headers.get('content-length');
+          if (
+            contentLengthHeader &&
+            Number.parseInt(contentLengthHeader, 10) > maxBytes
+          ) {
+            throw new Error('Upstream response exceeded size cap');
+          }
 
-        const bodyText = await upstreamRes.text();
-        if (Buffer.byteLength(bodyText, 'utf8') > maxBytes) {
-          throw new Error('Upstream body exceeded size cap');
-        }
+          const bodyText = await upstreamRes.text();
+          if (Buffer.byteLength(bodyText, 'utf8') > maxBytes) {
+            throw new Error('Upstream body exceeded size cap');
+          }
 
-        return { finalUrl: currentUrl, text: bodyText };
+          return { finalUrl: currentUrl, text: bodyText };
+        }
+        throw new Error('Exceeded redirect limit');
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : '';
+        // Never retry allowlist or size violations
+        if (msg.includes('allowlisted') || msg.includes('size cap')) {
+          throw err;
+        }
+      } finally {
+        clearTimeout(timeoutId);
       }
-      throw new Error('Exceeded redirect limit');
-    } finally {
-      clearTimeout(timeoutId);
     }
+
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('Failed to fetch upstream news');
   }
 
   app.get('/api/reading-news', async (req: Request, res: Response) => {
@@ -3938,44 +3953,47 @@ async function startServer() {
     }
   });
 
-  app.post('/api/reading-news/quiz', async (req: Request, res: Response) => {
-    const clientIp = getClientIp(req);
-    if (
-      !checkBucketRateLimit(
-        readingQuizRateBuckets,
-        clientIp,
-        READING_QUIZ_RATE_MAX,
-      )
-    ) {
-      res.status(429).json({
-        error: 'Terlalu banyak permintaan pembuatan soal. Tunggu sebentar.',
-      });
-      return;
-    }
+  app.post(
+    '/api/reading-news/quiz',
+    express.json({ limit: '48kb' }),
+    async (req: Request, res: Response) => {
+      const clientIp = getClientIp(req);
+      if (
+        !checkBucketRateLimit(
+          readingQuizRateBuckets,
+          clientIp,
+          READING_QUIZ_RATE_MAX,
+        )
+      ) {
+        res.status(429).json({
+          error: 'Terlalu banyak permintaan pembuatan soal. Tunggu sebentar.',
+        });
+        return;
+      }
 
-    const body = req.body as Record<string, unknown> | undefined;
-    const articleId =
-      typeof body?.articleId === 'string' ? body.articleId.trim() : '';
-    const title = typeof body?.title === 'string' ? body.title.trim() : '';
-    const bodyText =
-      typeof body?.bodyText === 'string' ? body.bodyText.trim() : '';
-    const rawLevel =
-      typeof body?.level === 'string' ? body.level.trim().toUpperCase() : 'N3';
-    const rawLang =
-      typeof body?.lang === 'string' ? body.lang.trim().toLowerCase() : 'id';
+      const body = req.body as Record<string, unknown> | undefined;
+      const articleId =
+        typeof body?.articleId === 'string' ? body.articleId.trim() : '';
+      const title = typeof body?.title === 'string' ? body.title.trim() : '';
+      const bodyText =
+        typeof body?.bodyText === 'string' ? body.bodyText.trim() : '';
+      const rawLevel =
+        typeof body?.level === 'string' ? body.level.trim().toUpperCase() : 'N3';
+      const rawLang =
+        typeof body?.lang === 'string' ? body.lang.trim().toLowerCase() : 'id';
 
-    if (
-      !articleId ||
-      articleId.length > 120 ||
-      !title ||
-      title.length > 300 ||
-      bodyText.length < 30
-    ) {
-      res.status(400).json({
-        error: 'Data artikel tidak lengkap untuk membuat soal pemahaman.',
-      });
-      return;
-    }
+      if (
+        !articleId ||
+        articleId.length > 120 ||
+        !title ||
+        title.length > 300 ||
+        bodyText.length < 20
+      ) {
+        res.status(400).json({
+          error: 'Data artikel tidak lengkap untuk membuat soal pemahaman.',
+        });
+        return;
+      }
 
     const level = (
       ALLOWED_READING_LEVELS.has(rawLevel) ? rawLevel : 'N3'
@@ -4329,12 +4347,42 @@ export class ErrorOverlay extends HTMLElement {}
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    const NO_CACHE_FILES = new Set([
+      'index.html',
+      'sw.js',
+      'registerSW.js',
+      'manifest.webmanifest',
+    ]);
+    app.use(
+      express.static(distDir, {
+        setHeaders(res, filePath) {
+          const base = path.basename(filePath);
+          if (NO_CACHE_FILES.has(base) || base.startsWith('workbox-')) {
+            res.setHeader(
+              'Cache-Control',
+              'no-cache, no-store, must-revalidate',
+            );
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader(
+              'Cache-Control',
+              'public, max-age=31536000, immutable',
+            );
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=300');
+          }
+        },
+      }),
+    );
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         next();
         return;
       }
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

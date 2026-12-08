@@ -314,10 +314,18 @@ function parseYasashiiDescriptionBlocks(
   }
 
   if (blocks.length === 0) {
-    const fallbackSegments = parseSafeRubyHtml(decodedHtml);
-    const plainText = segmentsToPlainText(fallbackSegments);
-    if (plainText) {
-      blocks.push({ kind: 'p', segments: fallbackSegments, plainText });
+    const rawChunks = decodedHtml
+      .replace(/<br\s*\/?>/gi, '\n')
+      .split(/\r?\n+/)
+      .map((chunk) => chunk.trim())
+      .filter(Boolean);
+
+    for (const chunk of rawChunks) {
+      const segments = parseSafeRubyHtml(chunk);
+      const plainText = segmentsToPlainText(segments);
+      if (plainText) {
+        blocks.push({ kind: 'p', segments, plainText });
+      }
     }
   }
 
@@ -354,6 +362,7 @@ export function parseYasashiiAsahiRss(
     );
     const blocks = parseYasashiiDescriptionBlocks(rawDescHtml);
     const plainBody = blocks.map((b) => b.plainText).join('\n').trim();
+    if (plainBody.length < 30) continue;
     const excerptPlain = blocks[0]?.plainText?.slice(0, 140);
 
     const { iso, labelId } = formatNewsDateId(
@@ -521,19 +530,14 @@ export function parseNipponArticleHtml(html: string): NewsContentBlock[] {
     .replace(/<footer[\s\S]*?<\/footer>/gi, '')
     .replace(/<figure[\s\S]*?<\/figure>/gi, '');
 
-  const editAreaMatch =
-    sanitized.match(
-      /<div[^>]*class="[^"]*editArea[^"]*"[^>]*>([\s\S]*?)<\/div>\s*(?:<!--|<div[^>]*class="[^"]*(?:article|author|share|tag|related))/i,
-    ) ||
-    sanitized.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
-
-  const scope = editAreaMatch ? editAreaMatch[1] : sanitized;
+  const articleMatch = sanitized.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
+  const scope = articleMatch ? articleMatch[1] : sanitized;
   const blocks: NewsContentBlock[] = [];
   const seen = new Set<string>();
   const tagPattern = /<(h2|h3|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
 
   for (const match of scope.matchAll(tagPattern)) {
-    if (blocks.length >= 26) break;
+    if (blocks.length >= 45) break;
     const tag = (match[1] ?? 'p').toLowerCase();
     const inner = match[2] ?? '';
     const segments = parseSafeRubyHtml(inner);
@@ -597,7 +601,7 @@ export function parseBbcJapaneseArticleHtml(html: string): NewsContentBlock[] {
   const tagPattern = /<(h2|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
 
   for (const match of scope.matchAll(tagPattern)) {
-    if (blocks.length >= 28) break;
+    if (blocks.length >= 45) break;
     const tag = (match[1] ?? 'p').toLowerCase();
     const inner = match[2] ?? '';
     const segments = parseSafeRubyHtml(inner);
