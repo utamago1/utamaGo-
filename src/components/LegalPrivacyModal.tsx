@@ -186,7 +186,7 @@ export function LegalPrivacyModal({
                 aria-label={t('Ringkasan Cepat Privasi', 'Quick Privacy Summary')}
                 className="space-y-2 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
               >
-                <p className="font-display text-xs font-bold uppercase tracking-wider text-primary">
+                <p className="font-display text-xs font-bold text-primary">
                   {t('Ringkasan Singkat Privasi', 'Privacy at a Glance')}
                 </p>
                 <ul className="space-y-1 text-xs leading-relaxed text-on-surface-variant">

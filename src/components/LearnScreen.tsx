@@ -766,12 +766,12 @@ export function LearnScreen({
                 onOpenDictionary();
               }}
               aria-label={t(
-                'Buka Kamus — Cari Kanji, Kosakata & Bunpou',
-                'Open Dictionary — Search Kanji, Vocab & Grammar',
+                'Buka Kamus: Cari Kanji, Kosakata & Bunpou',
+                'Open Dictionary: Search Kanji, Vocab & Grammar',
               )}
               title={t(
-                'Buka Kamus — Cari Kanji, Kosakata & Bunpou',
-                'Open Dictionary — Search Kanji, Vocab & Grammar',
+                'Buka Kamus: Cari Kanji, Kosakata & Bunpou',
+                'Open Dictionary: Search Kanji, Vocab & Grammar',
               )}
               className="m3-tactile hidden min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-container sm:inline-flex"
             >

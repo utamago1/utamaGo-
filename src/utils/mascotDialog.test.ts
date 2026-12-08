@@ -54,7 +54,7 @@ test('resolveMascotDialogState handles all conditions including sick and gloomy 
   });
   assert.equal(reached.condition, 'target_reached');
   assert.equal(reached.mood, 'happy');
-  assert.ok(reached.variants.includes('Hebat, target hari ini beres!'));
+  assert.ok(reached.variants.includes('Target hari ini beres.'));
 
   const highStreak = resolveMascotDialogState({
     hasAnyHistory: true,
@@ -66,7 +66,7 @@ test('resolveMascotDialogState handles all conditions including sick and gloomy 
   });
   assert.equal(highStreak.condition, 'high_streak');
   assert.equal(highStreak.mood, 'happy');
-  assert.ok(highStreak.variants.includes('Streak 5 hari, jangan putus ya!'));
+  assert.ok(highStreak.variants.includes('Streak 5 hari, jaga ritmenya ya.'));
 
   const sick = resolveMascotDialogState({
     hasAnyHistory: true,
@@ -102,7 +102,7 @@ test('resolveMascotDialogState handles all conditions including sick and gloomy 
   });
   assert.equal(notStudied.condition, 'not_studied');
   assert.equal(notStudied.mood, 'neutral');
-  assert.ok(notStudied.variants.includes('Ayo, 18 kartu menunggu!'));
+  assert.ok(notStudied.variants.includes('Ada 18 kartu menunggu hari ini.'));
 });
 
 test('computeDaysSinceLastStudy accurately counts days since last active session', () => {

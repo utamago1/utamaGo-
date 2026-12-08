@@ -64,7 +64,7 @@ export function BeginnerOnboardingModal({
       {/* Top header */}
       <header className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-4 pt-4 pb-2">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-outline-variant bg-[#f6f5f0] p-0.5 dark:border-white/15 dark:bg-[#eae7df]">
+          <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-outline-variant bg-paper-art p-0.5 dark:border-white/15">
             <img
               src={BRAND_ASSETS.logoPath}
               alt="Logo UtamaGo!"

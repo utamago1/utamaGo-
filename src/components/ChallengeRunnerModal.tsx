@@ -195,14 +195,14 @@ export function ChallengeRunnerModal({
   );
   const [mascotMood, setMascotMood] = useState<MascotExpression>('idle');
   const [mascotLine, setMascotLine] = useState<string>(() => {
-    if (isBoss) return `Ayo taklukkan ${stage.bossName ?? 'Boss'} untuk naik level!`;
+    if (isBoss) return `Kalahkan ${stage.bossName ?? 'Boss'} untuk membuka bab berikutnya.`;
     if (isBlitzMission) {
-      return `Target minimal ${blitzTargetCorrect} benar dalam 60 detik untuk lulus!`;
+      return `Kejar minimal ${blitzTargetCorrect} benar dalam 60 detik untuk lulus.`;
     }
-    if (isBlitz) return 'Fokus cepat! Kejar kombo & bonus waktu +3 detik!';
-    if (isSurvival) return 'Bertahan selama mungkin dengan 3 nyawa!';
-    if (isSurvivalMission) return 'Ujian ketahanan 8 soal campuran dengan 3 nyawa!';
-    return 'Siap! Jawab dengan teliti dan bangun kombomu!';
+    if (isBlitz) return 'Jawab cepat untuk kombo dan bonus waktu +3 detik.';
+    if (isSurvival) return 'Bertahan selama mungkin dengan 3 nyawa.';
+    if (isSurvivalMission) return 'Ujian ketahanan 8 soal campuran dengan 3 nyawa.';
+    return 'Jawab dengan teliti dan jaga kombomu.';
   });
 
   const checkedAtRef = useRef<number>(0);
@@ -346,7 +346,7 @@ export function ChallengeRunnerModal({
     }
     if (currentQuestion.kind === 'sentence-order' && !checked) {
       setMascotMood('mikir_loading');
-      setMascotLine('Ketuk potongan kata berurutan untuk menyusun kalimat!');
+      setMascotLine('Ketuk potongan kata berurutan untuk menyusun kalimat.');
     }
     return undefined;
   }, [checked, currentQuestion, evaluation, handlePlayAudio]);
@@ -525,22 +525,22 @@ export function ChallengeRunnerModal({
         setMascotMood('happy');
         setMascotLine(
           isBoss && hasNextStage
-            ? 'Luar biasa! Boss tumbang dan Bab JLPT berikutnya terbuka!'
+            ? 'Boss tumbang, Bab JLPT berikutnya sekarang terbuka.'
             : result.isNewRecord
-              ? 'WAH! Rekor pribadi baru berhasil dipecahkan!'
+              ? 'Rekor pribadi baru berhasil tercapai.'
               : isBoss
-                ? 'Luar biasa! Boss berhasil ditaklukkan!'
+                ? 'Boss berhasil dikalahkan.'
                 : isBlitzMission
-                  ? `Target ${blitzTargetCorrect} benar terlampaui! Stage selanjutnya terbuka!`
-                  : 'Hebat! Sesi tantangan selesai dengan gemilang!',
+                  ? `Target ${blitzTargetCorrect} benar tercapai, stage berikutnya terbuka.`
+                  : 'Sesi tantangan selesai.',
         );
       } else {
         playGameOverSfx(sfxEnabled);
         setMascotMood('bingung_sedih');
         setMascotLine(
           isBlitzMission
-            ? `Baru ${finalCorrect}/${blitzTargetCorrect} benar. Yuk gas lagi sedikit lebih cepat!`
-            : 'Jangan menyerah! Pelajari ulasan lalu coba lagi ya.',
+            ? `Baru ${finalCorrect}/${blitzTargetCorrect} benar. Coba ulang sedikit lebih cepat.`
+            : 'Belum lulus. Cek pembahasan di bawah lalu coba lagi.',
         );
       }
 
@@ -583,7 +583,7 @@ export function ChallengeRunnerModal({
           lastTickSecondRef.current = secLeft;
           playTimerTickSfx(secLeft <= 3, sfxEnabled);
           setMascotMood('tap_kaget');
-          setMascotLine(`Cepat! Tinggal ${secLeft} detik lagi!`);
+          setMascotLine(`Tinggal ${secLeft} detik lagi.`);
         }
         if (next <= 0) {
           window.clearInterval(interval);
@@ -668,12 +668,12 @@ export function ChallengeRunnerModal({
     setMascotMood('idle');
     setMascotLine(
       isBlitz
-        ? 'Lanjut cepat! Jaga kombomu!'
+        ? 'Lanjut cepat, jaga kombomu.'
         : isBoss
-          ? `Fokus! Sisa HP Boss ${bossHpRef.current}/${bossMaxHp}.`
+          ? `Sisa HP Boss ${bossHpRef.current}/${bossMaxHp}.`
           : isSurvival
-            ? `Soal #${nextIdx + 1} · Tetap fokus!`
-            : 'Pilih jawaban paling tepat!',
+            ? `Soal #${nextIdx + 1} · Tetap fokus.`
+            : 'Pilih jawaban yang paling tepat.',
     );
   }, [
     bossMaxHp,
@@ -727,22 +727,22 @@ export function ChallengeRunnerModal({
           setMascotMood(enteredFever ? 'tap_kaget' : 'happy');
           setMascotLine(
             nextBossHp === 0
-              ? 'Serangan penghabisan! Boss tumbang!'
-              : `Serangan telak -1 HP! Sisa HP Boss: ${nextBossHp}/${bossMaxHp}!`,
+              ? 'Serangan terakhir, Boss tumbang.'
+              : `Serangan masuk -1 HP. Sisa HP Boss: ${nextBossHp}/${bossMaxHp}.`,
           );
         } else if (enteredFever) {
           playFeverSfx(sfxEnabled);
           setMascotMood('tap_kaget');
-          setMascotLine('FEVER AKTIF (x4)! Rentetanmu tak terbendung!');
+          setMascotLine('FEVER AKTIF (x4). Lanjut terus.');
         } else {
           playCorrectSfx(nextCombo, sfxEnabled);
           setMascotMood('happy');
           setMascotLine(
             nextCombo >= 6
-              ? `FEVER x4! Kombo ${nextCombo} berturut-turut!`
+              ? `FEVER x4 · Kombo ${nextCombo} berturut-turut.`
               : nextCombo >= 3
-                ? `Keren! Kombo x${nextCombo} (+${pointsEarned} poin)!`
-                : 'Mantap! Jawabanmu tepat!',
+                ? `Kombo x${nextCombo} (+${pointsEarned} poin).`
+                : 'Jawabanmu tepat.',
           );
         }
 
@@ -783,14 +783,14 @@ export function ChallengeRunnerModal({
           setMascotMood('bingung_sedih');
           setMascotLine(
             nextHearts === 0
-              ? 'Yah, nyawa habis… yuk lihat pembahasannya.'
+              ? 'Nyawa habis. Cek pembahasannya dulu.'
               : isBoss
-                ? 'Boss membalas! -1 Nyawa, ayo bangkit!'
-                : 'Ups, kurang tepat! Perhatikan jawabannya ya.',
+                ? 'Boss membalas, -1 Nyawa. Fokus ke soal berikut.'
+                : 'Kurang tepat. Perhatikan jawabannya ya.',
           );
         } else {
           setMascotMood('bingung_sedih');
-          setMascotLine('Kombo reset! Tetap tenang dan lanjutkan!');
+          setMascotLine('Kombo reset. Tetap tenang dan lanjutkan.');
         }
 
         if (isBlitz) {
@@ -963,8 +963,8 @@ export function ChallengeRunnerModal({
     setMascotMood('idle');
     setMascotLine(
       isBoss
-        ? `Ronde baru melawan ${stage.bossName ?? 'Boss'}! Ayo menang!`
-        : 'Ronde baru dimulai! Fokus dan kejar kombo!',
+        ? `Ronde baru melawan ${stage.bossName ?? 'Boss'}.`
+        : 'Ronde baru dimulai. Fokus dan jaga kombo.',
     );
     onProgressChange?.(false);
   };
@@ -1214,22 +1214,22 @@ export function ChallengeRunnerModal({
               >
                 {isBlitzMission
                   ? evaluation.passed
-                    ? `Misi Blitz Lulus! (${evaluation.correctCount}/${blitzTargetCorrect} target)`
+                    ? `Misi Blitz Lulus (${evaluation.correctCount}/${blitzTargetCorrect} target)`
                     : `Target ${blitzTargetCorrect} Benar Belum Tercapai`
                   : isBlitz
-                    ? 'Waktu Blitz Selesai!'
+                    ? 'Waktu Blitz Selesai'
                     : isSurvival
-                      ? 'Sesi Survival Selesai!'
+                      ? 'Sesi Survival Selesai'
                       : isBoss
                         ? evaluation.passed
                           ? hasNextStage
-                            ? 'Boss Ditaklukkan · Bab Berikutnya Terbuka!'
-                            : 'Boss Puncak N1 Berhasil Ditaklukkan!'
-                          : 'Boss Masih Bertahan!'
+                            ? 'Boss Ditaklukkan · Bab Berikutnya Terbuka'
+                            : 'Boss Puncak N1 Berhasil Ditaklukkan'
+                          : 'Boss Masih Bertahan'
                         : unlimitedHearts
-                          ? 'Latihan Selesai!'
+                          ? 'Latihan Selesai'
                           : evaluation.passed
-                            ? `Level ${stage.order} Selesai!`
+                            ? `Level ${stage.order} Selesai`
                             : 'Tantangan Belum Lulus'}
               </p>
 
@@ -1759,7 +1759,7 @@ export function ChallengeRunnerModal({
                   <div className="min-w-0">
                     <p className="font-display text-sm font-extrabold">
                       {lastAnswerCorrect
-                        ? `Benar! +${lastPointsGain} poin${timeBonusFlash ? ' · +3 Detik!' : ''}`
+                        ? `Benar · +${lastPointsGain} poin${timeBonusFlash ? ' · +3 Detik' : ''}`
                         : `Kurang tepat · Benar: ${getCorrectAnswerLabel(currentQuestion)}`}
                     </p>
                   </div>
@@ -1809,12 +1809,12 @@ export function ChallengeRunnerModal({
                     >
                       {lastAnswerCorrect
                         ? isBoss
-                          ? `Serangan Telak! +${lastPointsGain} poin`
+                          ? `Serangan Masuk · +${lastPointsGain} poin`
                           : combo >= 5
-                            ? `FEVER x${currentMultiplier}! +${lastPointsGain} poin`
+                            ? `FEVER x${currentMultiplier} · +${lastPointsGain} poin`
                             : combo >= 2
-                              ? `Benar! Kombo x${combo} (+${lastPointsGain})`
-                              : `Benar! +${lastPointsGain} poin`
+                              ? `Benar · Kombo x${combo} (+${lastPointsGain})`
+                              : `Benar · +${lastPointsGain} poin`
                         : !usesHearts
                           ? 'Kurang tepat'
                           : hearts === 0

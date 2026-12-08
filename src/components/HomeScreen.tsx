@@ -472,9 +472,9 @@ export function HomeScreen({
             <p className="text-xs font-semibold text-primary">
               Sudah {daysInactive} hari tidak belajar
             </p>
-            <h3 className="mt-0.5 font-display text-base font-bold text-on-surface">
+            <h2 className="mt-0.5 font-display text-base font-bold text-on-surface">
               Pemanasan singkat 5 menit?
-            </h3>
+            </h2>
             <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
               5 soal ringan untuk mengembalikan ritme belajarmu hari ini.
             </p>
@@ -527,11 +527,11 @@ export function HomeScreen({
               </p>
             </div>
 
-            <h3 className="mt-1 font-display text-xl font-extrabold leading-snug tracking-tight text-on-surface sm:text-[22px]">
+            <h2 className="mt-1 font-display text-xl font-extrabold leading-snug tracking-tight text-on-surface sm:text-[22px]">
               {chapterRecommendation
                 ? chapterRecommendation.ctaLabel.replace(/^Lanjutkan:\s*/i, '')
                 : continueLearning.title}
-            </h3>
+            </h2>
             <p className="mt-0.5 text-xs text-on-surface-variant sm:hidden">
               {chapterRecommendation
                 ? t('Kanji → Kosakata → Bunpou → Kuis', 'Kanji → Vocab → Grammar → Quiz')
@@ -620,9 +620,9 @@ export function HomeScreen({
           className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
         >
           <div className="flex items-center justify-between gap-2 pb-2">
-            <h3 className="font-display text-sm font-bold text-on-surface">
+            <h2 className="font-display text-sm font-bold text-on-surface">
               {t('Target Hari Ini', "Today's Goal")}
-            </h3>
+            </h2>
             <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
               <span className="text-on-surface">{dailyGoalsDoneCount}/3</span>{' '}
               {t('selesai', 'done')}
@@ -786,9 +786,9 @@ export function HomeScreen({
           aria-label={t('Latihan dan Alat Inti', 'Core Study Tools')}
           className="w-full min-w-0 space-y-2.5"
         >
-          <h3 className="px-0.5 font-display text-sm font-bold text-on-surface">
+          <h2 className="px-0.5 font-display text-sm font-bold text-on-surface">
             {t('Latihan & Alat Inti', 'Core Practice & Tools')}
-          </h3>
+          </h2>
 
           <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
             <button
@@ -828,7 +828,7 @@ export function HomeScreen({
                   {t('Bacaan & Berita', 'Reading & News')}
                 </p>
                 <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
-                  {t('Dokkai + Berita Live', 'Graded + Live News')}
+                  {t('Berita Jepang + Soal', 'Live News + Quiz')}
                 </p>
               </div>
             </button>

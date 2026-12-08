@@ -129,24 +129,24 @@ export function getMascotGreetingLine(params: {
 
   if (isTargetReached) {
     if (streakDays >= 2) {
-      return `Hebat, streak ${streakDays} hari terjaga!`;
+      return `Target selesai, streak ${streakDays} hari terjaga.`;
     }
-    return 'Target hari ini beres. Kerja bagus!';
+    return 'Target hari ini beres.';
   }
 
   if (dueAnkiCount <= 0) {
-    return 'Kartu hari ini kosong. Yuk baca materi baru!';
+    return 'Kartu hari ini kosong. Coba buka materi baru.';
   }
 
   if (dailyDoneCards > 0) {
-    return `Tinggal ${remainingCards} kartu lagi untuk capai target!`;
+    return `Tinggal ${remainingCards} kartu lagi untuk capai target.`;
   }
 
   if (streakDays >= 2) {
-    return `Jaga streak ${streakDays} hari — ${dueAnkiCount} kartu menunggu!`;
+    return `Jaga streak ${streakDays} hari, ada ${dueAnkiCount} kartu menunggu.`;
   }
 
-  return `Ayo, ${dueAnkiCount} kartu menunggu hari ini!`;
+  return `Ada ${dueAnkiCount} kartu menunggu hari ini.`;
 }
 
 export function resolveContinueLearning(params: {

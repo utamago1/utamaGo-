@@ -50,8 +50,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       document.documentElement.lang = lang;
       document.title =
         lang === 'en'
-          ? 'UtamaGo! — JLPT N5–N1 Japanese Study Platform'
-          : 'UtamaGo! — Platform Belajar Bahasa Jepang JLPT N5–N1';
+          ? 'UtamaGo! · Free JLPT N5–N1 Japanese Study'
+          : 'UtamaGo! · Belajar JLPT N5–N1 Gratis';
     }
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);

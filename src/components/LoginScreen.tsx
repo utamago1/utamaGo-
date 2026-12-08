@@ -186,7 +186,7 @@ export function LoginScreen({
           ))}
         </div>
 
-        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-[#f6f5f0] p-2 shadow-xs dark:border-white/15 dark:bg-[#eae7df]">
+        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-2 shadow-xs dark:border-white/15">
           {!logoFailed ? (
             <img
               src={BRAND_ASSETS.logoPath}

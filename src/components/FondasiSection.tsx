@@ -756,7 +756,7 @@ function KeigoPitfallsView({ items }: { items: KeigoPitfallEntry[] }) {
     <div className="space-y-4">
       <div className="rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3.5 text-xs leading-relaxed text-on-surface-variant sm:px-5">
         <strong className="text-on-surface">Fokus Keigo N3 (Kerja & Anti-Keigo Ganda):</strong>{' '}
-        Di level N3 kamu sudah kenal dasar Sonkeigo/Kenjougo—kini fokus menghindari{' '}
+        Di level N3 kamu sudah kenal dasar Sonkeigo dan Kenjougo, kini fokus menghindari{' '}
         <span className="font-jp font-bold text-on-surface">二重敬語</span> (menumpuk dua bentuk hormat sekaligus) dan memakai pola profesional seperti{' '}
         <span className="font-jp font-bold text-primary">お/ご〜いただく</span> &{' '}
         <span className="font-jp font-bold text-primary">〜させていただく</span>.

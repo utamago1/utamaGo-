@@ -1736,7 +1736,7 @@ export function KosakataSection({
 
                 {hideMeanings && (
                   <p className="text-xs text-on-surface-variant">
-                    Mode uji hafal aktif — coba ingat arti tiap kata, lalu ketuk
+                    Mode uji hafal aktif: coba ingat arti tiap kata, lalu ketuk
                     &ldquo;Ketuk untuk intip arti&rdquo; untuk mengecek.
                   </p>
                 )}

@@ -7,19 +7,28 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
-import { sanitizeTryOutExplanation } from './src/utils/antiSlopFilter';
+import {
+  sanitizeAiSlopText,
+  sanitizeTryOutExplanation,
+} from './src/utils/antiSlopFilter';
 import {
   APP_VERSION,
   LEGAL_EFFECTIVE_DATE_ID,
   SUPPORT_EMAIL,
 } from './src/utils/appLegal';
 import {
-  ALLOWED_GOOGLE_NEWS_TOPICS,
-  isSafeExternalNewsUrl,
-  parseGoogleNewsJaRss,
+  isAllowedNewsSourceId,
+  isSafeArticleFetchUrl,
+  isSafeFeedHostUrl,
+  parseBbcJapaneseArticleHtml,
+  parseBbcJapaneseRss,
+  parseNipponArticleHtml,
+  parseNipponJaRss,
   parseYasashiiAsahiRss,
   resolveAllowlistedFeedUrl,
-  type GoogleNewsTopic,
+  sanitizeArticleStudyPack,
+  type ArticleFullContentResponse,
+  type ArticleStudyPackResponse,
   type JapaneseNewsFeedResponse,
   type NewsSourceId,
 } from './src/utils/japaneseNewsFeed';
@@ -523,7 +532,7 @@ Aturan wajib:
    - Susunan Kalimat Bintang ★ (問題8): WAJIB tuliskan urutan lengkap kalimat yang benar dari 4 potongan pilihan dan tandai posisi ★ secara jelas agar peserta paham kenapa posisi ★ jatuh pada jawaban kunci.
    - Tata Bahasa Wacana & Dokkai (問題9–14): rujuk langsung ide/kalimat bukti pada wacana (passageContext) yang membenarkan kunci dan menyanggah pilihan peserta.
    - Choukai (聴解): rujuk langsung kalimat/alur keputusan pembicara pada transkrip (transcript) dan jelaskan jebakan (distractor) yang membuat pilihan peserta salah (mis. berubah pikiran, bukan yang diminta pertanyaan, atau syarat tidak terpenuhi).
-3. Tulis ringkas dan padat: tiap field maksimal 2–4 kalimat yang langsung ke inti, tanpa basa-basi pembuka ("Tentu saja!", "Pertanyaan bagus!", "Mari kita bahas"), tanpa frasa klise umum, tanpa emoji dekoratif, tanpa markdown (**tebal**, ### judul, atau bullet berantakan), dan tetap sertakan kata Jepang penting + arti Indonesia.
+3. Tulis ringkas, aktif, dan langsung ke inti (2–4 kalimat per field). Jangan pakai pembuka basa-basi ("Tentu saja!", "Pertanyaan bagus!", "Mari kita bahas", "Pada intinya", "Perlu diketahui bahwa"), jangan pakai em dash (—), jangan pakai kalimat pasif bertele-tele atau pola tiga kalimat pendek yang sejajar, tanpa emoji dekoratif, dan tanpa markdown (**tebal**, ### judul, atau backtick). Tetap sertakan kata Jepang penting dan artinya.
 4. Hindari penjelasan mengambang seperti "tidak sesuai konteks" tanpa bukti; selalu rujuk kata, pola gramatika, atau kutipan kalimat Jepang spesifik dari soal/wacana/transkrip.
 5. Jangan pernah mengarang fakta di luar soal/wacana/transkrip. Jika soal Choukai hanya punya nomor opsi tanpa teks tercetak, rujuk langsung bunyi pilihan 1/2/3/4 di dalam transkrip.
 6. Balas HANYA dalam JSON valid sesuai skema yang ditetapkan.`;
@@ -540,7 +549,7 @@ Mandatory rules:
    - Star Sentence Ordering ★ (問題8): MUST write out the complete correct sentence formed by the 4 pieces and clearly mark the ★ position so the learner sees why ★ lands on the official key.
    - Discourse Grammar & Reading / Dokkai (問題9–14): cite the exact supporting sentence/idea from passageContext proving the official key and refuting the learner's choice.
    - Listening / Choukai (聴解): cite the speaker's exact line/decision flow in transcript and explain the distractor trap that made the learner's choice wrong.
-3. Keep each field concise (2–4 sentences), direct, with zero filler greetings ("Great question!", "Certainly!", "Let's dive in"), zero AI buzzword clichés, zero decorative emojis, and zero markdown syntax (**bold**, ### headers, raw backticks), while keeping key Japanese terms with English glosses.
+3. Write directly in active voice (2–4 sentences per field) with natural sentence variety. Never use filler openers ("Great question!", "Certainly!", "Let's dive in", "Moreover", "Furthermore", "It's worth noting"), never use em dashes (—), never use AI buzzwords (delve, crucial, pivotal, nuanced, utilize, leverage, seamless, tapestry, testament), zero decorative emojis, and zero markdown syntax (**bold**, ### headers, raw backticks), while keeping key Japanese terms with English glosses.
 4. Never give vague circular claims ("does not fit the context") without citing the exact Japanese word, grammar rule, or transcript line.
 5. Never invent facts outside the question/passage/transcript.
 6. Reply ONLY with valid JSON matching the schema.`;
@@ -672,7 +681,7 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
             focusTag: {
               type: Type.STRING,
               description:
-                'Label singkat topik/skill yang diuji (3-5 kata), mis. "Bacaan Kanji (On\'yomi)", "Pola Bunpou N2", "Susunan Kalimat ★", "Pemahaman Wacana", atau "Choukai — Poin Utama".',
+                'Label singkat topik/skill yang diuji (3-5 kata), mis. "Bacaan Kanji (On\'yomi)", "Pola Bunpou N2", "Susunan Kalimat ★", "Pemahaman Wacana", atau "Choukai · Poin Utama".',
             },
             questionMeaning: {
               type: Type.STRING,
@@ -3575,43 +3584,140 @@ async function startServer() {
 
   const READING_NEWS_CACHE_TTL_MS = 15 * 60 * 1000;
   const READING_NEWS_MAX_CACHE_ENTRIES = 12;
+  const READING_ARTICLE_CACHE_TTL_MS = 60 * 60 * 1000;
+  const READING_ARTICLE_MAX_CACHE_ENTRIES = 120;
+  const READING_QUIZ_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+  const READING_QUIZ_MAX_CACHE_ENTRIES = 250;
   const READING_NEWS_MAX_BYTES = 2 * 1024 * 1024;
+  const READING_ARTICLE_MAX_BYTES = 1_500_000;
   const READING_NEWS_RATE_WINDOW_MS = 60_000;
-  const READING_NEWS_RATE_MAX = 40;
+  const READING_NEWS_RATE_MAX = 45;
+  const READING_QUIZ_RATE_MAX = 20;
   const READING_NEWS_FETCH_UA =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36';
+  const ALLOWED_READING_LEVELS = new Set(['N5', 'N4', 'N3', 'N2', 'N1']);
 
   const readingNewsCache = new Map<
     string,
     { expiresAt: number; payload: JapaneseNewsFeedResponse }
   >();
+  const readingArticleCache = new Map<
+    string,
+    { expiresAt: number; payload: ArticleFullContentResponse }
+  >();
+  const readingQuizCache = new Map<
+    string,
+    { expiresAt: number; payload: ArticleStudyPackResponse }
+  >();
   const readingNewsRateBuckets = new Map<string, number[]>();
+  const readingQuizRateBuckets = new Map<string, number[]>();
 
-  function checkReadingNewsRateLimit(ip: string): boolean {
+  function checkBucketRateLimit(
+    buckets: Map<string, number[]>,
+    ip: string,
+    maxRequests: number,
+  ): boolean {
     const now = Date.now();
     const cutoff = now - READING_NEWS_RATE_WINDOW_MS;
-    const recent = (readingNewsRateBuckets.get(ip) ?? []).filter(
-      (t) => t > cutoff,
-    );
-    if (recent.length >= READING_NEWS_RATE_MAX) {
-      readingNewsRateBuckets.set(ip, recent);
+    const recent = (buckets.get(ip) ?? []).filter((t) => t > cutoff);
+    if (recent.length >= maxRequests) {
+      buckets.set(ip, recent);
       return false;
     }
     recent.push(now);
-    readingNewsRateBuckets.set(ip, recent);
-    if (readingNewsRateBuckets.size > 500) {
-      for (const [key, timestamps] of readingNewsRateBuckets.entries()) {
+    buckets.set(ip, recent);
+    if (buckets.size > 500) {
+      for (const [key, timestamps] of buckets.entries()) {
         const kept = timestamps.filter((t) => t > cutoff);
-        if (kept.length === 0) readingNewsRateBuckets.delete(key);
-        else readingNewsRateBuckets.set(key, kept);
+        if (kept.length === 0) buckets.delete(key);
+        else buckets.set(key, kept);
       }
     }
     return true;
   }
 
+  /**
+   * Fetches text from an allowlisted HTTPS URL with manual redirect validation
+   * at every hop (max 2 redirects) and strict byte/timeout caps.
+   */
+  async function fetchAllowlistedText(
+    initialUrl: string,
+    isUrlAllowed: (candidate: string) => boolean,
+    acceptHeader: string,
+    maxBytes: number,
+  ): Promise<{ finalUrl: string; text: string }> {
+    let currentUrl = initialUrl;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9_000);
+
+    try {
+      for (let hop = 0; hop <= 2; hop += 1) {
+        if (!isUrlAllowed(currentUrl)) {
+          throw new Error('URL outside allowlisted news host');
+        }
+        const upstreamRes = await fetch(currentUrl, {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': READING_NEWS_FETCH_UA,
+            Accept: acceptHeader,
+            'Accept-Language': 'ja,en;q=0.5',
+          },
+          redirect: 'manual',
+        });
+
+        if (
+          upstreamRes.status >= 300 &&
+          upstreamRes.status < 400 &&
+          upstreamRes.headers.get('location')
+        ) {
+          if (hop === 2) {
+            throw new Error('Too many redirects');
+          }
+          const nextUrl = new URL(
+            upstreamRes.headers.get('location')!,
+            currentUrl,
+          ).toString();
+          if (!isUrlAllowed(nextUrl)) {
+            throw new Error('Redirected outside allowlisted news host');
+          }
+          currentUrl = nextUrl;
+          continue;
+        }
+
+        if (!upstreamRes.ok) {
+          throw new Error(`Upstream status ${upstreamRes.status}`);
+        }
+
+        const contentLengthHeader = upstreamRes.headers.get('content-length');
+        if (
+          contentLengthHeader &&
+          Number.parseInt(contentLengthHeader, 10) > maxBytes
+        ) {
+          throw new Error('Upstream response exceeded size cap');
+        }
+
+        const bodyText = await upstreamRes.text();
+        if (Buffer.byteLength(bodyText, 'utf8') > maxBytes) {
+          throw new Error('Upstream body exceeded size cap');
+        }
+
+        return { finalUrl: currentUrl, text: bodyText };
+      }
+      throw new Error('Exceeded redirect limit');
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
   app.get('/api/reading-news', async (req: Request, res: Response) => {
     const clientIp = getClientIp(req);
-    if (!checkReadingNewsRateLimit(clientIp)) {
+    if (
+      !checkBucketRateLimit(
+        readingNewsRateBuckets,
+        clientIp,
+        READING_NEWS_RATE_MAX,
+      )
+    ) {
       res.status(429).json({
         error: 'Terlalu banyak permintaan berita. Coba lagi dalam satu menit.',
       });
@@ -3619,38 +3725,20 @@ async function startServer() {
     }
 
     const rawSource = String(req.query.source ?? 'yasashii').trim();
-    if (rawSource !== 'yasashii' && rawSource !== 'google-ja') {
+    if (!isAllowedNewsSourceId(rawSource)) {
       res.status(400).json({ error: 'Sumber berita tidak valid.' });
       return;
     }
     const sourceId: NewsSourceId = rawSource;
 
-    const rawTopic = String(req.query.topic ?? 'top').trim();
-    const topic: GoogleNewsTopic =
-      sourceId === 'google-ja' &&
-      (ALLOWED_GOOGLE_NEWS_TOPICS as readonly string[]).includes(rawTopic)
-        ? (rawTopic as GoogleNewsTopic)
-        : 'top';
-
-    if (
-      sourceId === 'google-ja' &&
-      req.query.topic !== undefined &&
-      !(ALLOWED_GOOGLE_NEWS_TOPICS as readonly string[]).includes(rawTopic)
-    ) {
-      res.status(400).json({ error: 'Topik berita tidak valid.' });
-      return;
-    }
-
-    const upstreamUrl = resolveAllowlistedFeedUrl(sourceId, topic);
-    if (!upstreamUrl || !isSafeExternalNewsUrl(upstreamUrl, sourceId)) {
+    const upstreamUrl = resolveAllowlistedFeedUrl(sourceId);
+    if (!upstreamUrl || !isSafeFeedHostUrl(upstreamUrl, sourceId)) {
       res.status(400).json({ error: 'Sumber berita tidak diizinkan.' });
       return;
     }
 
-    const cacheKey =
-      sourceId === 'yasashii' ? 'yasashii' : `google-ja:${topic}`;
     const forceRefresh = req.query.refresh === '1';
-    const cached = readingNewsCache.get(cacheKey);
+    const cached = readingNewsCache.get(sourceId);
     const now = Date.now();
     if (!forceRefresh && cached && cached.expiresAt > now) {
       res
@@ -3660,59 +3748,43 @@ async function startServer() {
       return;
     }
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 9_000);
     try {
-      const upstreamRes = await fetch(upstreamUrl, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': READING_NEWS_FETCH_UA,
-          Accept: 'application/rss+xml, application/xml, text/xml;q=0.9',
-          'Accept-Language': 'ja,en;q=0.5',
-        },
-        redirect: 'follow',
-      });
-
-      if (!upstreamRes.ok) {
-        throw new Error(`Upstream status ${upstreamRes.status}`);
-      }
-
-      if (
-        upstreamRes.url &&
-        !isSafeExternalNewsUrl(upstreamRes.url, sourceId)
-      ) {
-        throw new Error('Redirected outside allowlisted news host');
-      }
-
-      const contentLengthHeader = upstreamRes.headers.get('content-length');
-      if (
-        contentLengthHeader &&
-        Number.parseInt(contentLengthHeader, 10) > READING_NEWS_MAX_BYTES
-      ) {
-        throw new Error('Upstream feed exceeded size cap');
-      }
-
-      const xmlText = await upstreamRes.text();
-      if (Buffer.byteLength(xmlText, 'utf8') > READING_NEWS_MAX_BYTES) {
-        throw new Error('Upstream feed body exceeded size cap');
-      }
+      const { text: xmlText } = await fetchAllowlistedText(
+        upstreamUrl,
+        (candidate) => isSafeFeedHostUrl(candidate, sourceId),
+        'application/rss+xml, application/xml, text/xml;q=0.9',
+        READING_NEWS_MAX_BYTES,
+      );
 
       const items =
         sourceId === 'yasashii'
           ? parseYasashiiAsahiRss(xmlText, 14)
-          : parseGoogleNewsJaRss(xmlText, 16);
+          : sourceId === 'nippon-ja'
+            ? parseNipponJaRss(xmlText, 14)
+            : parseBbcJapaneseRss(xmlText, 16);
+
+      const sourceMeta: Record<
+        NewsSourceId,
+        { label: string; domain: string }
+      > = {
+        yasashii: {
+          label: 'やさしい朝日新聞 (Yasashii Asahi)',
+          domain: 'yasashii.asahi.com',
+        },
+        'nippon-ja': {
+          label: 'nippon.com 日本語',
+          domain: 'nippon.com',
+        },
+        'bbc-ja': {
+          label: 'BBC News Japan',
+          domain: 'bbc.com/japanese',
+        },
+      };
 
       const payload: JapaneseNewsFeedResponse = {
         sourceId,
-        topic: sourceId === 'google-ja' ? topic : undefined,
-        sourceLabel:
-          sourceId === 'yasashii'
-            ? 'やさしい朝日新聞 (Yasashii Asahi)'
-            : 'Google News Jepang',
-        sourceUrl:
-          sourceId === 'yasashii'
-            ? 'https://yasashii.asahi.com/'
-            : 'https://news.google.com/?hl=ja&gl=JP&ceid=JP:ja',
+        sourceLabel: sourceMeta[sourceId].label,
+        sourceDomain: sourceMeta[sourceId].domain,
         fetchedAt: new Date().toISOString(),
         items,
       };
@@ -3722,7 +3794,7 @@ async function startServer() {
           const oldestKey = readingNewsCache.keys().next().value;
           if (oldestKey) readingNewsCache.delete(oldestKey);
         }
-        readingNewsCache.set(cacheKey, {
+        readingNewsCache.set(sourceId, {
           expiresAt: Date.now() + READING_NEWS_CACHE_TTL_MS,
           payload,
         });
@@ -3744,8 +3816,328 @@ async function startServer() {
         error:
           'Berita sedang tidak dapat dimuat dari sumber aslinya. Coba muat ulang sebentar lagi.',
       });
-    } finally {
-      clearTimeout(timeoutId);
+    }
+  });
+
+  app.get('/api/reading-news/article', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (
+      !checkBucketRateLimit(
+        readingNewsRateBuckets,
+        clientIp,
+        READING_NEWS_RATE_MAX,
+      )
+    ) {
+      res.status(429).json({
+        error: 'Terlalu banyak permintaan artikel. Coba lagi sebentar.',
+      });
+      return;
+    }
+
+    const rawSource = String(req.query.source ?? '').trim();
+    if (rawSource !== 'nippon-ja' && rawSource !== 'bbc-ja') {
+      res.status(400).json({ error: 'Sumber artikel tidak valid.' });
+      return;
+    }
+    const sourceId: NewsSourceId = rawSource;
+
+    const rawUrl = String(req.query.url ?? '').trim();
+    if (!isSafeArticleFetchUrl(rawUrl, sourceId)) {
+      res.status(400).json({ error: 'Alamat artikel tidak diizinkan.' });
+      return;
+    }
+
+    let normalizedUrl: string;
+    try {
+      const parsed = new URL(rawUrl);
+      parsed.search = '';
+      parsed.hash = '';
+      normalizedUrl = parsed.toString();
+    } catch {
+      res.status(400).json({ error: 'Alamat artikel tidak valid.' });
+      return;
+    }
+
+    if (!isSafeArticleFetchUrl(normalizedUrl, sourceId)) {
+      res.status(400).json({ error: 'Alamat artikel tidak diizinkan.' });
+      return;
+    }
+
+    const cacheKey = `${sourceId}:${normalizedUrl}`;
+    const cached = readingArticleCache.get(cacheKey);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now) {
+      res
+        .status(200)
+        .setHeader('Cache-Control', 'public, max-age=300')
+        .json(cached.payload);
+      return;
+    }
+
+    try {
+      const { text: html } = await fetchAllowlistedText(
+        normalizedUrl,
+        (candidate) => isSafeArticleFetchUrl(candidate, sourceId),
+        'text/html, application/xhtml+xml;q=0.9',
+        READING_ARTICLE_MAX_BYTES,
+      );
+
+      const blocks =
+        sourceId === 'nippon-ja'
+          ? parseNipponArticleHtml(html)
+          : parseBbcJapaneseArticleHtml(html);
+
+      if (blocks.length === 0) {
+        res.status(502).json({
+          error:
+            'Isi artikel belum bisa diekstrak dari halaman sumber. Pilih artikel lain atau coba lagi.',
+        });
+        return;
+      }
+
+      const plainBody = blocks.map((b) => b.plainText).join('\n').trim();
+      const titleMatch = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+      const titlePlain = titleMatch
+        ? titleMatch[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+        : '';
+
+      const payload: ArticleFullContentResponse = {
+        sourceId,
+        articleUrl: normalizedUrl,
+        titlePlain,
+        blocks,
+        plainBody,
+        fetchedAt: new Date().toISOString(),
+      };
+
+      if (readingArticleCache.size >= READING_ARTICLE_MAX_CACHE_ENTRIES) {
+        const oldestKey = readingArticleCache.keys().next().value;
+        if (oldestKey) readingArticleCache.delete(oldestKey);
+      }
+      readingArticleCache.set(cacheKey, {
+        expiresAt: Date.now() + READING_ARTICLE_CACHE_TTL_MS,
+        payload,
+      });
+
+      res
+        .status(200)
+        .setHeader('Cache-Control', 'public, max-age=300')
+        .json(payload);
+    } catch {
+      if (cached) {
+        res
+          .status(200)
+          .setHeader('Cache-Control', 'public, max-age=60')
+          .json(cached.payload);
+        return;
+      }
+      res.status(502).json({
+        error:
+          'Isi lengkap berita sedang tidak dapat dimuat. Coba muat ulang sebentar lagi.',
+      });
+    }
+  });
+
+  app.post('/api/reading-news/quiz', async (req: Request, res: Response) => {
+    const clientIp = getClientIp(req);
+    if (
+      !checkBucketRateLimit(
+        readingQuizRateBuckets,
+        clientIp,
+        READING_QUIZ_RATE_MAX,
+      )
+    ) {
+      res.status(429).json({
+        error: 'Terlalu banyak permintaan pembuatan soal. Tunggu sebentar.',
+      });
+      return;
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const articleId =
+      typeof body?.articleId === 'string' ? body.articleId.trim() : '';
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const bodyText =
+      typeof body?.bodyText === 'string' ? body.bodyText.trim() : '';
+    const rawLevel =
+      typeof body?.level === 'string' ? body.level.trim().toUpperCase() : 'N3';
+    const rawLang =
+      typeof body?.lang === 'string' ? body.lang.trim().toLowerCase() : 'id';
+
+    if (
+      !articleId ||
+      articleId.length > 120 ||
+      !title ||
+      title.length > 300 ||
+      bodyText.length < 30
+    ) {
+      res.status(400).json({
+        error: 'Data artikel tidak lengkap untuk membuat soal pemahaman.',
+      });
+      return;
+    }
+
+    const level = (
+      ALLOWED_READING_LEVELS.has(rawLevel) ? rawLevel : 'N3'
+    ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+    const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
+
+    const cacheKey = `${articleId}::${level}::${lang}`;
+    const cached = readingQuizCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.status(200).json(cached.payload);
+      return;
+    }
+
+    const ai = getGeminiExplainClient();
+    if (!ai) {
+      res.status(503).json({
+        error:
+          lang === 'en'
+            ? 'Quiz generator is not configured on the server yet.'
+            : 'Pembuat soal otomatis belum aktif di server.',
+      });
+      return;
+    }
+
+    const trimmedArticle = bodyText.slice(0, 5200);
+    const outputLangInstruction =
+      lang === 'en'
+        ? 'Write summary, questionTranslation, vocab meanings, and explanations in clear, natural English. Avoid filler phrases, hype words, and em dashes.'
+        : 'Tulis ringkasan (summary), questionTranslation, arti kosakata (meaning), dan pembahasan (explanation) dalam bahasa Indonesia yang natural, singkat, dan langsung ke inti. Hindari kata klise, tanda seru berlebihan, dan tanda pisah panjang (—).';
+
+    const levelGuidance =
+      level === 'N5' || level === 'N4'
+        ? 'Use clear, polite beginner-friendly Japanese (です/ます) for questionJa and options.'
+        : `Match JLPT ${level} reading comprehension question style in natural Japanese (for example asking about main facts, reasons, or accurate statements matching the article).`;
+
+    const prompt = [
+      `Target learner level: JLPT ${level}.`,
+      levelGuidance,
+      outputLangInstruction,
+      'Create a reading comprehension study pack strictly based on the Japanese news article below.',
+      'Rules:',
+      '1. Generate exactly 3 multiple-choice questions (4 options each, 0-based correctIndex). Every answer must be directly verifiable from the article text with zero outside assumptions.',
+      '2. Distractor options must be plausible Japanese statements that clearly contradict or are not stated in the article.',
+      '3. Extract 5 useful Japanese vocabulary words or phrases that literally appear in the article, with accurate kana readings and concise meanings.',
+      '4. Write a 2-sentence factual summary of the article.',
+      '',
+      `Article Title: ${title}`,
+      'Article Text:',
+      trimmedArticle,
+    ].join('\n');
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: {
+                type: Type.STRING,
+                description:
+                  'Concise 2-sentence factual summary of the article in the requested UI language.',
+              },
+              keyVocab: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    ja: { type: Type.STRING },
+                    reading: { type: Type.STRING },
+                    meaning: { type: Type.STRING },
+                  },
+                  required: ['ja', 'reading', 'meaning'],
+                },
+              },
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    questionJa: { type: Type.STRING },
+                    questionTranslation: { type: Type.STRING },
+                    options: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    correctIndex: { type: Type.INTEGER },
+                    explanation: { type: Type.STRING },
+                  },
+                  required: [
+                    'questionJa',
+                    'questionTranslation',
+                    'options',
+                    'correctIndex',
+                    'explanation',
+                  ],
+                },
+              },
+            },
+            required: ['summary', 'keyVocab', 'questions'],
+          },
+        },
+      });
+
+      const rawText = (response.text ?? '').trim();
+      const parsed = JSON.parse(rawText) as Partial<ArticleStudyPackResponse>;
+      const sanitized = sanitizeArticleStudyPack(parsed, {
+        articleId,
+        level,
+        lang,
+      });
+
+      if (!sanitized) {
+        res.status(502).json({
+          error:
+            lang === 'en'
+              ? 'Could not build valid questions for this article. Please try again.'
+              : 'Soal belum berhasil disusun dari artikel ini. Coba ulangi sebentar.',
+        });
+        return;
+      }
+
+      // Clean summary and explanations with our anti-slop normalizer
+      const cleanedPack: ArticleStudyPackResponse = {
+        ...sanitized,
+        summary: sanitizeAiSlopText(sanitized.summary, 420),
+        questions: sanitized.questions.map((q) => ({
+          ...q,
+          questionTranslation: sanitizeAiSlopText(q.questionTranslation, 240),
+          explanation: sanitizeAiSlopText(q.explanation, 360),
+        })),
+      };
+
+      if (readingQuizCache.size >= READING_QUIZ_MAX_CACHE_ENTRIES) {
+        const oldestKey = readingQuizCache.keys().next().value;
+        if (oldestKey) readingQuizCache.delete(oldestKey);
+      }
+      readingQuizCache.set(cacheKey, {
+        expiresAt: Date.now() + READING_QUIZ_CACHE_TTL_MS,
+        payload: cleanedPack,
+      });
+
+      res.status(200).json(cleanedPack);
+    } catch (err) {
+      if (isGeminiQuotaError(err)) {
+        res.status(429).json({
+          error:
+            lang === 'en'
+              ? 'Quiz generation quota is temporarily full. Please wait a moment and retry.'
+              : 'Kuota pembuat soal sedang penuh sementara. Tunggu sebentar lalu coba lagi.',
+        });
+        return;
+      }
+      res.status(502).json({
+        error:
+          lang === 'en'
+            ? 'Failed to generate comprehension questions. Please retry.'
+            : 'Gagal menyusun soal pemahaman. Silakan coba lagi.',
+      });
     }
   });
 

@@ -153,7 +153,7 @@ export function MobileTopAppBar({
             type="button"
             onClick={handleLogoTap}
             aria-label="UtamaGo!"
-            className="flex h-8 w-8 shrink-0 select-none items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-[#f6f5f0] p-0.5 focus:outline-none dark:border-white/15 dark:bg-[#eae7df]"
+            className="flex h-8 w-8 shrink-0 select-none items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-paper-art p-0.5 focus-visible:ring-2 focus-visible:ring-primary dark:border-white/15"
           >
             <img
               src={BRAND_ASSETS.logoPath}
@@ -163,11 +163,11 @@ export function MobileTopAppBar({
               className="h-full w-full object-contain mix-blend-multiply"
             />
           </button>
-          <h1 className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
+          <p className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
             {activeTab === 'home'
               ? 'UtamaGo!'
               : t(activeMeta.titleId, activeMeta.titleEn)}
-          </h1>
+          </p>
           {!isOnline && (
             <span
               className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-warning"
@@ -361,7 +361,7 @@ export function DesktopNavigationRail({
               type="button"
               onClick={handleLogoTap}
               aria-label="UtamaGo!"
-              className="flex h-9 w-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-[#f6f5f0] p-0.5 focus:outline-none dark:border-white/15 dark:bg-[#eae7df]"
+              className="flex h-9 w-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-paper-art p-0.5 focus-visible:ring-2 focus-visible:ring-primary dark:border-white/15"
             >
               <img
                 src={BRAND_ASSETS.logoPath}

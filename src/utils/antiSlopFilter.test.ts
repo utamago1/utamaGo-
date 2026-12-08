@@ -72,11 +72,23 @@ test('sanitizeTryOutExplanation cleans all fields and preserves fallback focusTa
 
 test('detectAiSlopPatterns identifies common AI slop violations', () => {
   const flags = detectAiSlopPatterns(
-    'Certainly! **Here is** a ✨ game-changer tip!!!',
+    'Certainly! **Here is** a ✨ game-changer tip — crucial stuff!!!',
   );
   assert.ok(flags.includes('filler_opener'));
   assert.ok(flags.includes('markdown_leak'));
   assert.ok(flags.includes('emoji_spam'));
   assert.ok(flags.includes('ai_cliche'));
+  assert.ok(flags.includes('em_dash_overuse'));
   assert.ok(flags.includes('excessive_exclamation'));
+});
+
+test('replaces banned AI vocabulary and normalizes prose em dashes', () => {
+  const dirty =
+    'Moreover, this crucial grammar point utilizes わけにはいかない — it marks social obligation.';
+  const cleaned = sanitizeAiSlopText(dirty);
+  assert.equal(
+    cleaned,
+    'This important grammar point uses わけにはいかない, it marks social obligation.',
+  );
+  assert.deepEqual(detectAiSlopPatterns(cleaned), []);
 });

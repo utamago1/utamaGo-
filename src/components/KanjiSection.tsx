@@ -1968,7 +1968,7 @@ export function KanjiSection({
 
                 {hideMeanings && (
                   <p className="text-xs text-on-surface-variant">
-                    Mode uji hafal aktif — coba tebak arti &amp; bacaan tiap Kanji,
+                    Mode uji hafal aktif: coba tebak arti &amp; bacaan tiap Kanji,
                     lalu ketuk Kanji untuk mengecek jawabannya.
                   </p>
                 )}

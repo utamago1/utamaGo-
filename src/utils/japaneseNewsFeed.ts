@@ -1,11 +1,4 @@
-export type NewsSourceId = 'yasashii' | 'google-ja';
-
-export type GoogleNewsTopic =
-  | 'top'
-  | 'nation'
-  | 'world'
-  | 'science'
-  | 'business';
+export type NewsSourceId = 'yasashii' | 'nippon-ja' | 'bbc-ja';
 
 export interface NewsRubySegment {
   text: string;
@@ -18,17 +11,12 @@ export interface NewsContentBlock {
   plainText: string;
 }
 
-export interface RelatedNewsHeadline {
-  title: string;
-  publisher: string;
-  url: string;
-}
-
 export interface JapaneseNewsItem {
   id: string;
   sourceId: NewsSourceId;
   titlePlain: string;
   titleSegments: NewsRubySegment[];
+  excerptPlain?: string;
   categoryPlain?: string;
   publisher: string;
   publishedAtIso: string | null;
@@ -36,79 +24,127 @@ export interface JapaneseNewsItem {
   articleUrl: string;
   blocks: NewsContentBlock[];
   plainBody: string;
-  relatedHeadlines: RelatedNewsHeadline[];
+  hasFullBodyInFeed: boolean;
   hasFurigana: boolean;
 }
 
 export interface JapaneseNewsFeedResponse {
   sourceId: NewsSourceId;
-  topic?: GoogleNewsTopic;
   sourceLabel: string;
-  sourceUrl: string;
+  sourceDomain: string;
   fetchedAt: string;
   items: JapaneseNewsItem[];
 }
 
-export const ALLOWED_GOOGLE_NEWS_TOPICS: ReadonlyArray<GoogleNewsTopic> = [
-  'top',
-  'nation',
-  'world',
-  'science',
-  'business',
-];
-
-const UPSTREAM_FEED_URLS: Record<string, string> = {
-  yasashii: 'https://yasashii.asahi.com/rss/feed.xml',
-  'google-ja:top': 'https://news.google.com/rss?hl=ja&gl=JP&ceid=JP:ja',
-  'google-ja:nation':
-    'https://news.google.com/rss/headlines/section/topic/NATION?hl=ja&gl=JP&ceid=JP:ja',
-  'google-ja:world':
-    'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ja&gl=JP&ceid=JP:ja',
-  'google-ja:science':
-    'https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=ja&gl=JP&ceid=JP:ja',
-  'google-ja:business':
-    'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ja&gl=JP&ceid=JP:ja',
-};
-
-const ALLOWED_SOURCE_HOSTS: Record<NewsSourceId, ReadonlySet<string>> = {
-  yasashii: new Set(['yasashii.asahi.com']),
-  'google-ja': new Set(['news.google.com']),
-};
-
-export function resolveAllowlistedFeedUrl(
-  sourceId: NewsSourceId,
-  topic: GoogleNewsTopic = 'top',
-): string | null {
-  if (sourceId === 'yasashii') {
-    return UPSTREAM_FEED_URLS.yasashii;
-  }
-  if (
-    sourceId === 'google-ja' &&
-    ALLOWED_GOOGLE_NEWS_TOPICS.includes(topic)
-  ) {
-    return UPSTREAM_FEED_URLS[`google-ja:${topic}`] ?? null;
-  }
-  return null;
+export interface ArticleFullContentResponse {
+  sourceId: NewsSourceId;
+  articleUrl: string;
+  titlePlain: string;
+  blocks: NewsContentBlock[];
+  plainBody: string;
+  fetchedAt: string;
 }
 
-export function isSafeExternalNewsUrl(
+export interface ArticleQuizQuestion {
+  id: string;
+  questionJa: string;
+  questionTranslation: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface ArticleVocabItem {
+  ja: string;
+  reading: string;
+  meaning: string;
+}
+
+export interface ArticleStudyPackResponse {
+  articleId: string;
+  level: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+  lang: 'id' | 'en';
+  summary: string;
+  keyVocab: ArticleVocabItem[];
+  questions: ArticleQuizQuestion[];
+}
+
+const UPSTREAM_FEED_URLS: Record<NewsSourceId, string> = {
+  yasashii: 'https://yasashii.asahi.com/rss/feed.xml',
+  'nippon-ja': 'https://www.nippon.com/ja/feed/',
+  'bbc-ja': 'https://feeds.bbci.co.uk/japanese/rss.xml',
+};
+
+const ALLOWED_FEED_HOSTS: Record<NewsSourceId, ReadonlySet<string>> = {
+  yasashii: new Set(['yasashii.asahi.com']),
+  'nippon-ja': new Set(['www.nippon.com']),
+  'bbc-ja': new Set(['feeds.bbci.co.uk']),
+};
+
+const ALLOWED_ARTICLE_RULES: Record<
+  NewsSourceId,
+  { hosts: ReadonlySet<string>; pathPrefix: string }
+> = {
+  yasashii: {
+    hosts: new Set(['yasashii.asahi.com']),
+    pathPrefix: '/articles/',
+  },
+  'nippon-ja': {
+    hosts: new Set(['www.nippon.com']),
+    pathPrefix: '/ja/',
+  },
+  'bbc-ja': {
+    hosts: new Set(['www.bbc.com']),
+    pathPrefix: '/japanese/',
+  },
+};
+
+export function isAllowedNewsSourceId(raw: string): raw is NewsSourceId {
+  return raw === 'yasashii' || raw === 'nippon-ja' || raw === 'bbc-ja';
+}
+
+export function resolveAllowlistedFeedUrl(sourceId: NewsSourceId): string | null {
+  return UPSTREAM_FEED_URLS[sourceId] ?? null;
+}
+
+export function isSafeFeedHostUrl(
   rawUrl: string,
-  sourceId?: NewsSourceId,
+  sourceId: NewsSourceId,
 ): boolean {
   const trimmed = rawUrl.trim();
   if (!trimmed || trimmed.length > 2048) return false;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return false;
-    if (parsed.username || parsed.password) return false;
+    if (parsed.username || parsed.password || parsed.port) return false;
     const host = parsed.hostname.toLowerCase();
-    if (sourceId) {
-      return ALLOWED_SOURCE_HOSTS[sourceId].has(host);
-    }
-    return (
-      ALLOWED_SOURCE_HOSTS.yasashii.has(host) ||
-      ALLOWED_SOURCE_HOSTS['google-ja'].has(host)
-    );
+    return ALLOWED_FEED_HOSTS[sourceId].has(host);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Strictly validates an article URL before server-side fetching.
+ * Enforces HTTPS, standard port, zero credentials, exact allowlisted host,
+ * and expected path prefix to block arbitrary host or internal network fetches.
+ */
+export function isSafeArticleFetchUrl(
+  rawUrl: string,
+  sourceId: NewsSourceId,
+): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password || parsed.port) return false;
+    const host = parsed.hostname.toLowerCase();
+    const rule = ALLOWED_ARTICLE_RULES[sourceId];
+    if (!rule || !rule.hosts.has(host)) return false;
+    if (!parsed.pathname.startsWith(rule.pathPrefix)) return false;
+    if (parsed.pathname.includes('..')) return false;
+    return true;
   } catch {
     return false;
   }
@@ -139,11 +175,14 @@ export function decodeHtmlEntities(input: string): string {
 }
 
 function stripTagsToText(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/<[^>]+>/g, '')
+  const withoutCdata = html.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  return decodeHtmlEntities(
+    withoutCdata
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, ''),
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -297,7 +336,7 @@ export function parseYasashiiAsahiRss(
     const rawItem = match[1] ?? '';
 
     const rawLink = decodeHtmlEntities(extractXmlTag(rawItem, 'link')).trim();
-    if (!isSafeExternalNewsUrl(rawLink, 'yasashii')) continue;
+    if (!isSafeArticleFetchUrl(rawLink, 'yasashii')) continue;
 
     const rawTitleHtml = decodeHtmlEntities(extractXmlTag(rawItem, 'title'));
     const titleSegments = parseSafeRubyHtml(rawTitleHtml);
@@ -314,7 +353,8 @@ export function parseYasashiiAsahiRss(
       extractXmlTag(rawItem, 'description'),
     );
     const blocks = parseYasashiiDescriptionBlocks(rawDescHtml);
-    const plainBody = blocks.map((b) => b.plainText).join('。 ').trim();
+    const plainBody = blocks.map((b) => b.plainText).join('\n').trim();
+    const excerptPlain = blocks[0]?.plainText?.slice(0, 140);
 
     const { iso, labelId } = formatNewsDateId(
       decodeHtmlEntities(extractXmlTag(rawItem, 'pubDate')),
@@ -332,6 +372,7 @@ export function parseYasashiiAsahiRss(
       sourceId: 'yasashii',
       titlePlain,
       titleSegments,
+      excerptPlain,
       categoryPlain,
       publisher: 'やさしい朝日新聞',
       publishedAtIso: iso,
@@ -339,7 +380,7 @@ export function parseYasashiiAsahiRss(
       articleUrl: rawLink,
       blocks,
       plainBody: plainBody || titlePlain,
-      relatedHeadlines: [],
+      hasFullBodyInFeed: blocks.length > 0,
       hasFurigana,
     });
   }
@@ -347,44 +388,66 @@ export function parseYasashiiAsahiRss(
   return items;
 }
 
-function parseGoogleRelatedHeadlines(
-  decodedDescription: string,
-  mainTitle: string,
-): RelatedNewsHeadline[] {
-  const related: RelatedNewsHeadline[] = [];
-  const seenTitles = new Set<string>([mainTitle.trim()]);
-  const liPattern = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+function normalizeArticleUrlQuery(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
 
-  for (const match of decodedDescription.matchAll(liPattern)) {
-    if (related.length >= 4) break;
-    const liHtml = match[1] ?? '';
-    const linkMatch = liHtml.match(
-      /<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i,
+export function parseNipponJaRss(
+  xml: string,
+  maxItems = 14,
+): JapaneseNewsItem[] {
+  const items: JapaneseNewsItem[] = [];
+  const itemPattern = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+
+  for (const match of xml.matchAll(itemPattern)) {
+    if (items.length >= maxItems) break;
+    const rawItem = match[1] ?? '';
+
+    const rawLink = normalizeArticleUrlQuery(
+      decodeHtmlEntities(extractXmlTag(rawItem, 'link')).trim(),
     );
-    if (!linkMatch) continue;
+    if (!isSafeArticleFetchUrl(rawLink, 'nippon-ja')) continue;
 
-    const href = decodeHtmlEntities(linkMatch[1] ?? '').trim();
-    const title = stripTagsToText(decodeHtmlEntities(linkMatch[2] ?? ''));
-    if (!title || seenTitles.has(title)) continue;
-    if (!isSafeExternalNewsUrl(href, 'google-ja')) continue;
+    const titlePlain = stripTagsToText(extractXmlTag(rawItem, 'title'));
+    if (!titlePlain) continue;
 
-    const fontMatch = liHtml.match(/<font\b[^>]*>([\s\S]*?)<\/font>/i);
-    const publisher = fontMatch
-      ? stripTagsToText(decodeHtmlEntities(fontMatch[1] ?? ''))
-      : 'Google News';
+    const excerptPlain = stripTagsToText(extractXmlTag(rawItem, 'description'));
+    const { iso, labelId } = formatNewsDateId(
+      decodeHtmlEntities(extractXmlTag(rawItem, 'pubDate')),
+    );
 
-    seenTitles.add(title);
-    related.push({
-      title,
-      publisher: publisher || 'Google News',
-      url: href,
+    const slugMatch = rawLink.match(/\/([a-zA-Z0-9_-]+)\/?$/);
+    const id = slugMatch ? `nippon-${slugMatch[1]}` : `nippon-${items.length + 1}`;
+
+    items.push({
+      id,
+      sourceId: 'nippon-ja',
+      titlePlain,
+      titleSegments: [{ text: titlePlain }],
+      excerptPlain: excerptPlain || undefined,
+      categoryPlain: '日本・社会',
+      publisher: 'nippon.com',
+      publishedAtIso: iso,
+      publishedLabelId: labelId,
+      articleUrl: rawLink,
+      blocks: [],
+      plainBody: excerptPlain || titlePlain,
+      hasFullBodyInFeed: false,
+      hasFurigana: false,
     });
   }
 
-  return related;
+  return items;
 }
 
-export function parseGoogleNewsJaRss(
+export function parseBbcJapaneseRss(
   xml: string,
   maxItems = 16,
 ): JapaneseNewsItem[] {
@@ -395,61 +458,266 @@ export function parseGoogleNewsJaRss(
     if (items.length >= maxItems) break;
     const rawItem = match[1] ?? '';
 
-    const rawLink = decodeHtmlEntities(extractXmlTag(rawItem, 'link')).trim();
-    if (!isSafeExternalNewsUrl(rawLink, 'google-ja')) continue;
-
-    const publisher =
-      stripTagsToText(decodeHtmlEntities(extractXmlTag(rawItem, 'source'))) ||
-      'Google News Jepang';
-
-    let titlePlain = stripTagsToText(
-      decodeHtmlEntities(extractXmlTag(rawItem, 'title')),
+    const rawLink = normalizeArticleUrlQuery(
+      decodeHtmlEntities(extractXmlTag(rawItem, 'link')).trim(),
     );
+    if (!isSafeArticleFetchUrl(rawLink, 'bbc-ja')) continue;
+    // Focus on full text news articles rather than short video pages
+    if (!rawLink.includes('/japanese/articles/')) continue;
+
+    const titlePlain = stripTagsToText(extractXmlTag(rawItem, 'title'));
     if (!titlePlain) continue;
 
-    // Remove duplicate trailing " - Publisher" suffix added by Google News RSS
-    const suffix = ` - ${publisher}`;
-    if (publisher && titlePlain.endsWith(suffix)) {
-      titlePlain = titlePlain.slice(0, -suffix.length).trim();
-    }
-
-    const decodedDesc = decodeHtmlEntities(
-      extractXmlTag(rawItem, 'description'),
-    );
-    const relatedHeadlines = parseGoogleRelatedHeadlines(
-      decodedDesc,
-      titlePlain,
-    );
-
+    const excerptPlain = stripTagsToText(extractXmlTag(rawItem, 'description'));
     const { iso, labelId } = formatNewsDateId(
       decodeHtmlEntities(extractXmlTag(rawItem, 'pubDate')),
     );
 
-    const guid = stripTagsToText(extractXmlTag(rawItem, 'guid'));
-    const id = guid
-      ? `gnews-${guid.slice(0, 24).replace(/[^a-zA-Z0-9_-]/g, '')}`
-      : `gnews-${items.length + 1}`;
-
-    const plainBody = [
-      titlePlain,
-      ...relatedHeadlines.map((r) => r.title),
-    ].join('。 ');
+    const slugMatch = rawLink.match(/\/articles\/([a-zA-Z0-9_-]+)/);
+    const id = slugMatch ? `bbc-${slugMatch[1]}` : `bbc-${items.length + 1}`;
 
     items.push({
       id,
-      sourceId: 'google-ja',
+      sourceId: 'bbc-ja',
       titlePlain,
       titleSegments: [{ text: titlePlain }],
-      publisher,
+      excerptPlain: excerptPlain || undefined,
+      categoryPlain: '国際・ニュース',
+      publisher: 'BBC News Japan',
       publishedAtIso: iso,
       publishedLabelId: labelId,
       articleUrl: rawLink,
       blocks: [],
-      plainBody,
-      relatedHeadlines,
+      plainBody: excerptPlain || titlePlain,
+      hasFullBodyInFeed: false,
       hasFurigana: false,
     });
   }
 
   return items;
+}
+
+const HAS_JAPANESE_RE = /[\u3040-\u30ff\u4e00-\u9faf]/;
+
+const NIPPON_SKIP_PATTERNS = [
+  /^撮影[：:]/,
+  /^筆者[：:]/,
+  /^公開日[：:]/,
+  /^バナー写真[：:]/,
+  /^写真[：:]/,
+  /^©/,
+  /^nippon\.com/i,
+  /^この記事をシェア/,
+  /^関連記事/,
+];
+
+export function parseNipponArticleHtml(html: string): NewsContentBlock[] {
+  const sanitized = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+    .replace(/<aside[\s\S]*?<\/aside>/gi, '')
+    .replace(/<footer[\s\S]*?<\/footer>/gi, '')
+    .replace(/<figure[\s\S]*?<\/figure>/gi, '');
+
+  const editAreaMatch =
+    sanitized.match(
+      /<div[^>]*class="[^"]*editArea[^"]*"[^>]*>([\s\S]*?)<\/div>\s*(?:<!--|<div[^>]*class="[^"]*(?:article|author|share|tag|related))/i,
+    ) ||
+    sanitized.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
+
+  const scope = editAreaMatch ? editAreaMatch[1] : sanitized;
+  const blocks: NewsContentBlock[] = [];
+  const seen = new Set<string>();
+  const tagPattern = /<(h2|h3|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+
+  for (const match of scope.matchAll(tagPattern)) {
+    if (blocks.length >= 26) break;
+    const tag = (match[1] ?? 'p').toLowerCase();
+    const inner = match[2] ?? '';
+    const segments = parseSafeRubyHtml(inner);
+    const plainText = segmentsToPlainText(segments);
+
+    if (!plainText || !HAS_JAPANESE_RE.test(plainText)) continue;
+    if (NIPPON_SKIP_PATTERNS.some((re) => re.test(plainText))) continue;
+    if (plainText.includes('公開日:') || plainText.includes('筆者：')) continue;
+    if (tag === 'p' && plainText.length < 18) continue;
+    if (seen.has(plainText)) continue;
+    seen.add(plainText);
+
+    blocks.push({
+      kind: tag === 'h2' || tag === 'h3' ? 'heading' : 'p',
+      segments,
+      plainText,
+    });
+  }
+
+  return blocks;
+}
+
+const BBC_STOP_HEADINGS = new Set([
+  '関連記事',
+  '関連トピック',
+  '関連コンテンツ',
+  'おすすめ',
+  '最新ニュース',
+  'トップニュース',
+  '最も読まれた記事',
+]);
+
+const BBC_SKIP_PATTERNS = [
+  /^画像提供/,
+  /^写真提供/,
+  /^映像提供/,
+  /^画像説明/,
+  /^Getty Images/i,
+  /^Reuters/i,
+  /^AFP/i,
+  /^EPA/i,
+  /^BBCは外部サイト/,
+  /^（英語記事/,
+  /^英語記事/,
+  /^提供元/,
+  /^©/,
+];
+
+export function parseBbcJapaneseArticleHtml(html: string): NewsContentBlock[] {
+  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const scope = (mainMatch ? mainMatch[1] : html)
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+    .replace(/<nav[\s\S]*?<\/nav>/gi, '')
+    .replace(/<aside[\s\S]*?<\/aside>/gi, '')
+    .replace(/<figure[\s\S]*?<\/figure>/gi, '');
+
+  const blocks: NewsContentBlock[] = [];
+  const seen = new Set<string>();
+  const tagPattern = /<(h2|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+
+  for (const match of scope.matchAll(tagPattern)) {
+    if (blocks.length >= 28) break;
+    const tag = (match[1] ?? 'p').toLowerCase();
+    const inner = match[2] ?? '';
+    const segments = parseSafeRubyHtml(inner);
+    const plainText = segmentsToPlainText(segments);
+
+    if (!plainText || !HAS_JAPANESE_RE.test(plainText)) continue;
+
+    if (tag === 'h2' && BBC_STOP_HEADINGS.has(plainText)) {
+      break;
+    }
+
+    if (BBC_SKIP_PATTERNS.some((re) => re.test(plainText))) continue;
+
+    // Skip short reporter byline lines at the top of BBC articles (no sentence punctuation)
+    if (
+      blocks.length === 0 &&
+      tag === 'p' &&
+      plainText.length < 35 &&
+      !plainText.includes('。')
+    ) {
+      continue;
+    }
+
+    if (tag === 'p' && plainText.length < 16) continue;
+    if (seen.has(plainText)) continue;
+    seen.add(plainText);
+
+    blocks.push({
+      kind: tag === 'h2' ? 'heading' : 'p',
+      segments,
+      plainText,
+    });
+  }
+
+  return blocks;
+}
+
+export function sanitizeArticleStudyPack(
+  raw: Partial<ArticleStudyPackResponse>,
+  meta: {
+    articleId: string;
+    level: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+    lang: 'id' | 'en';
+  },
+): ArticleStudyPackResponse | null {
+  const summary =
+    typeof raw.summary === 'string' ? raw.summary.trim().slice(0, 600) : '';
+
+  const keyVocab: ArticleVocabItem[] = Array.isArray(raw.keyVocab)
+    ? raw.keyVocab
+        .map((v) => ({
+          ja: typeof v?.ja === 'string' ? v.ja.trim().slice(0, 60) : '',
+          reading:
+            typeof v?.reading === 'string' ? v.reading.trim().slice(0, 80) : '',
+          meaning:
+            typeof v?.meaning === 'string' ? v.meaning.trim().slice(0, 140) : '',
+        }))
+        .filter((v) => v.ja && v.meaning)
+        .slice(0, 6)
+    : [];
+
+  const questions: ArticleQuizQuestion[] = Array.isArray(raw.questions)
+    ? raw.questions
+        .map((q, idx) => {
+          const questionJa =
+            typeof q?.questionJa === 'string'
+              ? q.questionJa.trim().slice(0, 260)
+              : '';
+          const questionTranslation =
+            typeof q?.questionTranslation === 'string'
+              ? q.questionTranslation.trim().slice(0, 260)
+              : '';
+          const options = Array.isArray(q?.options)
+            ? q.options
+                .map((opt) =>
+                  typeof opt === 'string' ? opt.trim().slice(0, 180) : '',
+                )
+                .filter(Boolean)
+                .slice(0, 4)
+            : [];
+          const correctIndex =
+            typeof q?.correctIndex === 'number' &&
+            Number.isInteger(q.correctIndex) &&
+            q.correctIndex >= 0 &&
+            q.correctIndex < options.length
+              ? q.correctIndex
+              : -1;
+          const explanation =
+            typeof q?.explanation === 'string'
+              ? q.explanation.trim().slice(0, 420)
+              : '';
+          return {
+            id: `q-${idx + 1}`,
+            questionJa,
+            questionTranslation,
+            options,
+            correctIndex,
+            explanation,
+          };
+        })
+        .filter(
+          (q) =>
+            q.questionJa &&
+            q.options.length === 4 &&
+            q.correctIndex >= 0 &&
+            q.explanation,
+        )
+        .slice(0, 4)
+    : [];
+
+  if (questions.length < 2) {
+    return null;
+  }
+
+  return {
+    articleId: meta.articleId,
+    level: meta.level,
+    lang: meta.lang,
+    summary,
+    keyVocab,
+    questions,
+  };
 }

@@ -93,3 +93,28 @@ export function ModalLoadingFallback() {
   );
 }
 
+export function NewsFeedSkeleton({
+  label = 'Memuat berita Jepang…',
+}: {
+  label?: string;
+}) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label={label}
+      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+    >
+      {Array.from({ length: 6 }).map((_, idx) => (
+        <div
+          key={idx}
+          className="h-[136px] animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+        >
+          <div className="h-3 w-1/3 rounded bg-surface-container-high" />
+          <div className="mt-3 h-4 w-5/6 rounded bg-surface-container-high" />
+          <div className="mt-2 h-4 w-2/3 rounded bg-surface-container-high" />
+        </div>
+      ))}
+    </div>
+  );
+}
+

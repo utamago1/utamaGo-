@@ -1,6 +1,6 @@
 {
   "name": "UtamaGo!",
-  "description": "Platform persiapan JLPT terstruktur dengan Anki (Kanji & Moji-Goi), Bunpou, Dokkai, dan Try Out beserta Laporan Belajar.",
+  "description": "Ruang belajar JLPT N5–N1 gratis berisi kartu hafalan Anki, Kanji, Kosakata, Bunpou, bacaan Dokkai, dan Try Out lengkap dengan laporan skor.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

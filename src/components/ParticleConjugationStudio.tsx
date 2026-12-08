@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { JlptLevel } from '../data/utamagoContent';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   loadFoundationsProgress,
   recordFondasiLevelQuizResult,
@@ -47,6 +48,7 @@ export function ParticleConjugationStudio({
   onBack,
   onAwardPracticeXp,
 }: ParticleConjugationStudioProps) {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<DrillModeTab>(initialMode);
   const [level, setLevel] = useState<JlptLevel>(initialLevel);
   const [seed, setSeed] = useState<number>(() => Date.now());
@@ -257,7 +259,7 @@ export function ParticleConjugationStudio({
               className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Kembali</span>
+              <span>{t('Kembali', 'Back')}</span>
             </button>
           ) : (
             <span />
@@ -269,19 +271,25 @@ export function ParticleConjugationStudio({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold text-primary">
-              Latihan Inti · JLPT N5–N1
+              {t('Latihan Inti · JLPT N5–N1', 'Core Drills · JLPT N5–N1')}
             </p>
             <h2 className="mt-0.5 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              Partikel &amp; Konjugasi Kata Kerja
+              {t(
+                'Partikel & Konjugasi Kata Kerja',
+                'Particles & Verb Conjugation',
+              )}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-              Latih pembedaan partikel kontekstual dan perubahan bentuk kata kerja tanpa batas.
+              {t(
+                'Latih pembedaan partikel kontekstual dan perubahan bentuk kata kerja tanpa batas.',
+                'Practice choosing contextual particles and transforming Japanese verb forms.',
+              )}
             </p>
           </div>
 
           {levelBestRecord && levelBestRecord.total > 0 && (
             <p className="shrink-0 font-mono text-xs tabular-nums text-on-surface-variant">
-              Terbaik {level}:{' '}
+              {t('Terbaik', 'Best')} {level}:{' '}
               <strong className="font-bold text-on-surface">
                 {levelBestRecord.bestScore}/{levelBestRecord.total}
               </strong>
@@ -293,7 +301,7 @@ export function ParticleConjugationStudio({
         <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
           <div
             role="tablist"
-            aria-label="Pilih mode latihan inti"
+            aria-label={t('Pilih mode latihan inti', 'Choose core drill mode')}
             className="inline-grid w-full grid-cols-2 rounded-xl border border-outline-variant bg-surface-container p-1 sm:w-auto"
           >
             <button
@@ -301,32 +309,32 @@ export function ParticleConjugationStudio({
               role="tab"
               aria-selected={mode === 'partikel'}
               onClick={() => handleSwitchMode('partikel')}
-              className={`min-h-[40px] whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[40px] whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
                 mode === 'partikel'
                   ? 'bg-surface-container-low text-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Latihan Partikel
+              {t('Latihan Partikel', 'Particle Drill')}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'konjugasi'}
               onClick={() => handleSwitchMode('konjugasi')}
-              className={`min-h-[40px] whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] sm:min-h-[40px] whitespace-nowrap rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
                 mode === 'konjugasi'
                   ? 'bg-surface-container-low text-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Konjugasi Kata
+              {t('Konjugasi Kata', 'Verb Conjugation')}
             </button>
           </div>
 
           <div
             role="group"
-            aria-label="Pilih level JLPT"
+            aria-label={t('Pilih level JLPT', 'Select JLPT level')}
             className="grid grid-cols-5 gap-1 rounded-xl border border-outline-variant bg-surface-container p-1 sm:inline-flex"
           >
             {JLPT_LEVELS_ASC.map((lvl) => (
@@ -334,7 +342,7 @@ export function ParticleConjugationStudio({
                 key={lvl}
                 type="button"
                 onClick={() => handleSelectLevel(lvl)}
-                className={`min-h-[38px] whitespace-nowrap rounded-lg px-3 py-1 font-mono text-xs font-bold transition-colors ${
+                className={`min-h-[44px] sm:min-h-[38px] whitespace-nowrap rounded-lg px-3 py-1 font-mono text-xs font-bold transition-colors ${
                   level === lvl
                     ? 'bg-primary text-on-primary'
                     : 'text-on-surface-variant hover:text-on-surface'
@@ -355,21 +363,32 @@ export function ParticleConjugationStudio({
             <div className="space-y-5 py-2">
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-primary">
-                  Sesi Selesai · {level} ·{' '}
-                  {mode === 'partikel' ? 'Partikel' : 'Konjugasi'}
+                  {t('Sesi Selesai', 'Session Complete')} · {level} ·{' '}
+                  {mode === 'partikel'
+                    ? t('Partikel', 'Particles')
+                    : t('Konjugasi', 'Conjugation')}
                 </p>
                 <h3 className="font-display text-2xl font-extrabold text-on-surface">
-                  Skor{' '}
+                  {t('Skor', 'Score')}{' '}
                   <span className="font-mono tabular-nums text-primary">
                     {score}/{totalCount}
                   </span>
                 </h3>
                 <p className="text-sm leading-relaxed text-on-surface-variant">
                   {score === totalCount
-                    ? 'Sempurna! Pola dan perubahan bentuk ini sudah sangat mantap.'
+                    ? t(
+                        'Semua benar. Pola dan perubahan bentuk ini sudah sangat kuat.',
+                        'All correct. You have a solid grip on these patterns and forms.',
+                      )
                     : score >= Math.ceil(totalCount * 0.7)
-                      ? 'Bagus! Ulangi beberapa soal yang terlewat agar makin refleks.'
-                      : 'Awal yang bagus — pelajari catatan aturan di tiap soal lalu ulangi yang salah.'}
+                      ? t(
+                          'Hasil bagus. Ulangi beberapa soal yang terlewat supaya makin refleks.',
+                          'Good run. Retry the missed questions to build faster recall.',
+                        )
+                      : t(
+                          'Pelajari catatan aturan di tiap soal lalu ulangi yang masih salah.',
+                          'Check the rule note on each item, then retry the ones you missed.',
+                        )}
                 </p>
               </div>
 
@@ -384,7 +403,9 @@ export function ParticleConjugationStudio({
                     className="m3-tactile inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover"
                   >
                     <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Ulangi yang Salah ({missedIds.length})</span>
+                    <span>
+                      {t('Ulangi yang Salah', 'Retry Missed')} ({missedIds.length})
+                    </span>
                   </button>
                 )}
 
@@ -401,7 +422,7 @@ export function ParticleConjugationStudio({
                   }`}
                 >
                   <Shuffle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Sesi Baru (Acak)</span>
+                  <span>{t('Sesi Baru (Acak)', 'New Shuffled Set')}</span>
                 </button>
               </div>
             </div>
@@ -412,10 +433,11 @@ export function ParticleConjugationStudio({
                 <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
                   <span>
                     {level} · {activeParticle.pairFocus}
-                    {retryOnlyIds ? ' · Ulang Salah' : ''}
+                    {retryOnlyIds ? t(' · Ulang Salah', ' · Retry Missed') : ''}
                   </span>
                   <span className="font-mono font-bold tabular-nums text-on-surface">
-                    Soal {index + 1}/{totalCount} · Benar {score}
+                    {t('Soal', 'Q')} {index + 1}/{totalCount} ·{' '}
+                    {t('Benar', 'Correct')} {score}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
@@ -500,13 +522,13 @@ export function ParticleConjugationStudio({
                       {pickedOption === activeParticle.correctIndex ? (
                         <>
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          <span>Benar!</span>
+                          <span>{t('Benar', 'Correct')}</span>
                         </>
                       ) : (
                         <>
                           <XCircle className="h-4 w-4" aria-hidden="true" />
                           <span>
-                            Jawaban tepat:{' '}
+                            {t('Jawaban tepat', 'Correct answer')}:{' '}
                             {activeParticle.options[activeParticle.correctIndex]}
                           </span>
                         </>
@@ -520,13 +542,13 @@ export function ParticleConjugationStudio({
                           vibrateTap();
                           speakJapanese(activeParticle.speechText!);
                         }}
-                        className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-outline"
+                        className="m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-outline"
                       >
                         <Volume2
                           className="h-3.5 w-3.5 text-primary"
                           aria-hidden="true"
                         />
-                        <span>Dengar Kalimat</span>
+                        <span>{t('Dengar Kalimat', 'Listen')}</span>
                       </button>
                     )}
                   </div>
@@ -542,8 +564,8 @@ export function ParticleConjugationStudio({
                   >
                     <span>
                       {index + 1 >= totalCount
-                        ? 'Lihat Hasil Sesi'
-                        : 'Soal Berikutnya'}
+                        ? t('Lihat Hasil Sesi', 'View Results')
+                        : t('Soal Berikutnya', 'Next Question')}
                     </span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -557,10 +579,11 @@ export function ParticleConjugationStudio({
                 <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
                   <span>
                     {activeConjugation.groupLabel}
-                    {retryOnlyIds ? ' · Ulang Salah' : ''}
+                    {retryOnlyIds ? t(' · Ulang Salah', ' · Retry Missed') : ''}
                   </span>
                   <span className="font-mono font-bold tabular-nums text-on-surface">
-                    Soal {index + 1}/{totalCount} · Benar {score}
+                    {t('Soal', 'Q')} {index + 1}/{totalCount} ·{' '}
+                    {t('Benar', 'Correct')} {score}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
@@ -577,7 +600,7 @@ export function ParticleConjugationStudio({
               <div className="flex flex-col gap-3 rounded-xl bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs text-on-surface-variant">
-                    Kata dasar · {activeConjugation.meaningId}
+                    {t('Kata dasar', 'Base word')} · {activeConjugation.meaningId}
                   </p>
                   <div className="mt-1 flex items-baseline gap-2.5">
                     <span className="font-kanji text-3xl font-extrabold text-on-surface">
@@ -591,7 +614,7 @@ export function ParticleConjugationStudio({
 
                 <div className="border-t border-outline-variant pt-2.5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4 sm:text-right">
                   <p className="text-xs font-semibold text-primary">
-                    Ubah ke bentuk:
+                    {t('Ubah ke bentuk:', 'Change to form:')}
                   </p>
                   <p className="mt-0.5 font-display text-lg font-extrabold text-on-surface">
                     {activeConjugation.targetFormLabelJa}
@@ -660,14 +683,19 @@ export function ParticleConjugationStudio({
                   className="m3-tactile flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-4 py-3 text-sm font-bold text-on-surface hover:bg-surface-container"
                 >
                   <Eye className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>Tampilkan Jawaban &amp; Dengar Suara</span>
+                  <span>
+                    {t(
+                      'Tampilkan Jawaban & Dengar Suara',
+                      'Show Answer & Play Audio',
+                    )}
+                  </span>
                 </button>
               ) : (
                 <div className="space-y-3 rounded-xl border border-outline-variant bg-surface p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs text-on-surface-variant">
-                        Jawaban benar
+                        {t('Jawaban benar', 'Correct answer')}
                       </p>
                       <p className="font-kanji text-2xl font-extrabold text-primary">
                         {activeConjugation.correctAnswer}{' '}
@@ -682,13 +710,13 @@ export function ParticleConjugationStudio({
                         vibrateTap();
                         speakJapanese(activeConjugation.speechText);
                       }}
-                      className="m3-tactile inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface"
+                      className="m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface"
                     >
                       <Volume2
                         className="h-4 w-4 text-primary"
                         aria-hidden="true"
                       />
-                      <span>Putar</span>
+                      <span>{t('Putar', 'Play')}</span>
                     </button>
                   </div>
 
@@ -699,14 +727,14 @@ export function ParticleConjugationStudio({
                         onClick={() => handleFlipSelfGrade('missed')}
                         className="m3-tactile min-h-[46px] rounded-xl border border-outline bg-surface-container-low px-3 py-2 text-xs font-bold text-on-surface hover:border-primary hover:text-primary"
                       >
-                        Belum Ingat (Ulang)
+                        {t('Belum Ingat (Ulang)', 'Missed (Retry)')}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleFlipSelfGrade('known')}
                         className="m3-tactile min-h-[46px] rounded-xl bg-success px-3 py-2 text-xs font-bold text-white hover:opacity-95"
                       >
-                        Sudah Tepat
+                        {t('Sudah Tepat', 'Got It Right')}
                       </button>
                     </div>
                   )}
@@ -732,7 +760,8 @@ export function ParticleConjugationStudio({
                         <>
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                           <span>
-                            Tepat! {activeConjugation.correctAnswer} (
+                            {t('Tepat:', 'Correct:')}{' '}
+                            {activeConjugation.correctAnswer} (
                             {activeConjugation.correctReading})
                           </span>
                         </>
@@ -740,7 +769,8 @@ export function ParticleConjugationStudio({
                         <>
                           <XCircle className="h-4 w-4" aria-hidden="true" />
                           <span>
-                            Bentuk benar: {activeConjugation.correctAnswer} (
+                            {t('Bentuk benar:', 'Correct form:')}{' '}
+                            {activeConjugation.correctAnswer} (
                             {activeConjugation.correctReading})
                           </span>
                         </>
@@ -753,13 +783,13 @@ export function ParticleConjugationStudio({
                         vibrateTap();
                         speakJapanese(activeConjugation.speechText);
                       }}
-                      className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-outline"
+                      className="m3-tactile inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-outline"
                     >
                       <Volume2
                         className="h-3.5 w-3.5 text-primary"
                         aria-hidden="true"
                       />
-                      <span>Dengar</span>
+                      <span>{t('Dengar', 'Listen')}</span>
                     </button>
                   </div>
 
@@ -774,8 +804,8 @@ export function ParticleConjugationStudio({
                   >
                     <span>
                       {index + 1 >= totalCount
-                        ? 'Lihat Hasil Sesi'
-                        : 'Soal Berikutnya'}
+                        ? t('Lihat Hasil Sesi', 'View Results')
+                        : t('Soal Berikutnya', 'Next Question')}
                     </span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -791,7 +821,7 @@ export function ParticleConjugationStudio({
             <>
               <div className="space-y-2.5">
                 <p className="font-display text-sm font-bold text-on-surface">
-                  Gaya Latihan
+                  {t('Gaya Latihan', 'Drill Style')}
                 </p>
                 <div className="grid grid-cols-2 gap-1 rounded-xl border border-outline-variant bg-surface-container p-1">
                   <button
@@ -801,13 +831,13 @@ export function ParticleConjugationStudio({
                       setConjugationStyle('choice');
                       resetRoundState(undefined, retryOnlyIds);
                     }}
-                    className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[38px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                       conjugationStyle === 'choice'
                         ? 'bg-surface-container-low text-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    Pilihan Ganda
+                    {t('Pilihan Ganda', 'Multiple Choice')}
                   </button>
                   <button
                     type="button"
@@ -816,13 +846,13 @@ export function ParticleConjugationStudio({
                       setConjugationStyle('flip');
                       resetRoundState(undefined, retryOnlyIds);
                     }}
-                    className={`min-h-[38px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[38px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                       conjugationStyle === 'flip'
                         ? 'bg-surface-container-low text-primary shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    Tebak Mandiri
+                    {t('Tebak Mandiri', 'Self Recall')}
                   </button>
                 </div>
               </div>
@@ -830,7 +860,7 @@ export function ParticleConjugationStudio({
               <div className="space-y-2.5 border-t border-outline-variant pt-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-display text-sm font-bold text-on-surface">
-                    Filter Bentuk Perubahan
+                    {t('Filter Bentuk Perubahan', 'Target Forms')}
                   </p>
                   <button
                     type="button"
@@ -841,7 +871,7 @@ export function ParticleConjugationStudio({
                     }}
                     className="text-xs font-semibold text-primary hover:underline"
                   >
-                    Standar {level}
+                    {t('Standar', 'Default')} {level}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -853,7 +883,7 @@ export function ParticleConjugationStudio({
                         type="button"
                         onClick={() => handleToggleForm(meta.key)}
                         aria-pressed={active}
-                        className={`m3-tactile min-h-[42px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                        className={`m3-tactile min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors ${
                           active
                             ? 'border-primary bg-primary-container/50 text-on-surface'
                             : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline'
@@ -874,56 +904,96 @@ export function ParticleConjugationStudio({
           ) : (
             <div className="space-y-3">
               <p className="font-display text-sm font-bold text-on-surface">
-                Tips Cepat Partikel {level}
+                {t('Tips Cepat Partikel', 'Quick Particle Notes')} {level}
               </p>
               <ul className="space-y-2.5 text-xs leading-relaxed text-on-surface-variant">
                 {level === 'N5' && (
                   <>
                     <li>
-                      <strong className="text-on-surface">は vs が:</strong> は menandai topik umum, が menandai subjek baru, keberadaan (います/あります), dan objek 好き・上手.
+                      <strong className="text-on-surface">は vs が:</strong>{' '}
+                      {t(
+                        'は menandai topik umum, が menandai subjek baru, keberadaan (います/あります), dan objek 好き・上手.',
+                        'は marks the broad topic; が marks a new subject, existence (います/あります), and objects of 好き or 上手.',
+                      )}
                     </li>
                     <li>
-                      <strong className="text-on-surface">に vs で:</strong> に untuk titik lokasi diam/tujuan/jam, で untuk tempat aktivitas &amp; alat.
+                      <strong className="text-on-surface">に vs で:</strong>{' '}
+                      {t(
+                        'に untuk titik lokasi diam/tujuan/jam, で untuk tempat aktivitas & alat.',
+                        'に marks static location, destination, or exact time; で marks the place of an action or tool used.',
+                      )}
                     </li>
                   </>
                 )}
                 {level === 'N4' && (
                   <>
                     <li>
-                      <strong className="text-on-surface">まで vs までに:</strong> まで berarti berlangsung terus sampai jam tertentu; までに berarti tenggat paling lambat.
+                      <strong className="text-on-surface">まで vs までに:</strong>{' '}
+                      {t(
+                        'まで berarti berlangsung terus sampai jam tertentu; までに berarti tenggat paling lambat.',
+                        'まで means continuing up until a time; までに sets a deadline ("by").',
+                      )}
                     </li>
                     <li>
-                      <strong className="text-on-surface">のに vs ので:</strong> ので = karena (sebab alami); のに = padahal (hasil bertentangan).
+                      <strong className="text-on-surface">のに vs ので:</strong>{' '}
+                      {t(
+                        'ので = karena (sebab alami); のに = padahal (hasil bertentangan).',
+                        'ので states a natural cause ("because"); のに expresses contrast ("even though").',
+                      )}
                     </li>
                   </>
                 )}
                 {level === 'N3' && (
                   <>
                     <li>
-                      <strong className="text-on-surface">にとって vs に対して:</strong> にとって = sudut pandang "bagi…"; に対して = sasaran sikap "terhadap…".
+                      <strong className="text-on-surface">にとって vs に対して:</strong>{' '}
+                      {t(
+                        'にとって = sudut pandang "bagi…"; に対して = sasaran sikap "terhadap…".',
+                        'にとって gives a perspective ("for/to"); に対して marks the target of an attitude ("toward").',
+                      )}
                     </li>
                     <li>
-                      <strong className="text-on-surface">おかげで vs せいで:</strong> おかげで sebab positif ("berkat"); せいで sebab negatif ("gara-gara").
+                      <strong className="text-on-surface">おかげで vs せいで:</strong>{' '}
+                      {t(
+                        'おかげで sebab positif ("berkat"); せいで sebab negatif ("gara-gara").',
+                        'おかげで gives a positive cause ("thanks to"); せいで gives a negative cause ("because of").',
+                      )}
                     </li>
                   </>
                 )}
                 {level === 'N2' && (
                   <>
                     <li>
-                      <strong className="text-on-surface">ものの vs くせに:</strong> ものの bernada objektif ("meski sudah…"); くせに bernada menyindir.
+                      <strong className="text-on-surface">ものの vs くせに:</strong>{' '}
+                      {t(
+                        'ものの bernada objektif ("meski sudah…"); くせに bernada menyindir.',
+                        'ものの is neutral concession ("although"); くせに carries criticism or blame.',
+                      )}
                     </li>
                     <li>
-                      <strong className="text-on-surface">をめぐって vs に応じて:</strong> をめぐって = perdebatan seputar topik; に応じて = menyesuaikan kondisi.
+                      <strong className="text-on-surface">をめぐって vs に応じて:</strong>{' '}
+                      {t(
+                        'をめぐって = perdebatan seputar topik; に応じて = menyesuaikan kondisi.',
+                        'をめぐって marks debate surrounding an issue; に応じて means adjusting according to a condition.',
+                      )}
                     </li>
                   </>
                 )}
                 {level === 'N1' && (
                   <>
                     <li>
-                      <strong className="text-on-surface">を問わず vs をよそに:</strong> を問わず = tanpa memandang syarat; をよそに = mengabaikan reaksi sekitar.
+                      <strong className="text-on-surface">を問わず vs をよそに:</strong>{' '}
+                      {t(
+                        'を問わず = tanpa memandang syarat; をよそに = mengabaikan reaksi sekitar.',
+                        'を問わず means regardless of; をよそに means ignoring others\' reactions or worries.',
+                      )}
                     </li>
                     <li>
-                      <strong className="text-on-surface">をもって vs を踏まえて:</strong> をもって = batas resmi/sarana formal; を踏まえて = berdasar fakta sebelumnya.
+                      <strong className="text-on-surface">をもって vs を踏まえて:</strong>{' '}
+                      {t(
+                        'をもって = batas resmi/sarana formal; を踏まえて = berdasar fakta sebelumnya.',
+                        'をもって marks a formal cutoff or means; を踏まえて means based on prior facts.',
+                      )}
                     </li>
                   </>
                 )}
@@ -941,7 +1011,7 @@ export function ParticleConjugationStudio({
               className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-outline bg-surface px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container"
             >
               <Shuffle className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <span>Acak Soal Baru</span>
+              <span>{t('Acak Soal Baru', 'Shuffle New Set')}</span>
             </button>
           </div>
         </aside>

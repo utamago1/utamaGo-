@@ -127,7 +127,7 @@ export function ProfileAboutView({
       {/* App Overview */}
       <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-[#f6f5f0] p-2 dark:border-white/15 dark:bg-[#eae7df]">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-2 dark:border-white/15">
             {!logoFailed ? (
               <img
                 src={BRAND_ASSETS.logoPath}
@@ -163,14 +163,14 @@ export function ProfileAboutView({
             </p>
             <p className="text-xs leading-relaxed text-on-surface-variant">
               {t(
-                'Filosofi nama: UtamaGo! memadukan nama pendiri (Utama) dengan kata Jepang "Tamago" (telur), simbol titik awal perjalanan belajarmu.',
-                'Name philosophy: UtamaGo! blends the founder\'s name (Utama) with the Japanese word "Tamago" (egg), symbolizing the starting point of your study journey.',
+                'Filosofi nama: UtamaGo! menggabungkan nama pendiri (Utama) dengan kata Jepang "Tamago" (telur), sebagai tanda langkah awal belajar bahasa Jepang.',
+                'Name philosophy: UtamaGo! pairs the founder\'s name (Utama) with the Japanese word "Tamago" (egg), marking the first step in learning Japanese.',
               )}
             </p>
             <p className="font-display text-sm font-semibold text-primary">
               {t(
-                'Belajar Cerdas. Latih Rutin. Lulus JLPT.',
-                'Study Smart. Practice Daily. Pass JLPT.',
+                'Belajar rutin dari dasar sampai siap menghadapi JLPT.',
+                'Steady daily practice from the basics to JLPT exam day.',
               )}
             </p>
           </div>
@@ -271,7 +271,7 @@ export function ProfileAboutView({
           <p className="mt-0.5 text-xs text-on-surface-variant">
             {t(
               'Alat bantu gratis lainnya dari UtamaGo! untuk persiapan kerja ke Jepang. Ketuk kartu untuk langsung membuka.',
-              'Other free tools from UtamaGo! to support your journey to Japan. Tap a card to open directly.',
+              'Other free tools from UtamaGo! for preparing work documents for Japan. Tap a card to open directly.',
             )}
           </p>
         </div>
@@ -383,7 +383,7 @@ export function ProfileAboutView({
           <div className="flex flex-col justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6">
             <div className="space-y-4">
               <div className="flex items-center gap-4">
-                <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
+                <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-paper-art p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:ring-1 dark:ring-white/10 sm:h-28 sm:w-28">
                   <img
                     src="/assets/founders/founder-ryan.gif?v=2"
                     alt="Animasi pendiri UtamaGo!, Ryan Alief Utama"
@@ -405,7 +405,7 @@ export function ProfileAboutView({
                     )}
                   </p>
                   {FOUNDER_MOTTO && (
-                    <p className="mt-1.5 text-xs italic leading-relaxed text-[#4b4b53] dark:text-[#b4b4c0]">
+                    <p className="mt-1.5 text-xs italic leading-relaxed text-on-surface-variant">
                       {FOUNDER_MOTTO}
                     </p>
                   )}
@@ -460,7 +460,7 @@ export function ProfileAboutView({
             >
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
-                  <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-[#f6f5f0] p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-white/10 sm:h-28 sm:w-28">
+                  <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-paper-art p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:ring-1 dark:ring-white/10 sm:h-28 sm:w-28">
                     <img
                       src="/assets/founders/founder-annisa.gif?v=2"
                       alt="Animasi Partner Utama UtamaGo!, Annisa Maulidiyah Rohmawati"

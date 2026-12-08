@@ -164,32 +164,32 @@ export function preloadMascotGifs(
 }
 
 export const MASCOT_TAP_ENCOURAGEMENTS: readonly string[] = [
-  'Wah! Kaget! Ganbatte belajar hari ini ya!',
-  'Ehh! Yuk cicil 5 kartu Anki bareng aku!',
-  'Osu! Semangat terus menuju lulus JLPT!',
-  'Hehe! Satu pola Bunpou hari ini, pasti bisa!',
-  'Hai-hai! Sedikit tiap hari bikin makin jago!',
-  'Yoshi! Ayo kita kumpulkan XP hari ini!',
+  'Eh, kaget. Ganbatte belajar hari ini ya.',
+  'Yuk cicil 5 kartu Anki dulu bareng aku.',
+  'Osu, jaga ritme menuju JLPT.',
+  'Satu pola Bunpou hari ini sudah cukup buat maju.',
+  'Sedikit tiap hari jauh lebih nempel daripada ngebut.',
+  'Yoshi, lanjut kumpulkan XP pelan-pelan.',
 ];
 
 export const MASCOT_WAKE_UP_LINES: readonly string[] = [
-  'Eh?! Aku ketiduran! Yuk lanjut belajar!',
-  'Hoaam... wah bangun! Siap latihan lagi!',
-  'Ups, ketiduran bentar! Ayo buka 5 kartu!',
+  'Eh, aku ketiduran sebentar. Yuk lanjut belajar.',
+  'Hoaam, sudah bangun. Siap latihan lagi.',
+  'Ups, ketiduran bentar. Coba buka 5 kartu yuk.',
 ];
 
 export const MASCOT_SLEEPY_IDLE_LINES: readonly string[] = [
-  'Zzz... ketuk aku kalau siap lanjut ya...',
-  'Hoaaam... aku tunggu sambil merem ya...',
-  'Zzz... istirahat sebentar, nanti latihan lagi...',
+  'Zzz... ketuk aku kalau siap lanjut ya.',
+  'Hoaaam... aku tunggu sambil merem ya.',
+  'Zzz... istirahat sebentar, nanti latihan lagi.',
 ];
 
 export const MASCOT_LOADING_LINES: readonly string[] = [
-  'Hmm... sebentar ya, lagi nyiapin kartumu!',
-  'Lagi mikir dan memuat data belajarmu...',
+  'Sebentar ya, lagi nyiapin kartumu...',
+  'Lagi memuat data belajarmu...',
 ];
 
 export const MASCOT_ERROR_OR_EMPTY_LINES: readonly string[] = [
-  'Eh, datanya belum lengkap. Coba muat ulang ya!',
-  'Hmm, kartu review belum tersedia nih.',
+  'Datanya belum lengkap. Coba muat ulang ya.',
+  'Kartu review belum tersedia nih.',
 ];

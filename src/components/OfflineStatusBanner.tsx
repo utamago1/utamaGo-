@@ -72,8 +72,8 @@ export function OfflineStatusBanner() {
             <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {t(
-                'Mode Offline — Anki, Kamus & Materi lokal tetap bisa dipakai. Audio Choukai & sinkronisasi akun menunggu koneksi.',
-                'Offline Mode — Local Anki, Dictionary & Materials still work. Choukai audio & cloud sync will resume when online.',
+                'Mode Offline: Anki, Kamus & Materi lokal tetap bisa dipakai. Audio Choukai & sinkronisasi akun menunggu koneksi.',
+                'Offline Mode: Local Anki, Dictionary & Materials still work. Choukai audio & cloud sync will resume when online.',
               )}
             </span>
           </>

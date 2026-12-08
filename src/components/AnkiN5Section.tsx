@@ -1173,7 +1173,7 @@ export function AnkiN5Section({
               className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
                 mode === 'study'
                   ? 'font-bold text-on-surface'
-                  : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <span>Mulai</span>
@@ -1195,7 +1195,7 @@ export function AnkiN5Section({
               className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
                 mode === 'browse'
                   ? 'font-bold text-on-surface'
-                  : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <span>Daftar Kartu</span>
@@ -1217,7 +1217,7 @@ export function AnkiN5Section({
               className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
                 mode === 'options'
                   ? 'font-bold text-on-surface'
-                  : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
               <span>Pengaturan</span>
@@ -1396,8 +1396,8 @@ export function AnkiN5Section({
                         />
                         <span>
                           {deckStats.waitingLearningCount > 0
-                            ? `Sesi aktif selesai — ${deckStats.waitingLearningCount} kartu belajar akan siap dalam ±${waitingMinutes ?? 1} mnt.`
-                            : 'Target harian deck ini selesai!'}
+                            ? `Sesi aktif selesai. ${deckStats.waitingLearningCount} kartu belajar siap lagi dalam ±${waitingMinutes ?? 1} mnt.`
+                            : 'Target harian deck ini selesai.'}
                         </span>
                       </div>
                       <button
@@ -1492,7 +1492,7 @@ export function AnkiN5Section({
                             deckSettings.maxReviewsPerDay +
                             deckDaily.extraReviewQuotaToday
                           }/hari).`
-                        : ' — dimulai dari yang paling lama.'}
+                        : ', dimulai dari yang paling lama.'}
                     </span>
                     {deckStats.reviewBacklogCount > 0 && (
                       <button
@@ -2868,7 +2868,7 @@ export function AnkiN5Section({
                 ) : (
                   <div className="space-y-1.5">
                     <p className="text-center text-[11px] text-on-surface-variant">
-                      Pilih seberapa ingat kamu — waktu di bawah adalah kapan kartu muncul lagi.
+                      Pilih seberapa ingat kamu; waktu di bawah menunjukkan kapan kartu muncul lagi.
                     </p>
                     <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                       <button

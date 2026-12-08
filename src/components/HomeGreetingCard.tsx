@@ -54,9 +54,9 @@ const WAKE_REACTION_DURATION_MS = 1600;
 const DEFAULT_INACTIVITY_SLEEP_MS = 45_000;
 
 const SESSION_COMPLETE_LINES: readonly string[] = [
-  'Yatta! Sesi belajarmu selesai! Keren banget!',
-  'Otsukaresama! Progres belajarmu makin mantap!',
-  'Mantap! Satu langkah lebih dekat lulus JLPT!',
+  'Otsukaresama, sesi belajarmu barusan selesai.',
+  'Satu sesi tuntas, progresmu jalan terus.',
+  'Sesi beres. Tinggal jaga konsistensinya besok.',
 ];
 
 function getExpressionBadgeTone(expression: MascotExpression): string {
@@ -211,7 +211,7 @@ export function HomeGreetingCard({
   ]);
 
   const [bubbleLine, setBubbleLine] = useState<string>(
-    () => baseDialogVariants[0] ?? 'Halo! Aku teman belajarmu di sini.',
+    () => baseDialogVariants[0] ?? 'Halo, aku teman belajarmu di sini.',
   );
 
   const variantsKey = baseDialogVariants.join('\u0001');
@@ -220,7 +220,7 @@ export function HomeGreetingCard({
     setBubbleLine((prev) =>
       baseDialogVariants.includes(prev)
         ? prev
-        : (baseDialogVariants[0] ?? 'Halo! Aku teman belajarmu di sini.'),
+        : (baseDialogVariants[0] ?? 'Halo, aku teman belajarmu di sini.'),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseExpression, previewExpression, variantsKey]);
@@ -399,8 +399,8 @@ export function HomeGreetingCard({
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-display text-base font-bold leading-snug tracking-tight text-on-surface sm:text-lg">
             {learnerName
-              ? `${t('Halo', 'Hello')}, ${learnerName}!`
-              : t('Halo, Pelajar!', 'Hello, Learner!')}
+              ? `${t('Halo', 'Hello')}, ${learnerName}`
+              : t('Halo, Pelajar', 'Hello, Learner')}
           </h2>
 
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
@@ -423,7 +423,7 @@ export function HomeGreetingCard({
                 'Ketuk untuk ganti ekspresi maskot',
                 'Tap to switch mascot expression',
               )}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors hover:bg-surface-container ${getExpressionBadgeTone(activeExpression)}`}
+              className={`inline-flex min-h-[44px] sm:min-h-[32px] -my-2 sm:-my-1 shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-surface-container ${getExpressionBadgeTone(activeExpression)}`}
             >
               <span aria-hidden="true">·</span>
               <span>{expressionLabel}</span>

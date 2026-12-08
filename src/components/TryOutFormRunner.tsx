@@ -1380,7 +1380,7 @@ export function TryOutFormRunner({
                           openSheetModal(sheetIdx >= 0 ? sheetIdx : 0)
                         }
                         aria-label={`Perbesar lembar soal ${sheetIdx + 1} ${currentPage.title}`}
-                        className="block w-full cursor-zoom-in overflow-hidden rounded-lg bg-[#f6f5f0] p-1 text-left focus:outline-none focus:ring-2 focus:ring-primary dark:bg-[#eceae2]"
+                        className="block w-full cursor-zoom-in overflow-hidden rounded-lg bg-paper-art p-1 text-left focus:outline-none focus:ring-2 focus:ring-primary"
                       >
                         <img
                           src={item.image.src}
@@ -1515,7 +1515,7 @@ export function TryOutFormRunner({
                               }
                             }}
                             aria-label={`Perbesar ilustrasi ${item.label}`}
-                            className="flex w-full cursor-zoom-in justify-center overflow-hidden rounded-lg bg-[#f6f5f0] p-1.5 focus:outline-none focus:ring-2 focus:ring-primary dark:bg-[#eceae2]"
+                            className="flex w-full cursor-zoom-in justify-center overflow-hidden rounded-lg bg-paper-art p-1.5 focus:outline-none focus:ring-2 focus:ring-primary"
                           >
                             <img
                               src={item.image.src}

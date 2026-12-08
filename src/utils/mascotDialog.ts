@@ -133,38 +133,38 @@ export function computeDaysSinceLastStudy(
 }
 
 export const MASCOT_ANGRY_VARIANTS: readonly string[] = [
-  'Hmph! Jangan dicolek terus dong!',
-  'Eh, pelan-pelan ketuknya ya!',
-  'Grrr... aku jadi pusing dicubit terus!',
-  'Tahan dulu jarinya, yuk belajar bareng!',
+  'Hmph, jangan dicolek terus dong.',
+  'Eh, pelan-pelan ketuknya ya.',
+  'Aduh, aku jadi pusing dicubit terus.',
+  'Tahan dulu jarinya, yuk balik belajar.',
 ];
 
 export const MASCOT_WAVE_VARIANTS: readonly string[] = [
-  'Halo! Semangat belajar hari ini ya!',
-  'Hai-hai! Yuk cicil 5 kartu bareng.',
-  'Dadah! Aku selalu siap menemanimu.',
-  'Hore! Senang banget disapa kamu!',
+  'Halo, mau mulai belajar apa hari ini?',
+  'Hai, yuk cicil 5 kartu dulu bareng aku.',
+  'Aku di sini kalau butuh teman latihan.',
+  'Halo, senang lihat kamu mampir lagi.',
 ];
 
 export const MASCOT_SOOTHE_VARIANTS: readonly string[] = [
-  'Hehe, makasih udah dielus! Semangat lagi!',
-  'Yeay! Mood aku langsung membaik nih.',
-  'Asyik! Sekarang yuk lanjut belajar!',
-  'Makasih ya! Kamu teman belajar terbaik.',
+  'Hehe, makasih sudah dielus. Lanjut belajar yuk.',
+  'Nah, mood aku sudah enakan lagi nih.',
+  'Oke, sudah tenang. Sekarang lanjut latihan.',
+  'Makasih ya, enakan rasanya.',
 ];
 
 export const MASCOT_SICK_VARIANTS: readonly string[] = [
-  'Uhuk... sudah lama absen, aku lemas nih.',
-  'Brrr... yuk 5 kartu biar aku sembuh!',
-  'Aduh kepalaku... temani belajar sebentar ya.',
-  'Hachii... butuh vitamin latihan hari ini!',
+  'Uhuk, sudah lama absen. Aku agak lemas nih.',
+  'Brrr, coba 5 kartu biar aku baikan lagi.',
+  'Aduh kepalaku, temani belajar sebentar ya.',
+  'Hachii, butuh pemanasan latihan hari ini.',
 ];
 
 export const MASCOT_GLOOMY_VARIANTS: readonly string[] = [
-  'Huhu... kemarin bolong, mulai lagi yuk?',
-  'Sepi banget... temani aku 5 kartu ya.',
-  'Aku murung nih, belum latihan hari ini...',
-  'Yuk bangkit lagi, pelan-pelan nggak apa-apa.',
+  'Kemarin sempat bolong, mulai lagi hari ini yuk?',
+  'Agak sepi nih, temani aku 5 kartu ya.',
+  'Belum ada latihan hari ini, mulai pelan aja.',
+  'Nggak apa-apa sempat putus, lanjut dari sekarang.',
 ];
 
 export function getMoodPreviewVariants(
@@ -181,38 +181,38 @@ export function getMoodPreviewVariants(
       return [...MASCOT_GLOOMY_VARIANTS];
     case 'sleepy':
       return [
-        'Sudah malam, santai sebentar yuk...',
-        'Hoaaam... 5 kartu lalu istirahat ya.',
+        'Sudah malam, santai sebentar yuk.',
+        'Hoaaam, 5 kartu lalu istirahat ya.',
         'Malam yang tenang, belajar pelan aja.',
-        'Waktunya rehat, besok lanjut lagi ya!',
+        'Waktunya rehat, besok lanjut lagi.',
       ];
     case 'happy':
       return streakDays >= 3
         ? [
-            `Streak ${streakDays} hari, jangan putus ya!`,
-            'Hebat! Semangat belajarmu luar biasa.',
-            'Hore! Progresmu makin mantap hari ini.',
-            'Asyik! Terus jaga ritme belajarmu ya!',
+            `Streak ${streakDays} hari, jaga ritmenya ya.`,
+            'Ritme belajarmu lagi bagus minggu ini.',
+            'Progres hari ini jalan mulus, lanjut terus.',
+            'Enak lihat catatan belajarmu konsisten begini.',
           ]
         : [
-            'Hebat, semangat belajarmu keren banget!',
-            'Hore! Aku senang banget hari ini!',
-            'Mantap, progres belajarmu makin solid!',
-            'Yeay! Yuk lanjut selangkah lagi!',
+            'Bagus, latihan hari ini jalan terus.',
+            'Senang lihat kamu konsisten hari ini.',
+            'Progres belajarmu pelan-pelan makin mantap.',
+            'Satu sesi lagi atau cukup segini dulu?',
           ];
     default:
       return dueAnkiCount > 0
         ? [
-            `Ayo, ${dueAnkiCount} kartu menunggu!`,
-            `Yuk buka ${dueAnkiCount} kartu sebentar!`,
-            'Hai-hai! Siap belajar bareng hari ini?',
-            'Ketuk aku buat sapaan semangat ya!',
+            `Ada ${dueAnkiCount} kartu menunggu hari ini.`,
+            `Yuk buka ${dueAnkiCount} kartu sebentar.`,
+            'Siap belajar bahasa Jepang hari ini?',
+            'Ketuk aku kapan saja kalau butuh jeda.',
           ]
         : [
-            'Halo! Aku teman belajarmu di sini.',
-            'Hai-hai! Yuk intip materi Bunpou baru.',
-            'Siap belajar Jepang bareng hari ini?',
-            'Ketuk aku kapan saja buat semangat!',
+            'Halo, aku teman belajarmu di sini.',
+            'Antrean kartu kosong, coba intip Bunpou baru.',
+            'Siap belajar bahasa Jepang hari ini?',
+            'Ketuk aku kapan saja kalau butuh jeda.',
           ];
   }
 }
@@ -236,10 +236,10 @@ export function resolveMascotDialogState(
       condition: 'new_user',
       mood: 'neutral',
       variants: [
-        'Halo! Aku teman belajarmu di sini.',
-        'Salam kenal! Yuk mulai dari 5 kartu.',
-        'Siap belajar Jepang bareng hari ini?',
-        'Ketuk aku kapan saja buat semangat!',
+        'Halo, aku teman belajarmu di sini.',
+        'Salam kenal, yuk mulai dari 5 kartu dulu.',
+        'Siap belajar bahasa Jepang hari ini?',
+        'Pelan-pelan saja, mulai dari materi paling ringan.',
       ],
     };
   }
@@ -250,10 +250,10 @@ export function resolveMascotDialogState(
       condition: 'night',
       mood: 'sleepy',
       variants: [
-        'Sudah malam, santai sebentar yuk...',
-        'Hoaaam... 5 kartu lalu istirahat ya.',
+        'Sudah malam, santai sebentar yuk.',
+        'Hoaaam, 5 kartu lalu istirahat ya.',
         'Malam yang tenang, belajar pelan aja.',
-        'Waktunya rehat, besok lanjut lagi ya!',
+        'Waktunya rehat, besok lanjut lagi.',
       ],
     };
   }
@@ -264,10 +264,10 @@ export function resolveMascotDialogState(
       condition: 'target_reached',
       mood: 'happy',
       variants: [
-        'Hebat, target hari ini beres!',
-        'Keren! Latihanmu tuntas hari ini.',
-        'Mantap, progres belajarmu makin solid!',
-        'Sukses! Istirahat dulu atau bonus?',
+        'Target hari ini beres.',
+        'Latihanmu sudah tuntas untuk hari ini.',
+        'Satu hari aman, besok tinggal lanjutkan.',
+        'Selesai. Mau istirahat dulu atau tambah bonus?',
       ],
     };
   }
@@ -278,10 +278,10 @@ export function resolveMascotDialogState(
       condition: 'high_streak',
       mood: 'happy',
       variants: [
-        `Streak ${streakDays} hari, jangan putus ya!`,
-        `Keren, ${streakDays} hari beruntun! Lanjut yuk.`,
-        `Api ${streakDays} hari menyala! Yuk jaga bareng.`,
-        `Sudah ${streakDays} hari konsisten, hebat!`,
+        `Streak ${streakDays} hari, jaga ritmenya ya.`,
+        `Sudah ${streakDays} hari beruntun, lanjut yuk.`,
+        `Catatan ${streakDays} hari tanpa bolong. Lumayan banget.`,
+        `Sudah ${streakDays} hari konsisten, tinggal lanjut.`,
       ],
     };
   }
@@ -319,9 +319,9 @@ export function resolveMascotDialogState(
       condition: 'not_studied',
       mood: 'neutral',
       variants: [
-        `Ayo, ${dueAnkiCount} kartu menunggu!`,
-        `Yuk buka ${dueAnkiCount} kartu sebentar!`,
-        `Sedikit demi sedikit, ${dueAnkiCount} kartu siap!`,
+        `Ada ${dueAnkiCount} kartu menunggu hari ini.`,
+        `Yuk buka ${dueAnkiCount} kartu sebentar.`,
+        `Cicil pelan, masih ada ${dueAnkiCount} kartu siap review.`,
         `Pemanasan dulu, ada ${dueAnkiCount} kartu menanti.`,
       ],
     };
@@ -331,9 +331,9 @@ export function resolveMascotDialogState(
     condition: 'not_studied',
     mood: 'neutral',
     variants: [
-      'Kartu kosong, yuk intip materi baru!',
+      'Kartu kosong, yuk intip materi baru.',
       'Santai dulu, atau coba baca Bunpou?',
-      'Antrean bersih! Coba Tantangan yuk.',
+      'Antrean bersih, cocok buat coba Tantangan.',
       'Semua kartu aman. Lanjut baca materi?',
     ],
   };

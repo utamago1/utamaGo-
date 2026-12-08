@@ -1659,7 +1659,7 @@ export default function App() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (activeTab === 'messages') {
-      document.title = 'Kotak Pesan Admin — UtamaGo!';
+      document.title = 'Kotak Pesan Admin · UtamaGo!';
       return;
     }
     const currentRoute: AppUrlRoute =
@@ -3983,8 +3983,28 @@ export default function App() {
 
   const canDeleteFirebaseAccount = !isLocalOnlyUid(authProfile.uid);
 
+  const activePageHeading =
+    activeTab === 'home'
+      ? 'Beranda UtamaGo!'
+      : activeTab === 'anki'
+        ? 'Kartu Hafalan Anki'
+        : activeTab === 'learn'
+          ? 'Materi Belajar JLPT'
+          : activeTab === 'tryout'
+            ? 'Tryout JLPT'
+            : activeTab === 'profile'
+              ? 'Profil dan Progres Belajar'
+              : 'Halaman Admin';
+
   return (
     <div className="min-h-dvh bg-surface text-on-surface lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-xs focus:font-bold focus:text-on-primary focus:shadow-lg"
+      >
+        Lewati ke konten utama
+      </a>
+
       <DesktopNavigationRail
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
@@ -4017,12 +4037,15 @@ export default function App() {
         />
 
         <main
+          id="main-content"
+          tabIndex={-1}
           className={
             activeTab === 'home'
-              ? 'w-full min-w-0 flex-1 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:py-8'
-              : 'mx-auto w-full max-w-[520px] min-w-0 flex-1 px-4 pt-5 pb-[calc(3.5rem+2rem+env(safe-area-inset-bottom,0px))] lg:max-w-5xl lg:px-10 lg:py-8'
+              ? 'w-full min-w-0 flex-1 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] focus:outline-none lg:py-8'
+              : 'mx-auto w-full max-w-[520px] min-w-0 flex-1 px-4 pt-5 pb-[calc(3.5rem+2rem+env(safe-area-inset-bottom,0px))] focus:outline-none lg:max-w-5xl lg:px-10 lg:py-8'
           }
         >
+          <h1 className="sr-only">{activePageHeading}</h1>
           <AnimatePresence mode="wait">
             <motion.div
               key={

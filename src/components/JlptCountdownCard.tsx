@@ -139,10 +139,10 @@ export function JlptCountdownCard({
                     vibrateTap();
                     onChangeSessionPreference(opt.id);
                   }}
-                  className={`m3-tactile min-h-[38px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  className={`m3-tactile min-h-[44px] sm:min-h-[40px] whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                     active
                       ? 'bg-surface-container-low text-on-surface shadow-xs'
-                      : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                      : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
                   {label}
@@ -186,7 +186,7 @@ export function JlptCountdownCard({
               ? t('Hari H', 'Exam Day')
               : `${t('H', 'D')}-${countdown.daysRemaining}`}
           </p>
-          <p className="mt-1 text-xs font-medium text-[#4b4b53] dark:text-[#b4b4c0]">
+          <p className="mt-1 text-xs font-medium text-on-surface-variant">
             {countdown.isExamDay
               ? t('Hari ujian', 'Exam day')
               : countdown.weeksRemaining >= 2
@@ -210,7 +210,7 @@ export function JlptCountdownCard({
           <p className="truncate text-sm font-bold leading-snug text-on-surface">
             {formattedExamDate}
           </p>
-          <p className="text-xs leading-snug text-[#4b4b53] dark:text-[#b4b4c0]">
+          <p className="text-xs leading-snug text-on-surface-variant">
             {countdown.isExamDay ? (
               t(
                 'Semoga lancar mengerjakan ujian hari ini!',
@@ -261,7 +261,7 @@ export function JlptCountdownCard({
               className={`m3-tactile min-h-[44px] whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold transition-colors ${
                 active
                   ? 'bg-surface-container-low text-on-surface shadow-xs'
-                  : 'text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                  : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
               {label}

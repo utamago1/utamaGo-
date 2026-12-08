@@ -1000,7 +1000,7 @@ export function BunpouSection({
                   title={
                     canFilterStandalone
                       ? `Bandingkan pola sesama level ${level} (${count} pola)`
-                      : `Hanya tersedia 1 pola di ${level} — gunakan Semua Level untuk perbandingan lintas level`
+                      : `Hanya tersedia 1 pola di ${level}; gunakan Semua Level untuk perbandingan lintas level`
                   }
                   onClick={() => handleSelectCompareLevelFilter(level)}
                   className={`inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold tabular-nums transition-colors ${

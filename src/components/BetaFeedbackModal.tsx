@@ -276,7 +276,7 @@ export function BetaFeedbackModal({
                 >
                   {t('Lapor Bug & Saran', 'Report Bug & Feedback')}
                 </h2>
-                <p className="truncate text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                <p className="truncate text-[11px] font-medium text-on-surface-variant">
                   {t(
                     'Bantu kami terus menyempurnakan UtamaGo!',
                     'Help us keep improving UtamaGo!',
@@ -310,7 +310,7 @@ export function BetaFeedbackModal({
                 <h3 className="font-display text-lg font-extrabold text-on-surface">
                   {t('Laporan Terkirim!', 'Report Sent!')}
                 </h3>
-                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#52525b] dark:text-[#a1a1aa]">
+                <p className="mx-auto max-w-sm text-xs leading-relaxed text-on-surface-variant">
                   {t(
                     'Terima kasih! Laporan bug atau saranmu sudah diterima oleh pengelola UtamaGo! untuk segera ditinjau.',
                     'Thank you! Your bug report or suggestion has been received by the UtamaGo! team for review.',
@@ -410,7 +410,7 @@ export function BetaFeedbackModal({
                   >
                     {t('Judul Singkat', 'Short Title')}
                   </label>
-                  <span className="text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                  <span className="text-[11px] font-medium text-on-surface-variant">
                     {title.trim().length}/{FEEDBACK_TITLE_MAX}
                   </span>
                 </div>
@@ -446,7 +446,7 @@ export function BetaFeedbackModal({
                   >
                     {t('Detail Bug atau Saran', 'Bug Details or Suggestion')}
                   </label>
-                  <span className="text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                  <span className="text-[11px] font-medium text-on-surface-variant">
                     {description.trim().length}/{FEEDBACK_DESC_MAX}
                   </span>
                 </div>
@@ -479,7 +479,7 @@ export function BetaFeedbackModal({
                   <span className="text-xs font-bold text-on-surface">
                     {t('Screenshot (Opsional)', 'Screenshot (Optional)')}
                   </span>
-                  <span className="text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                  <span className="text-[11px] font-medium text-on-surface-variant">
                     {t(
                       'Otomatis dikompres ringan (< 135 KB)',
                       'Auto-compressed lightweight (< 135 KB)',
@@ -519,7 +519,7 @@ export function BetaFeedbackModal({
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-3 py-2">
-                      <div className="min-w-0 text-[11px] font-medium text-[#52525b] dark:text-[#a1a1aa]">
+                      <div className="min-w-0 text-[11px] font-medium text-on-surface-variant">
                         <span className="font-bold text-emerald-700 dark:text-emerald-300">
                           {t('Terkompresi', 'Compressed')} · {screenshot.sizeKb}{' '}
                           KB
@@ -612,7 +612,7 @@ export function BetaFeedbackModal({
                             'Tap to upload, drag image, or paste (Ctrl+V)',
                           )}
                         </p>
-                        <p className="text-[11px] text-[#52525b] dark:text-[#a1a1aa]">
+                        <p className="text-[11px] text-on-surface-variant">
                           {t(
                             'PNG, JPG, atau WebP · langsung dikompres otomatis',
                             'PNG, JPG, or WebP · automatically compressed',
@@ -646,7 +646,7 @@ export function BetaFeedbackModal({
 
               {/* Submit Footer */}
               <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-[11px] leading-snug text-[#52525b] dark:text-[#a1a1aa]">
+                <span className="text-[11px] leading-snug text-on-surface-variant">
                   {t(
                     'Langsung dikirim ke tim pengelola UtamaGo!',
                     'Sent directly to the UtamaGo! team',

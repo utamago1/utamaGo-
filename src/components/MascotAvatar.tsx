@@ -125,7 +125,7 @@ export function MascotAvatar({
   );
 
   const sharedBoxClasses =
-    'relative flex shrink-0 select-none items-center justify-center overflow-hidden rounded-2xl border border-outline-variant/70 bg-[#f6f5f0] shadow-2xs dark:border-white/15 dark:bg-[#e8e5dd] dark:ring-1 dark:ring-white/10';
+    'relative flex shrink-0 select-none items-center justify-center overflow-hidden rounded-2xl border border-outline-variant/70 bg-paper-art shadow-2xs dark:border-white/15 dark:ring-1 dark:ring-white/10';
   const boxStyle = sizeClassName ? undefined : { width: size, height: size };
 
   if (onTap) {
@@ -135,7 +135,7 @@ export function MascotAvatar({
         onClick={onTap}
         onContextMenu={(e) => e.preventDefault()}
         aria-label={ariaLabel}
-        title={`Maskot UtamaGo (${MASCOT_EXPRESSION_LABELS[expression]}) — ketuk untuk berinteraksi`}
+        title={`Maskot UtamaGo (${MASCOT_EXPRESSION_LABELS[expression]}) · ketuk untuk berinteraksi`}
         data-mascot-expression={expression}
         data-mascot-stage={resolvedStage}
         data-mascot-gender={resolvedGender}

@@ -305,7 +305,7 @@ export function TryOutWrongReviewSection({
             <h5 className="font-display text-sm font-extrabold text-on-surface">
               Review &amp; Pembahasan Soal Salah ({wrongItems.length} Soal)
             </h5>
-            <p className="mt-0.5 text-xs text-[#4b4b53] dark:text-[#b4b4c0]">
+            <p className="mt-0.5 text-xs text-on-surface-variant">
               Pelajari mengapa jawabanmu salah, alasan kunci benar, dan tips
               JLPT untuk tiap nomor.
             </p>
@@ -320,7 +320,7 @@ export function TryOutWrongReviewSection({
                 vibrateTap();
                 cancelBatchRef.current = true;
               }}
-              className="m3-tactile inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-primary/40 bg-primary-container/50 px-3.5 py-2 text-xs font-bold text-on-primary-container"
+              className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-primary/40 bg-primary-container/50 px-3.5 py-2 text-xs font-bold text-on-primary-container"
             >
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -332,7 +332,7 @@ export function TryOutWrongReviewSection({
             <button
               type="button"
               onClick={() => void handleExplainBatch()}
-              className="m3-tactile inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary shadow-xs hover:bg-primary-hover"
+              className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary shadow-xs hover:bg-primary-hover"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{batchLabel}</span>
@@ -371,7 +371,7 @@ export function TryOutWrongReviewSection({
                   #{wrong.number} · {wrong.label}
                 </p>
                 {wrong.pageTitle && (
-                  <span className="text-[11px] font-semibold text-[#4b4b53] dark:text-[#b4b4c0]">
+                  <span className="text-[11px] font-semibold text-on-surface-variant">
                     {wrong.pageTitle}
                   </span>
                 )}
@@ -386,7 +386,7 @@ export function TryOutWrongReviewSection({
 
               {/* Optional Illustration */}
               {matchedChoice?.image && (
-                <div className="flex justify-center rounded-xl border border-outline-variant bg-[#f6f5f0] p-2.5 dark:bg-[#eceae2]">
+                <div className="flex justify-center rounded-xl border border-outline-variant bg-paper-art p-2.5">
                   <img
                     src={matchedChoice.image.src}
                     alt={`Ilustrasi ${wrong.label} — ${partTitle}`}
@@ -417,7 +417,7 @@ export function TryOutWrongReviewSection({
                             ? 'border-success/55 bg-success-container/45 text-on-surface'
                             : isChosen
                               ? 'border-primary/50 bg-primary-container/35 text-on-surface'
-                              : 'border-outline-variant/80 bg-surface text-[#4b4b53] dark:text-[#b4b4c0]'
+                              : 'border-outline-variant/80 bg-surface text-on-surface-variant'
                         }`}
                       >
                         <span
@@ -426,7 +426,7 @@ export function TryOutWrongReviewSection({
                               ? 'bg-success text-white'
                               : isChosen
                                 ? 'bg-primary text-on-primary'
-                                : 'bg-surface-container text-[#4b4b53] dark:text-[#b4b4c0]'
+                                : 'bg-surface-container text-on-surface-variant'
                           }`}
                         >
                           {numStr}
@@ -485,7 +485,7 @@ export function TryOutWrongReviewSection({
                         }));
                       }}
                       aria-expanded={isPassageOpen}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-[11px] font-bold text-on-surface hover:bg-surface-container"
+                      className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-[11px] font-bold text-on-surface hover:bg-surface-container"
                     >
                       <FileText
                         className="h-3.5 w-3.5 text-primary"
@@ -518,7 +518,7 @@ export function TryOutWrongReviewSection({
                         }));
                       }}
                       aria-expanded={isTranscriptOpen}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-[11px] font-bold text-on-surface hover:bg-surface-container"
+                      className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 text-[11px] font-bold text-on-surface hover:bg-surface-container"
                     >
                       <BookOpen
                         className="h-3.5 w-3.5 text-primary"
@@ -569,7 +569,7 @@ export function TryOutWrongReviewSection({
                 {isLoading ? (
                   <div
                     role="status"
-                    className="flex items-center gap-2.5 rounded-xl bg-surface px-3.5 py-3 text-xs font-medium text-[#4b4b53] dark:text-[#b4b4c0]"
+                    className="flex items-center gap-2.5 rounded-xl bg-surface px-3.5 py-3 text-xs font-medium text-on-surface-variant"
                   >
                     <Loader2
                       className="h-4 w-4 shrink-0 animate-spin text-primary"
@@ -598,7 +598,7 @@ export function TryOutWrongReviewSection({
                         vibrateTap();
                         void loadExplanationForWrong(wrong);
                       }}
-                      className="m3-tactile inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-outline bg-surface px-3 py-1 text-xs font-bold text-on-surface hover:bg-surface-container"
+                      className="m3-tactile inline-flex min-h-[44px] sm:min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-outline bg-surface px-3 py-1 text-xs font-bold text-on-surface hover:bg-surface-container"
                     >
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Coba Lagi</span>
@@ -623,7 +623,7 @@ export function TryOutWrongReviewSection({
                           }));
                         }}
                         aria-expanded={!isCollapsed}
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]"
+                        className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-on-surface-variant hover:text-on-surface"
                       >
                         <span>
                           {isCollapsed ? 'Tampilkan' : 'Sembunyikan'}
@@ -677,10 +677,10 @@ export function TryOutWrongReviewSection({
 
                         {explanation.distractorNotes && (
                           <div className="border-t border-outline-variant/70 pt-2">
-                            <p className="text-[11px] font-bold text-[#4b4b53] dark:text-[#b4b4c0]">
+                            <p className="text-[11px] font-bold text-on-surface-variant">
                               Catatan Opsi Lain
                             </p>
-                            <p className="mt-0.5 whitespace-pre-line text-[#4b4b53] dark:text-[#b4b4c0]">
+                            <p className="mt-0.5 whitespace-pre-line text-on-surface-variant">
                               {explanation.distractorNotes}
                             </p>
                           </div>
@@ -714,7 +714,7 @@ export function TryOutWrongReviewSection({
                       className="h-4 w-4 text-primary"
                       aria-hidden="true"
                     />
-                    <span>Lihat Pembahasan — Mengapa Salah?</span>
+                    <span>Lihat Pembahasan: Mengapa Salah?</span>
                   </button>
                 )}
               </div>

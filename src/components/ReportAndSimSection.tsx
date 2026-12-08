@@ -441,7 +441,7 @@ export function ReportAndSimSection({
             className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
               activeTab === 'n2-official'
                 ? 'font-bold text-on-surface'
-                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
             <span>Paket</span>
@@ -464,7 +464,7 @@ export function ReportAndSimSection({
             className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
               activeTab === 'chart'
                 ? 'font-bold text-on-surface'
-                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
             <span>Grafik &amp; Nilai</span>
@@ -487,7 +487,7 @@ export function ReportAndSimSection({
             className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
               activeTab === 'sample'
                 ? 'font-bold text-on-surface'
-                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
             <span>Contoh Laporan</span>
@@ -510,7 +510,7 @@ export function ReportAndSimSection({
             className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
               activeTab === 'mini-sim'
                 ? 'font-bold text-on-surface'
-                : 'font-medium text-[#4b4b53] hover:text-on-surface dark:text-[#b4b4c0]'
+                : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
             <span>Mini Simulasi</span>
@@ -878,7 +878,7 @@ export function ReportAndSimSection({
                           <span>Sertifikat Try Out UtamaGo! Siap Diunduh</span>
                         </p>
                         <p className="mt-0.5 text-[11px] leading-relaxed text-on-surface-variant">
-                          Format A4 ala laporan skor JLPT Jepang — bisa atur nama lengkap sebelum unduh PDF/PNG.
+                          Format A4 ala laporan skor JLPT Jepang; nama lengkap bisa diatur sebelum unduh PDF/PNG.
                         </p>
                       </div>
                       <button
