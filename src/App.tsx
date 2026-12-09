@@ -4496,7 +4496,17 @@ export default function App() {
             onJumpToKana={handleJumpToKanaFromHelp}
             onJumpToAnki={() => handleSelectTab('anki')}
             onJumpToLearn={() => handleSelectTab('learn')}
+            onJumpToDokkai={handleOpenDokkai}
             onJumpToTryOut={() => handleSelectTab('tryout')}
+            onOpenDictionary={() => setDictionaryOpen(true)}
+            onOpenWorkInterview={() => {
+              handleSelectTab('home');
+              handleOpenHomeFocus('work');
+            }}
+            onOpenNumberHelper={() => {
+              handleSelectTab('home');
+              handleOpenHomeFocus('numbers');
+            }}
             onOpenSettings={() => {
               setHelpModalOpen(false);
               setSettingsOpen(true);
