@@ -182,7 +182,7 @@ function pruneRateBucketMap(
   }
 }
 
-type GeminiTextModel = 'gemini-3.1-flash-lite' | 'gemini-4-hydrogen';
+type GeminiTextModel = 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen';
 const TEXT_MODEL_DEFAULT_RPM_COOLDOWN_MS = 65_000;
 const TEXT_MODEL_DEFAULT_DAILY_COOLDOWN_MS = 30 * 60_000;
 const TEXT_MODEL_MAX_COOLDOWN_MS = 6 * 60 * 60_000;
@@ -901,7 +901,7 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
 
   const explainModels: readonly GeminiTextModel[] = [
     'gemini-4-hydrogen',
-    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash-lite',
   ];
   const availableModels = getAvailableTextModels(explainModels);
   if (availableModels.length === 0) {
@@ -933,7 +933,7 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
               : TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION,
           thinkingConfig: {
             thinkingLevel:
-              model === 'gemini-3.1-flash-lite'
+              model === 'gemini-3.5-flash-lite'
                 ? ThinkingLevel.MINIMAL
                 : ThinkingLevel.LOW,
           },
@@ -1282,7 +1282,7 @@ async function handleTranslateBatch(req: Request, res: Response): Promise<void> 
           ? getGeminiExplainClient()
           : null;
       const availableTranslateModels = ai
-        ? getAvailableTextModels(['gemini-3.1-flash-lite'])
+        ? getAvailableTextModels(['gemini-3.5-flash-lite'])
         : [];
 
       if (
@@ -4465,17 +4465,17 @@ async function startServer() {
     ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
-    const user = await authenticateAiRequest(req);
-    if (!user) {
-      sendAiAuthRequired(res, lang);
-      return;
-    }
-
     const cacheKey = `v2::${articleId}::${level}::${lang}`;
     const cached = readingQuizCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.setHeader('X-Quiz-Cache', 'HIT');
       res.status(200).json(cached.payload);
+      return;
+    }
+
+    const user = await authenticateAiRequest(req);
+    if (!user) {
+      sendAiAuthRequired(res, lang);
       return;
     }
 
@@ -4657,13 +4657,16 @@ async function startServer() {
           config: {
             systemInstruction: quizSystemInstruction,
             thinkingConfig: {
-              thinkingLevel: ThinkingLevel.LOW,
+              thinkingLevel:
+                model === 'gemini-3.5-flash-lite'
+                  ? ThinkingLevel.MINIMAL
+                  : ThinkingLevel.LOW,
             },
             responseMimeType: 'application/json',
             responseSchema: quizResponseSchema,
           },
         }),
-        24_000,
+        18_000,
         `ReadingNewsQuiz ${model}`,
       );
 
@@ -4693,9 +4696,9 @@ async function startServer() {
       let sanitized: ArticleStudyPackResponse | null = null;
       let lastErr: unknown = null;
 
-      // Try free-tier primary model, then seamlessly fall back to secondary model (skipping models in quota cooldown)
+      // Try fast lite model first, then seamlessly fall back to secondary model (skipping models in quota cooldown)
       const preferredOrder: readonly GeminiTextModel[] = [
-        'gemini-3.1-flash-lite',
+        'gemini-3.5-flash-lite',
         'gemini-4-hydrogen',
       ];
       const modelOrder = getAvailableTextModels(preferredOrder);
@@ -5083,7 +5086,7 @@ async function startServer() {
     label: string,
   ): Promise<string> {
     const preferredModels: readonly GeminiTextModel[] = [
-      'gemini-3.1-flash-lite',
+      'gemini-3.5-flash-lite',
       'gemini-4-hydrogen',
     ];
     const models = getAvailableTextModels(preferredModels);
@@ -5100,7 +5103,7 @@ async function startServer() {
             config: {
               thinkingConfig: {
                 thinkingLevel:
-                  model === 'gemini-3.1-flash-lite'
+                  model === 'gemini-3.5-flash-lite'
                     ? ThinkingLevel.MINIMAL
                     : ThinkingLevel.LOW,
               },

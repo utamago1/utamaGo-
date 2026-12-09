@@ -995,61 +995,6 @@ export default function App() {
     };
   }, [applyAuthenticatedProfile, autostartMode]);
 
-  // Prevent copying text, saving files, or opening context menu outside editable fields
-  useEffect(() => {
-    const isEditableTarget = (target: EventTarget | null) => {
-      if (!(target instanceof HTMLElement)) return false;
-      const tag = target.tagName;
-      return (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        target.isContentEditable
-      );
-    };
-
-    const handleCopyOrCut = (event: ClipboardEvent) => {
-      if (isEditableTarget(event.target)) return;
-      event.preventDefault();
-    };
-
-    const handleContextMenu = (event: MouseEvent) => {
-      if (isEditableTarget(event.target)) return;
-      event.preventDefault();
-    };
-
-    const handleDragStart = (event: DragEvent) => {
-      if (isEditableTarget(event.target)) return;
-      event.preventDefault();
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey)) return;
-      if (typeof event.key !== 'string' || !event.key) return;
-      const key = event.key.toLowerCase();
-      if (key === 's' || key === 'u') {
-        event.preventDefault();
-        return;
-      }
-      if ((key === 'c' || key === 'x' || key === 'a') && !isEditableTarget(event.target)) {
-        event.preventDefault();
-      }
-    };
-
-    document.addEventListener('copy', handleCopyOrCut);
-    document.addEventListener('cut', handleCopyOrCut);
-    document.addEventListener('contextmenu', handleContextMenu);
-    document.addEventListener('dragstart', handleDragStart);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('copy', handleCopyOrCut);
-      document.removeEventListener('cut', handleCopyOrCut);
-      document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('dragstart', handleDragStart);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
   // IndexedDB cache first, then background fetch fallback (Vocab N5–N1 + Bunpou N5–N1)
   useEffect(() => {
     let cancelled = false;
@@ -1257,9 +1202,37 @@ export default function App() {
       }
     }
 
-    void loadDecks();
+    const win = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number },
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(
+        () => {
+          if (!cancelled) void loadDecks();
+        },
+        { timeout: 1200 },
+      );
+    } else {
+      timerId = window.setTimeout(() => {
+        if (!cancelled) void loadDecks();
+      }, 600);
+    }
+
     return () => {
       cancelled = true;
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
     };
   }, []);
 

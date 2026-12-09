@@ -59,7 +59,19 @@ export default defineConfig(() => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
+          globIgnores: [
+            '**/assets/aistudio/**',
+            '**/assets/tryout/**',
+            '**/assets/founders/**',
+            '**/assets/mascot/**',
+            '**/assets/mascots/**',
+            '**/assets/brand/**',
+            '**/assets/tryOutN*Packets-*.js',
+            '**/assets/jspdf*.js',
+            '**/assets/html2canvas*.js',
+            '**/og-card.jpg',
+          ],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
             /^\/api\//,
@@ -68,7 +80,7 @@ export default defineConfig(() => {
             /^\/privacy-policy/,
             /^\/delete-account/,
           ],
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
               urlPattern: ({ request }) => request.mode === 'navigate',
@@ -79,6 +91,20 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*\.(?:png|jpg|jpeg|webp|gif|svg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'utamago-media-assets',
+                expiration: {
+                  maxEntries: 80,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

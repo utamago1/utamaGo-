@@ -89,6 +89,34 @@ interface NewsProgressRecord {
 }
 
 const PROGRESS_STORAGE_KEY = 'utamago_live_news_quiz_progress_v1';
+const STUDY_PACK_STORAGE_KEY = 'utamago_reading_quiz_cache_v2';
+const STUDY_PACK_MAX_STORED = 25;
+
+function loadStoredStudyPacks(): Record<string, ArticleStudyPackResponse> {
+  try {
+    const raw = localStorage.getItem(STUDY_PACK_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    return parsed as Record<string, ArticleStudyPackResponse>;
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredStudyPack(key: string, pack: ArticleStudyPackResponse): void {
+  try {
+    const current = loadStoredStudyPacks();
+    current[key] = pack;
+    const entries = Object.entries(current).slice(-STUDY_PACK_MAX_STORED);
+    localStorage.setItem(
+      STUDY_PACK_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(entries)),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function loadNewsProgress(): Record<string, NewsProgressRecord> {
   try {
@@ -535,8 +563,11 @@ export function LiveJapaneseNewsReader({
   const fetchStudyPack = useCallback(
     async (item: CuratedReadingArticle, signal?: AbortSignal) => {
       const packKey = `${batchData?.batchId ?? 'cur'}::${item.id}::${selectedLevel}::${lang}`;
-      const cachedPack = studyPackCacheRef.current.get(packKey);
-      if (cachedPack) {
+      const cachedPack =
+        studyPackCacheRef.current.get(packKey) ??
+        loadStoredStudyPacks()[packKey];
+      if (cachedPack && Array.isArray(cachedPack.questions) && cachedPack.questions.length > 0) {
+        studyPackCacheRef.current.set(packKey, cachedPack);
         setStudyPack(cachedPack);
         setQuizError(null);
         setIsLoadingQuiz(false);
@@ -576,6 +607,7 @@ export function LiveJapaneseNewsReader({
           );
         }
         studyPackCacheRef.current.set(packKey, data);
+        saveStoredStudyPack(packKey, data);
         setStudyPack(data);
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;

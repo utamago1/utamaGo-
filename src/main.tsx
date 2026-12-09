@@ -19,17 +19,8 @@ import './index.css';
 
 installContentProtection();
 
-// Proactively check for new app releases and reload once when a newer Service Worker activates
+// Quietly check for app updates in the background without jarring mid-session reloads
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  let hasReloadedForUpdate = false;
-  const hadControllerInitially = Boolean(navigator.serviceWorker.controller);
-
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadControllerInitially || hasReloadedForUpdate) return;
-    hasReloadedForUpdate = true;
-    window.location.reload();
-  });
-
   registerSW({
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
@@ -41,14 +32,14 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         }
       };
 
-      // Check immediately on boot, when user returns to the tab, and every 5 minutes
-      checkForUpdate();
+      // Defer first update check slightly so it never competes with initial app render
+      window.setTimeout(checkForUpdate, 8_000);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           checkForUpdate();
         }
       });
-      window.setInterval(checkForUpdate, 5 * 60 * 1000);
+      window.setInterval(checkForUpdate, 10 * 60 * 1000);
     },
   });
 }
