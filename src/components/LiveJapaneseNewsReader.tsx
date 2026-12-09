@@ -6,12 +6,14 @@ import {
   ArrowRight,
   ArrowUp,
   Bookmark,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Eye,
   EyeOff,
   Play,
+  Plus,
   RefreshCw,
   RotateCcw,
   Square,
@@ -20,6 +22,17 @@ import {
 } from 'lucide-react';
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
+import { saveAnkiCustomCardToFirestore } from '../services/ankiPersistence';
+import {
+  createCustomCardRecord,
+  findExistingCustomAnkiCard,
+  loadLocalAnkiCustomizations,
+  makeAnkiCustomizationKey,
+  saveLocalAnkiCustomizations,
+  subscribeAnkiCustomizations,
+  type AnkiCustomCardsMap,
+} from '../utils/ankiCustomCards';
+import type { AnkiDeckId } from '../utils/ankiParser';
 import { recordMiniPracticeResult } from '../utils/foundationsProgress';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import type {
@@ -28,10 +41,26 @@ import type {
   NewsRubySegment,
 } from '../utils/japaneseNewsFeed';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
+import {
+  getCachedAllKosakataLevels,
+  loadAllKosakataLevels,
+  type KosakataEntry,
+} from '../utils/kosakataData';
 import type {
   CuratedReadingArticle,
   ReadingLevelBatchResponse,
 } from '../utils/readingBatchPlanner';
+import {
+  annotatePlainJapaneseWithFurigana,
+  buildReadingVocabLookup,
+  collectArticleRubyReadings,
+  enrichSegmentsWithFurigana,
+  extractContextSentence,
+  segmentsHaveAnyFurigana,
+  tokenizeInteractiveRubySegments,
+  type ReadingVocabEntry,
+  type ReadingVocabLookup,
+} from '../utils/readingVocabMatcher';
 import {
   isStudyItemSaved,
   loadStudyNotes,
@@ -40,10 +69,15 @@ import {
   type StudyNotesStore,
 } from '../utils/studyNotes';
 import { QuickSpeechRateToggle } from './QuickSpeechRateToggle';
+import {
+  ReadingVocabDialog,
+  type SelectedReadingVocab,
+} from './ReadingVocabDialog';
 import { NewsFeedSkeleton } from './SkeletonLoaders';
 
 interface LiveJapaneseNewsReaderProps {
   selectedLevel: JlptLevel;
+  userId?: string;
   onAwardPracticeXp?: (xp: number, category: 'learn' | 'challenge') => void;
 }
 
@@ -103,31 +137,91 @@ async function parseJsonSafe<T>(res: Response): Promise<T | null> {
   }
 }
 
+function renderRubySegmentList(
+  segments: readonly NewsRubySegment[],
+  showFurigana: boolean,
+  keyPrefix = 'seg',
+) {
+  return segments.map((seg, i) =>
+    seg.reading && showFurigana ? (
+      <ruby key={`${keyPrefix}-${i}`} className="ruby-align">
+        {seg.text}
+        <rp>(</rp>
+        <rt className="font-kanji text-[0.58em] font-medium text-on-surface-variant select-none">
+          {seg.reading}
+        </rt>
+        <rp>)</rp>
+      </ruby>
+    ) : (
+      <span key={`${keyPrefix}-${i}`}>{seg.text}</span>
+    ),
+  );
+}
+
 function RubySegmentsText({
   segments,
   showFurigana,
   className = '',
+  lookup,
+  enrichFurigana = false,
+  contextText,
+  onSelectVocab,
 }: {
   segments: NewsRubySegment[];
   showFurigana: boolean;
   className?: string;
+  lookup?: ReadingVocabLookup;
+  enrichFurigana?: boolean;
+  contextText?: string;
+  onSelectVocab?: (entry: ReadingVocabEntry, paragraphText: string) => void;
 }) {
+  if (lookup && onSelectVocab) {
+    const tokens = tokenizeInteractiveRubySegments(segments, lookup, {
+      enrichFurigana,
+      allowUnknownKanjiCompounds: true,
+    });
+    const resolvedContext =
+      contextText ?? segments.map((s) => s.text).join('');
+
+    return (
+      <span className={className}>
+        {tokens.map((tok, idx) => {
+          if (tok.kind === 'plain') {
+            return (
+              <span key={`p-${idx}`}>
+                {renderRubySegmentList(tok.segments, showFurigana, `p-${idx}`)}
+              </span>
+            );
+          }
+
+          return (
+            <button
+              key={`v-${idx}-${tok.word}`}
+              type="button"
+              onClick={() => onSelectVocab(tok.entry, resolvedContext)}
+              aria-label={`Lihat arti ${tok.word}`}
+              className={
+                tok.entry.isDifficult
+                  ? 'inline cursor-pointer rounded-sm px-0.5 text-left font-inherit underline decoration-dotted decoration-primary/70 underline-offset-[5px] transition-colors hover:bg-primary-container/60 focus-visible:outline-2 focus-visible:outline-primary'
+                  : 'inline cursor-pointer rounded-sm text-left font-inherit transition-colors hover:bg-surface-container-high hover:underline hover:decoration-dotted hover:underline-offset-[5px] focus-visible:outline-2 focus-visible:outline-primary'
+              }
+            >
+              {renderRubySegmentList(tok.segments, showFurigana, `v-${idx}`)}
+            </button>
+          );
+        })}
+      </span>
+    );
+  }
+
+  const displaySegments =
+    enrichFurigana && lookup
+      ? enrichSegmentsWithFurigana(segments, lookup)
+      : segments;
+
   return (
     <span className={className}>
-      {segments.map((seg, i) =>
-        seg.reading && showFurigana ? (
-          <ruby key={i} className="ruby-align">
-            {seg.text}
-            <rp>(</rp>
-            <rt className="font-kanji text-[0.58em] font-medium text-on-surface-variant select-none">
-              {seg.reading}
-            </rt>
-            <rp>)</rp>
-          </ruby>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        ),
-      )}
+      {renderRubySegmentList(displaySegments, showFurigana)}
     </span>
   );
 }
@@ -136,10 +230,14 @@ function ArticleBlocksView({
   blocks,
   showFurigana,
   isBeginner,
+  lookup,
+  onSelectVocab,
 }: {
   blocks: NewsContentBlock[];
   showFurigana: boolean;
   isBeginner: boolean;
+  lookup: ReadingVocabLookup;
+  onSelectVocab: (entry: ReadingVocabEntry, paragraphText: string) => void;
 }) {
   const textSizeClass = isBeginner
     ? 'text-[17px] leading-[2.35] sm:text-lg'
@@ -148,6 +246,9 @@ function ArticleBlocksView({
   return (
     <div className="space-y-4">
       {blocks.map((block, bIdx) => {
+        const plainParagraph =
+          block.plainText || block.segments.map((s) => s.text).join('');
+
         if (block.kind === 'heading') {
           return (
             <h4
@@ -157,6 +258,10 @@ function ArticleBlocksView({
               <RubySegmentsText
                 segments={block.segments}
                 showFurigana={showFurigana}
+                lookup={lookup}
+                enrichFurigana={isBeginner}
+                contextText={plainParagraph}
+                onSelectVocab={onSelectVocab}
               />
             </h4>
           );
@@ -174,6 +279,10 @@ function ArticleBlocksView({
                 <RubySegmentsText
                   segments={block.segments}
                   showFurigana={showFurigana}
+                  lookup={lookup}
+                  enrichFurigana={isBeginner}
+                  contextText={plainParagraph}
+                  onSelectVocab={onSelectVocab}
                 />
               </span>
             </p>
@@ -187,6 +296,10 @@ function ArticleBlocksView({
             <RubySegmentsText
               segments={block.segments}
               showFurigana={showFurigana}
+              lookup={lookup}
+              enrichFurigana={isBeginner}
+              contextText={plainParagraph}
+              onSelectVocab={onSelectVocab}
             />
           </p>
         );
@@ -197,6 +310,7 @@ function ArticleBlocksView({
 
 export function LiveJapaneseNewsReader({
   selectedLevel,
+  userId,
   onAwardPracticeXp,
 }: LiveJapaneseNewsReaderProps) {
   const { lang, t } = useLanguage();
@@ -232,6 +346,17 @@ export function LiveJapaneseNewsReader({
   const [studyNotes, setStudyNotes] = useState<StudyNotesStore>(() =>
     loadStudyNotes(),
   );
+  const [customAnkiMap, setCustomAnkiMap] = useState<AnkiCustomCardsMap>(() =>
+    loadLocalAnkiCustomizations(),
+  );
+  const [dictionaryEntries, setDictionaryEntries] = useState<KosakataEntry[]>(
+    () => getCachedAllKosakataLevels() ?? [],
+  );
+
+  const [selectedVocab, setSelectedVocab] =
+    useState<SelectedReadingVocab | null>(null);
+  const [isLookingUpVocab, setIsLookingUpVocab] = useState(false);
+  const [vocabLookupError, setVocabLookupError] = useState<string | null>(null);
 
   const articleTopRef = useRef<HTMLDivElement | null>(null);
   const quizSectionRef = useRef<HTMLDivElement | null>(null);
@@ -241,19 +366,52 @@ export function LiveJapaneseNewsReader({
   const studyPackCacheRef = useRef<Map<string, ArticleStudyPackResponse>>(
     new Map(),
   );
+  const vocabLookupCacheRef = useRef<
+    Map<
+      string,
+      {
+        reading: string;
+        meaning: string;
+        partOfSpeech?: string;
+        jlptLevel?: JlptLevel;
+      }
+    >
+  >(new Map());
+  const lookupAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const unsubNotes = subscribeStudyNotes(setStudyNotes);
+    const unsubAnki = subscribeAnkiCustomizations(setCustomAnkiMap);
     return () => {
       unsubNotes();
+      unsubAnki();
+      lookupAbortRef.current?.abort();
       stopJapaneseSpeech();
     };
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    if (dictionaryEntries.length > 0) return;
+    loadAllKosakataLevels()
+      .then((all) => {
+        if (!cancelled && all.length > 0) {
+          setDictionaryEntries(all);
+        }
+      })
+      .catch(() => {
+        // Non-critical fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dictionaryEntries.length]);
+
+  useEffect(() => {
     stopJapaneseSpeech();
     setSpeakingKey(null);
     setActiveItem(null);
+    setSelectedVocab(null);
     setShowFurigana(isBeginnerLevel(selectedLevel));
   }, [selectedLevel]);
 
@@ -481,6 +639,195 @@ export function LiveJapaneseNewsReader({
     return items.filter((item) => item.id !== featuredItem.id);
   }, [items, featuredItem]);
 
+  const listVocabLookup = useMemo(
+    () =>
+      buildReadingVocabLookup({
+        selectedLevel,
+        dictionaryEntries,
+      }),
+    [selectedLevel, dictionaryEntries],
+  );
+
+  const activeArticleLookup = useMemo(() => {
+    if (!activeItem) return listVocabLookup;
+    const articleReadings = collectArticleRubyReadings(
+      activeItem.titleSegments,
+      activeItem.blocks,
+    );
+    return buildReadingVocabLookup({
+      selectedLevel,
+      keyVocab: studyPack?.keyVocab,
+      outlierVocab: activeItem.outlierVocab,
+      dictionaryEntries,
+      articleReadings,
+    });
+  }, [
+    activeItem,
+    selectedLevel,
+    studyPack?.keyVocab,
+    dictionaryEntries,
+    listVocabLookup,
+  ]);
+
+  const handleSelectVocab = useCallback(
+    (entry: ReadingVocabEntry, paragraphText: string) => {
+      vibrateTap();
+      lookupAbortRef.current?.abort();
+      setVocabLookupError(null);
+
+      const contextSentence = extractContextSentence(paragraphText, entry.word);
+      const cacheKey = `${entry.word}::${lang}`;
+      const cached = vocabLookupCacheRef.current.get(cacheKey);
+
+      if (entry.meaning && (lang === 'id' || entry.source === 'key_vocab')) {
+        setIsLookingUpVocab(false);
+        setSelectedVocab({ entry, contextSentence });
+        return;
+      }
+
+      if (cached) {
+        setIsLookingUpVocab(false);
+        setSelectedVocab({
+          entry: {
+            ...entry,
+            reading: entry.reading || cached.reading,
+            meaning: cached.meaning || entry.meaning,
+            partOfSpeech: entry.partOfSpeech || cached.partOfSpeech,
+            jlptLevel: entry.jlptLevel || cached.jlptLevel,
+          },
+          contextSentence,
+        });
+        return;
+      }
+
+      setSelectedVocab({ entry, contextSentence });
+      setIsLookingUpVocab(true);
+
+      const controller = new AbortController();
+      lookupAbortRef.current = controller;
+
+      fetch('/api/reading-news/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          word: entry.word,
+          reading: entry.reading,
+          context: contextSentence,
+          level: selectedLevel,
+          lang,
+        }),
+        signal: controller.signal,
+      })
+        .then(async (res) => {
+          const data = await parseJsonSafe<{
+            reading?: string;
+            meaning?: string;
+            partOfSpeech?: string;
+            jlptLevel?: JlptLevel;
+            error?: string;
+          }>(res);
+          if (!res.ok || !data || !data.meaning) {
+            throw new Error(
+              data?.error ||
+                t(
+                  'Arti kosakata belum dapat ditemukan saat ini.',
+                  'Could not look up the meaning right now.',
+                ),
+            );
+          }
+
+          const resolved = {
+            reading: (data.reading || entry.reading || '').trim(),
+            meaning: data.meaning.trim(),
+            partOfSpeech: data.partOfSpeech?.trim() || entry.partOfSpeech,
+            jlptLevel: data.jlptLevel || entry.jlptLevel,
+          };
+          vocabLookupCacheRef.current.set(cacheKey, resolved);
+
+          setSelectedVocab((prev) => {
+            if (!prev || prev.entry.word !== entry.word) return prev;
+            return {
+              ...prev,
+              entry: {
+                ...prev.entry,
+                reading: prev.entry.reading || resolved.reading,
+                meaning: resolved.meaning,
+                partOfSpeech: prev.entry.partOfSpeech || resolved.partOfSpeech,
+                jlptLevel: prev.entry.jlptLevel || resolved.jlptLevel,
+              },
+            };
+          });
+        })
+        .catch((err) => {
+          if ((err as { name?: string })?.name === 'AbortError') return;
+          setVocabLookupError(
+            err instanceof Error
+              ? err.message
+              : t(
+                  'Gagal mencari arti kosakata.',
+                  'Failed to look up vocabulary meaning.',
+                ),
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setIsLookingUpVocab(false);
+          }
+        });
+    },
+    [lang, selectedLevel, t],
+  );
+
+  const isWordInAnkiDeck = useCallback(
+    (deckId: AnkiDeckId, word: string) =>
+      Boolean(findExistingCustomAnkiCard(customAnkiMap, deckId, word)),
+    [customAnkiMap],
+  );
+
+  const handleAddWordToAnki = useCallback(
+    (payload: {
+      deckId: AnkiDeckId;
+      word: string;
+      reading: string;
+      meaning: string;
+      partOfSpeech: string;
+      exampleJp: string;
+    }) => {
+      const existing = findExistingCustomAnkiCard(
+        customAnkiMap,
+        payload.deckId,
+        payload.word,
+      );
+      if (existing) return;
+
+      const record = createCustomCardRecord(payload.deckId, {
+        word: payload.word.trim().slice(0, 120),
+        furigana: payload.reading.trim().slice(0, 120),
+        meaning: payload.meaning.trim().slice(0, 300),
+        partOfSpeech: (payload.partOfSpeech || 'Kata benda').trim().slice(0, 60),
+        formula: '',
+        note: t('Ditambahkan dari Materi Bacaan', 'Added from Reading Material'),
+        exampleJp: payload.exampleJp.trim().slice(0, 260),
+        exampleId: '',
+      });
+
+      const key = makeAnkiCustomizationKey(payload.deckId, record.cardId);
+      const nextMap: AnkiCustomCardsMap = {
+        ...customAnkiMap,
+        [key]: record,
+      };
+      setCustomAnkiMap(nextMap);
+      saveLocalAnkiCustomizations(nextMap);
+
+      if (userId && userId !== 'utamago-preview') {
+        saveAnkiCustomCardToFirestore(userId, record).catch((err) => {
+          console.warn('Gagal menyinkronkan kartu Anki dari bacaan:', err);
+        });
+      }
+    },
+    [customAnkiMap, userId, t],
+  );
+
   // =========================================================================
   // SINGLE SCROLLABLE READING VIEW: ARTICLE TEXT ON TOP, QUIZ DIRECTLY BELOW
   // =========================================================================
@@ -556,7 +903,16 @@ export function LiveJapaneseNewsReader({
             <h3 className="font-kanji text-xl font-extrabold leading-[1.9] text-on-surface sm:text-2xl">
               <RubySegmentsText
                 segments={activeItem.titleSegments}
-                showFurigana={showFurigana && activeItem.hasFurigana}
+                showFurigana={
+                  showFurigana &&
+                  (activeItem.hasFurigana ||
+                    beginner ||
+                    segmentsHaveAnyFurigana(activeItem.titleSegments))
+                }
+                lookup={activeArticleLookup}
+                enrichFurigana={beginner}
+                contextText={activeItem.titlePlain}
+                onSelectVocab={handleSelectVocab}
               />
             </h3>
             {activeItem.isAdapted && (
@@ -600,7 +956,7 @@ export function LiveJapaneseNewsReader({
 
             <QuickSpeechRateToggle />
 
-            {activeItem.hasFurigana && (
+            {(activeItem.hasFurigana || beginner) && (
               <button
                 type="button"
                 onClick={() => {
@@ -621,19 +977,28 @@ export function LiveJapaneseNewsReader({
                 )}
                 <span>
                   {showFurigana
-                    ? t('Cara Baca: Aktif', 'Furigana: On')
-                    : t('Cara Baca: Mati', 'Furigana: Off')}
+                    ? t('Furigana: Aktif', 'Furigana: On')
+                    : t('Furigana: Mati', 'Furigana: Off')}
                 </span>
               </button>
             )}
           </div>
 
+          <p className="text-xs text-on-surface-variant">
+            {t(
+              'Ketuk kata bergaris bawah di teks untuk melihat arti dan menambahkannya ke Anki.',
+              'Tap underlined words in the text to view their meaning and add them to Anki.',
+            )}
+          </p>
+
           {/* Full Japanese Article Paragraphs */}
           <div className="rounded-xl bg-surface p-5 sm:p-6">
             <ArticleBlocksView
               blocks={activeItem.blocks}
-              showFurigana={showFurigana && activeItem.hasFurigana}
+              showFurigana={showFurigana && (activeItem.hasFurigana || beginner)}
               isBeginner={beginner}
+              lookup={activeArticleLookup}
+              onSelectVocab={handleSelectVocab}
             />
           </div>
 
@@ -758,14 +1123,38 @@ export function LiveJapaneseNewsReader({
                     )}
                     {activeItem.outlierVocab &&
                       activeItem.outlierVocab.length > 0 && (
-                        <p className="text-on-surface-variant">
+                        <div className="space-y-1.5 text-on-surface-variant">
                           <strong className="font-semibold text-on-surface">
-                            {t('Kosakata Sulit (Outlier): ', 'Outlier Vocabulary: ')}
+                            {t('Kosakata Sulit (Ketuk untuk Arti): ', 'Difficult Vocabulary (Tap for Meaning): ')}
                           </strong>
-                          <span className="font-kanji text-on-surface">
-                            {activeItem.outlierVocab.join(' · ')}
-                          </span>
-                        </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeItem.outlierVocab.map((rawWord, idx) => {
+                              const cleaned = rawWord
+                                .replace(/[（(][^）)]*[）)]/g, '')
+                                .trim();
+                              const lookupHit = activeArticleLookup.entries.get(cleaned);
+                              const entry: ReadingVocabEntry = lookupHit ?? {
+                                word: cleaned || rawWord,
+                                reading: activeArticleLookup.readings.get(cleaned) || '',
+                                meaning: '',
+                                source: 'outlier',
+                                isDifficult: true,
+                              };
+                              return (
+                                <button
+                                  key={`${cleaned}-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    handleSelectVocab(entry, activeItem.plainBody)
+                                  }
+                                  className="m3-tactile inline-flex min-h-[36px] items-center rounded-lg border border-outline-variant bg-surface-container-low px-2.5 py-1 font-kanji text-xs font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary-container/50"
+                                >
+                                  {rawWord}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       )}
                   </div>
                 )}
@@ -780,14 +1169,30 @@ export function LiveJapaneseNewsReader({
                         'fondasi',
                         saveKey,
                       );
+                      const inAnki = isWordInAnkiDeck(selectedLevel, vocab.ja);
                       const vocabSpeakKey = `vocab-${activeItem.id}-${vIdx}`;
 
                       return (
                         <li
                           key={saveKey}
-                          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                          className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                         >
-                          <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelectVocab(
+                                {
+                                  word: vocab.ja,
+                                  reading: vocab.reading || '',
+                                  meaning: vocab.meaning,
+                                  source: 'key_vocab',
+                                  isDifficult: true,
+                                },
+                                activeItem.plainBody,
+                              )
+                            }
+                            className="min-w-0 flex-1 text-left transition-colors hover:text-primary"
+                          >
                             <p className="font-kanji text-sm font-bold text-on-surface">
                               {vocab.ja}{' '}
                               {vocab.reading && (
@@ -799,8 +1204,43 @@ export function LiveJapaneseNewsReader({
                             <p className="text-xs text-on-surface-variant">
                               {vocab.meaning}
                             </p>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-1">
+                          </button>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={inAnki}
+                              onClick={() => {
+                                vibrateSuccess();
+                                handleAddWordToAnki({
+                                  deckId: selectedLevel,
+                                  word: vocab.ja,
+                                  reading: vocab.reading || '',
+                                  meaning: vocab.meaning,
+                                  partOfSpeech: 'Kata benda',
+                                  exampleJp: extractContextSentence(
+                                    activeItem.plainBody,
+                                    vocab.ja,
+                                  ),
+                                });
+                              }}
+                              className={`m3-tactile inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                                inAnki
+                                  ? 'border-success bg-success-container text-on-success-container'
+                                  : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary hover:text-primary'
+                              }`}
+                            >
+                              {inAnki ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{t('Di Anki', 'In Anki')}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>{t('Ke Anki', 'Add Anki')}</span>
+                                </>
+                              )}
+                            </button>
                             <button
                               type="button"
                               aria-label={`${t('Dengar', 'Listen')} ${vocab.ja}`}
@@ -951,8 +1391,19 @@ export function LiveJapaneseNewsReader({
                 return (
                   <div key={q.id} className="space-y-3">
                     <div className="space-y-1">
-                      <p className="font-kanji text-base font-bold leading-relaxed text-on-surface">
-                        {qIdx + 1}. {q.questionJa}
+                      <p className="font-kanji text-base font-bold leading-[1.9] text-on-surface">
+                        {qIdx + 1}.{' '}
+                        {beginner && showFurigana ? (
+                          <RubySegmentsText
+                            segments={annotatePlainJapaneseWithFurigana(
+                              q.questionJa,
+                              activeArticleLookup,
+                            )}
+                            showFurigana
+                          />
+                        ) : (
+                          q.questionJa
+                        )}
                       </p>
                       {q.questionTranslation && (
                         <p className="text-xs leading-relaxed text-on-surface-variant">
@@ -986,9 +1437,21 @@ export function LiveJapaneseNewsReader({
                             type="button"
                             disabled={isDone}
                             onClick={() => handleAnswerQuestion(q.id, optIdx)}
-                            className={`m3-tactile flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left font-kanji text-sm font-semibold transition-colors ${tone}`}
+                            className={`m3-tactile flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left font-kanji text-sm font-semibold leading-[1.8] transition-colors ${tone}`}
                           >
-                            <span>{opt}</span>
+                            <span>
+                              {beginner && showFurigana ? (
+                                <RubySegmentsText
+                                  segments={annotatePlainJapaneseWithFurigana(
+                                    opt,
+                                    activeArticleLookup,
+                                  )}
+                                  showFurigana
+                                />
+                              ) : (
+                                opt
+                              )}
+                            </span>
                             {isDone && isCorrectOpt && (
                               <CheckCircle2
                                 className="h-4 w-4 shrink-0 text-success"
@@ -1063,6 +1526,20 @@ export function LiveJapaneseNewsReader({
             </div>
           )}
         </div>
+
+        <ReadingVocabDialog
+          selected={selectedVocab}
+          defaultDeckId={selectedLevel}
+          isLookingUp={isLookingUpVocab}
+          lookupError={vocabLookupError}
+          isAlreadyInDeck={isWordInAnkiDeck}
+          onAddToAnki={handleAddWordToAnki}
+          onClose={() => {
+            lookupAbortRef.current?.abort();
+            setIsLookingUpVocab(false);
+            setSelectedVocab(null);
+          }}
+        />
       </section>
     );
   }
@@ -1178,16 +1655,27 @@ export function LiveJapaneseNewsReader({
             {t('Mulai dari Bacaan Ini', 'Start With This Reading')}
           </p>
 
-          <h4 className="mt-2 font-kanji text-lg font-extrabold leading-[1.85] text-on-surface sm:text-xl">
+          <h4 className="mt-2 font-kanji text-lg font-extrabold leading-[1.95] text-on-surface sm:text-xl">
             <RubySegmentsText
               segments={featuredItem.titleSegments}
-              showFurigana={beginner && featuredItem.hasFurigana}
+              showFurigana={beginner}
+              lookup={listVocabLookup}
+              enrichFurigana={beginner}
             />
           </h4>
 
           {featuredItem.excerptPlain && (
-            <p className="mt-2 line-clamp-2 font-kanji text-sm leading-relaxed text-on-surface-variant">
-              {featuredItem.excerptPlain}
+            <p className="mt-2 line-clamp-2 font-kanji text-sm leading-[1.95] text-on-surface-variant">
+              {beginner && featuredItem.blocks[0]?.segments?.length ? (
+                <RubySegmentsText
+                  segments={featuredItem.blocks[0].segments}
+                  showFurigana
+                  lookup={listVocabLookup}
+                  enrichFurigana
+                />
+              ) : (
+                featuredItem.excerptPlain
+              )}
             </p>
           )}
 
@@ -1234,8 +1722,13 @@ export function LiveJapaneseNewsReader({
                       {idx + 2}.
                     </span>
                     <div className="min-w-0 space-y-1">
-                      <p className="font-kanji text-sm font-bold leading-[1.75] text-on-surface group-hover:text-primary sm:text-base">
-                        {item.titlePlain}
+                      <p className="font-kanji text-sm font-bold leading-[1.95] text-on-surface group-hover:text-primary sm:text-base">
+                        <RubySegmentsText
+                          segments={item.titleSegments}
+                          showFurigana={beginner}
+                          lookup={listVocabLookup}
+                          enrichFurigana={beginner}
+                        />
                       </p>
                       <p className="text-xs text-on-surface-variant">
                         {item.publisher} · {item.publishedLabelId} · ~

@@ -120,7 +120,7 @@ export function OnboardingFlow({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18 }}
-          className="space-y-6 rounded-3xl border border-outline-variant bg-surface-container-low p-5 sm:p-7"
+          className="space-y-6 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-7"
         >
           <div className="flex items-center gap-4 border-b border-outline-variant pb-5">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-1.5 dark:border-white/15">
@@ -159,16 +159,24 @@ export function OnboardingFlow({
               id="profile-setup-name"
               type="text"
               value={name}
+              aria-invalid={Boolean(nameError)}
+              aria-describedby={nameError ? 'profile-setup-name-error' : undefined}
               onChange={(e) => {
                 setName(e.target.value);
                 if (nameError) setNameError(null);
               }}
               placeholder="Masukkan nama panggilan atau lengkap"
               maxLength={60}
-              className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+              className="min-h-[48px] w-full rounded-xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
             />
             {nameError && (
-              <p className="text-xs font-semibold text-primary">{nameError}</p>
+              <p
+                id="profile-setup-name-error"
+                role="alert"
+                className="text-xs font-semibold text-primary"
+              >
+                {nameError}
+              </p>
             )}
           </div>
 

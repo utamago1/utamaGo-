@@ -1078,7 +1078,7 @@ export function ChallengeRunnerModal({
               }
             >
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
+                className={`h-full rounded-full transition-[width] duration-200 ${
                   isBlitz
                     ? isBlitzUrgent
                       ? 'bg-primary'
@@ -1533,28 +1533,28 @@ export function ChallengeRunnerModal({
                     aria-hidden="true"
                   >
                     <span
-                      className={`w-1 rounded-full bg-primary transition-all ${
+                      className={`w-1 rounded-full bg-primary transition-[height] duration-150 ${
                         isAudioPlaying
                           ? 'utamago-wave-bar h-6'
                           : 'h-2 opacity-35'
                       }`}
                     />
                     <span
-                      className={`w-1 rounded-full bg-primary transition-all ${
+                      className={`w-1 rounded-full bg-primary transition-[height] duration-150 ${
                         isAudioPlaying
                           ? 'utamago-wave-bar-delay-1 h-7'
                           : 'h-3.5 opacity-35'
                       }`}
                     />
                     <span
-                      className={`w-1 rounded-full bg-primary transition-all ${
+                      className={`w-1 rounded-full bg-primary transition-[height] duration-150 ${
                         isAudioPlaying
                           ? 'utamago-wave-bar-delay-2 h-5'
                           : 'h-2.5 opacity-35'
                       }`}
                     />
                     <span
-                      className={`w-1 rounded-full bg-primary transition-all ${
+                      className={`w-1 rounded-full bg-primary transition-[height] duration-150 ${
                         isAudioPlaying
                           ? 'utamago-wave-bar h-6'
                           : 'h-2 opacity-35'
@@ -1669,7 +1669,7 @@ export function ChallengeRunnerModal({
                           type="button"
                           disabled={isUsed || checked}
                           onClick={() => handleTapBankTile(tokenIdx)}
-                          className={`m3-tactile min-h-[48px] rounded-2xl border-2 px-4 py-2.5 text-sm font-bold transition-all ${
+                          className={`m3-tactile min-h-[48px] rounded-2xl border-2 px-4 py-2.5 text-sm font-bold transition-colors duration-150 ${
                             isUsed
                               ? 'border-outline-variant bg-surface-container/50 text-on-surface-variant/35 opacity-45'
                               : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary hover:bg-surface-container'
@@ -1777,7 +1777,7 @@ export function ChallengeRunnerModal({
               role="status"
               aria-live="assertive"
               onClick={handleAdvance}
-              className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+              className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center bg-black/45 p-4-[2px]"
             >
               <div
                 className={`w-full max-w-md rounded-2xl border p-5 shadow-xl ${

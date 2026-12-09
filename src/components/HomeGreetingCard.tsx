@@ -65,16 +65,23 @@ function getExpressionBadgeTone(expression: MascotExpression): string {
       return 'text-success';
     case 'tap_kaget':
       return 'text-primary';
-    case 'mikir_loading':
-      return 'text-sky-700 dark:text-sky-400';
-    case 'bingung_sedih':
-      return 'text-indigo-700 dark:text-indigo-400';
     case 'ngantuk_tidur':
-      return 'text-amber-700 dark:text-amber-400';
+      return 'text-warning';
+    case 'mikir_loading':
+    case 'bingung_sedih':
     default:
       return 'text-on-surface-variant';
   }
 }
+
+const ENGLISH_MASCOT_LINES: Record<MascotExpression, string> = {
+  idle: 'Ready for a calm study session today?',
+  happy: 'Nice rhythm! Your study streak is moving forward.',
+  tap_kaget: 'Hey there! Let us review a few cards together.',
+  mikir_loading: 'Preparing your study materials...',
+  bingung_sedih: 'Start with one short lesson to build momentum.',
+  ngantuk_tidur: 'Zzz... tap me whenever you are ready to continue.',
+};
 
 export function HomeGreetingCard({
   levelProgress,
@@ -94,7 +101,7 @@ export function HomeGreetingCard({
   hourOverride,
   embedded = false,
 }: HomeGreetingCardProps) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [tapReaction, setTapReaction] = useState<'tap_kaget' | 'happy' | null>(
     null,
   );
@@ -441,8 +448,8 @@ export function HomeGreetingCard({
                 aria-hidden="true"
                 className="pointer-events-none absolute top-3 -left-[5px] z-10 h-2.5 w-2.5 rotate-45 bg-surface-container"
               />
-              <p className="font-sans text-[13px] font-medium leading-snug text-on-surface break-words sm:text-sm">
-                {bubbleLine}
+              <p className="font-sans text-[13px] font-normal leading-snug text-on-surface break-words sm:text-sm">
+                {lang === 'en' ? ENGLISH_MASCOT_LINES[activeExpression] : bubbleLine}
               </p>
             </div>
           </div>
@@ -474,7 +481,7 @@ export function HomeGreetingCard({
           )}
         >
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
+            className="h-full rounded-full bg-primary transition-[width] duration-200"
             style={{ width: `${levelProgress.progressPercent}%` }}
           />
         </div>

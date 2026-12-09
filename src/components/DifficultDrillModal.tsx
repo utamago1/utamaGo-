@@ -152,7 +152,7 @@ export function DifficultDrillModal({
               aria-label="Progres drill kata sulit"
             >
               <div
-                className="h-full rounded-full bg-primary transition-all duration-300"
+                className="h-full rounded-full bg-primary transition-[width] duration-200"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>

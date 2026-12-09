@@ -98,6 +98,7 @@ import {
   type ChallengeStage,
 } from './data/challengeLevels';
 import type { JlptLevel } from './data/utamagoContent';
+import { useGlobalModalFocusTrap } from './hooks/useGlobalModalFocusTrap';
 import { useTextScaleEffect } from './hooks/useTextScale';
 import { useThemeMode } from './hooks/useThemeMode';
 import {
@@ -108,7 +109,9 @@ import {
   type UserProgressSummary,
 } from './services/accountAuth';
 import {
+  clearPendingAnkiWrites,
   deleteAnkiCardFromFirestore,
+  flushPendingAnkiWrites,
   loadUserAnkiFromFirestore,
   mergeAnkiSnapshots,
   resetDeckProgressInFirestore,
@@ -394,6 +397,7 @@ function isLocalOnlyUid(uid: string | null | undefined): boolean {
 }
 
 export default function App() {
+  useGlobalModalFocusTrap();
   const { themeMode, isDark, setThemeMode, toggleDarkLight } = useThemeMode();
   const autostartMode = useMemo(() => isAutostartMode(), []);
 
@@ -801,25 +805,46 @@ export default function App() {
   // Auto-sync Kana & Fondasi mastery changes to Firestore (debounced) when signed in
   useEffect(() => {
     let timerId: number | null = null;
+    let pendingPayload: {
+      uid: string;
+      progress: ReturnType<typeof loadFoundationsProgress>;
+    } | null = null;
+
+    const flushPendingFoundations = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      if (!pendingPayload) return;
+      const { uid, progress } = pendingPayload;
+      pendingPayload = null;
+      if (activeUserIdRef.current !== uid) return;
+      void saveFoundationsProgressToFirestore(uid, progress).catch(() => {});
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingFoundations();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', flushPendingFoundations);
+
     const unsubscribe = subscribeFoundationsProgress((nextProgress, meta) => {
       if (meta?.source === 'remote') return;
       const uid = activeUserIdRef.current;
       if (!uid || isLocalOnlyUid(uid)) return;
+      pendingPayload = { uid, progress: nextProgress };
       if (timerId !== null) {
         window.clearTimeout(timerId);
       }
-      timerId = window.setTimeout(() => {
-        timerId = null;
-        if (activeUserIdRef.current !== uid) return;
-        void saveFoundationsProgressToFirestore(uid, nextProgress).catch(
-          () => {},
-        );
-      }, 1200);
+      timerId = window.setTimeout(flushPendingFoundations, 4000);
     });
     return () => {
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', flushPendingFoundations);
+      flushPendingFoundations();
       unsubscribe();
     };
   }, []);
@@ -2227,7 +2252,10 @@ export default function App() {
   }, [applyAuthenticatedProfile]);
 
   const handleLogout = useCallback(() => {
-    void logoutAccount();
+    const uidBeforeLogout = activeUserIdRef.current;
+    void flushPendingAnkiWrites(uidBeforeLogout ?? undefined).finally(() => {
+      void logoutAccount();
+    });
     void logoutAdminInbox(adminSessionToken);
     activeUserIdRef.current = null;
     loadedUserIdRef.current = null;
@@ -2248,7 +2276,9 @@ export default function App() {
 
   const handleAccountDeleted = useCallback(
     (deletedUid: string | null) => {
-      clearDeletedAccountLocalData(deletedUid ?? activeUserIdRef.current);
+      const targetUid = deletedUid ?? activeUserIdRef.current;
+      clearPendingAnkiWrites(targetUid);
+      clearDeletedAccountLocalData(targetUid);
       resetBeginnerProgressMemoryCache();
       setDailyDrillDoneDate(null);
       void logoutAdminInbox(adminSessionToken);
@@ -2676,7 +2706,10 @@ export default function App() {
       return;
     }
 
-    const timer = window.setTimeout(() => {
+    let committed = false;
+    const commitProgress = () => {
+      if (committed) return;
+      committed = true;
       void syncUserProfileToFirestore(authProfile.uid, {
         progressSummary: computedProgressSummary,
       })
@@ -2684,9 +2717,23 @@ export default function App() {
           lastSyncedProgressKeyRef.current = serialized;
         })
         .catch(() => {});
-    }, 2200);
+    };
 
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(commitProgress, 8000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        window.clearTimeout(timer);
+        commitProgress();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', commitProgress);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', commitProgress);
+    };
   }, [authProfile, computedProgressSummary]);
 
   const handleRateAnkiCard = useCallback(
@@ -4264,6 +4311,7 @@ export default function App() {
               {activeTab === 'learn' && (
                 <Suspense fallback={<ScreenSectionSkeleton label="Memuat halaman Materi" />}>
                   <LazyLearnScreen
+                    userId={authProfile.uid}
                     unlockedLevel={appState.onboarding.selfAssessedLevel}
                     bunpouN5Items={bunpouN5Items}
                     bunpouN4Items={bunpouN4Items}
@@ -4436,9 +4484,25 @@ export default function App() {
             defaultScreen={
               activeTab === 'home' && homeFocusView === 'challenges'
                 ? 'challenge'
-                : activeTab === 'messages'
-                  ? 'other'
-                  : activeTab
+                : activeTab === 'home' &&
+                    (homeFocusView === 'work' || homeFocusView === 'numbers')
+                  ? 'tools'
+                  : activeTab === 'home' &&
+                      homeFocusView === 'partikel-konjugasi'
+                    ? 'fondasi'
+                    : activeTab === 'learn'
+                      ? activeLearnRoute.sub === 'dokkai'
+                        ? 'reading'
+                        : activeLearnRoute.sub === 'kana' ||
+                            activeLearnRoute.sub === 'fondasi' ||
+                            activeLearnRoute.sub === 'kanji' ||
+                            activeLearnRoute.sub === 'kosakata' ||
+                            activeLearnRoute.sub === 'bunpou'
+                          ? activeLearnRoute.sub
+                          : 'learn'
+                      : activeTab === 'messages'
+                        ? 'other'
+                        : activeTab
             }
             onSubmitted={() => {
               if (adminSessionToken) {

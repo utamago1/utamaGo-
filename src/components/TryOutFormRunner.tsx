@@ -419,7 +419,7 @@ export function TryOutFormRunner({
 
   return (
     <div ref={formTopRef} className="space-y-4">
-      <section className="rounded-3xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
+      <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3.5">
           <button
             type="button"
@@ -501,7 +501,7 @@ export function TryOutFormRunner({
               aria-label={`Progres soal ${part.title}`}
             >
               <div
-                className="h-full rounded-full bg-primary transition-all duration-300"
+                className="h-full rounded-full bg-primary transition-[width] duration-200"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -539,7 +539,7 @@ export function TryOutFormRunner({
       )}
 
       {isSubmitted ? (
-        <section className="space-y-5 rounded-3xl border border-success/50 bg-surface-container-low p-4 shadow-xs sm:p-6">
+        <section className="space-y-5 rounded-2xl border border-success/50 bg-surface-container-low p-4 shadow-xs sm:p-6">
           <div className="flex flex-col justify-between gap-4 border-b border-outline-variant pb-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-success text-white">
@@ -679,7 +679,7 @@ export function TryOutFormRunner({
                       aria-label={`Skor estimasi ${levelLabel} ${part.title}: ${jlptPartScore.scaledScore} dari ${JLPT_N2_SECTION_MAX}`}
                     >
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
+                        className={`h-full rounded-full transition-[width] duration-200 ${
                           jlptPartScore.scaledScore >= 32
                             ? 'bg-success'
                             : jlptPartScore.passedCutoff
@@ -886,7 +886,7 @@ export function TryOutFormRunner({
                   aria-label={`Skor ${part.title}`}
                 >
                   <div
-                    className={`h-full rounded-full transition-all duration-300 ${
+                    className={`h-full rounded-full transition-[width] duration-200 ${
                       scoreSummary.accuracyPercent >= 60
                         ? 'bg-success'
                         : scoreSummary.accuracyPercent >= 45
@@ -990,7 +990,10 @@ export function TryOutFormRunner({
                           />
                         )}
                       </span>
-                      <span className="font-bold">{chosen} ✓</span>
+                      <span className="inline-flex items-center gap-1 font-bold">
+                        <span>{chosen}</span>
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </span>
                     </div>
                   );
                 }
@@ -1093,7 +1096,7 @@ export function TryOutFormRunner({
             </div>
           </nav>
 
-          <section className="rounded-3xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
+          <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
               <div>
                 <p className="font-mono text-xs font-bold text-primary">
@@ -1126,7 +1129,7 @@ export function TryOutFormRunner({
               </button>
             </div>
 
-            <div className="sticky top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-20 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-container-high/95 px-3.5 py-2 backdrop-blur-xs lg:top-3">
+            <div className="sticky top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-20 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-container-high px-3.5 py-2 lg:top-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 font-mono font-bold tabular-nums ${
@@ -1722,7 +1725,7 @@ export function TryOutFormRunner({
                   setSheetZoom((z) => (z === 1 ? 1.5 : z === 1.5 ? 2 : 1));
                 }}
                 aria-label={`Ubah tingkat zoom, saat ini ${sheetZoom}x`}
-                className="inline-flex min-h-[48px] items-center gap-1 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-3 text-xs font-bold text-white hover:bg-white/20"
+                className="inline-flex min-h-[48px] items-center gap-1 whitespace-nowrap rounded-xl border border-zinc-600 bg-zinc-800 px-3 text-xs font-bold text-white transition-colors hover:bg-zinc-700"
               >
                 {sheetZoom > 1 ? (
                   <ZoomOut className="h-4 w-4" aria-hidden="true" />
@@ -1779,7 +1782,7 @@ export function TryOutFormRunner({
                 vibrateTap();
                 setSheetModalIndex((i) => (i !== null ? Math.max(0, i - 1) : 0));
               }}
-              className="inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-bold text-white disabled:opacity-40"
+              className="inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-600 bg-zinc-800 px-4 text-xs font-bold text-white transition-colors hover:bg-zinc-700 disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               <span>Lembar Prev</span>
@@ -1800,7 +1803,7 @@ export function TryOutFormRunner({
                     : 0,
                 );
               }}
-              className="inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-bold text-white disabled:opacity-40"
+              className="inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-zinc-600 bg-zinc-800 px-4 text-xs font-bold text-white transition-colors hover:bg-zinc-700 disabled:opacity-40"
             >
               <span>Lembar Next</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

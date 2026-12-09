@@ -448,35 +448,28 @@ export function HomeScreen({
 
   return (
     <div className="mx-auto w-full max-w-[560px] space-y-6 px-4 sm:max-w-2xl sm:px-6 md:max-w-3xl md:px-8 lg:grid lg:max-w-5xl lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6 lg:space-y-0 lg:px-10 xl:max-w-6xl">
-      {/* Strip Atas: Hitung Mundur JLPT (ringkas, langsung terlihat di atas tanpa menutupi CTA utama) */}
-      <div className="min-w-0 lg:col-span-12">
-        <JlptCountdownCard
-          variant="banner"
-          targetLevel={targetLevel}
-          dailyMinutes={dailyMinutes}
-          sessionPreference={jlptExamSession}
-          onChangeSessionPreference={(next) =>
-            onChangeJlptExamSession?.(next)
-          }
-        />
-      </div>
-
-      {/* Kolom Utama: Fokus Belajar + Progres Harian */}
+      {/* Kolom Utama: Fokus Belajar Pertama (Above the Fold) + Progres Harian */}
       <div className="min-w-0 space-y-6 lg:col-span-7">
         {/* Tawaran pemanasan 5 menit (kontekstual jika >= 2 hari tidak aktif) */}
         {showFiveMinuteOffer && (
           <section
-            aria-label="Kembali belajar ringan"
+            aria-label={t('Kembali belajar ringan', 'Light warm-up return')}
             className="w-full min-w-0 rounded-2xl border border-primary/25 bg-primary-container/35 p-4 sm:p-5"
           >
-            <p className="text-xs font-semibold text-primary">
-              Sudah {daysInactive} hari tidak belajar
+            <p className="text-xs font-medium text-primary">
+              {t(
+                `Sudah ${daysInactive} hari tidak belajar`,
+                `It has been ${daysInactive} days since your last session`,
+              )}
             </p>
             <h2 className="mt-0.5 font-display text-base font-bold text-on-surface">
-              Pemanasan singkat 5 menit?
+              {t('Pemanasan singkat 5 menit?', 'Quick 5-minute warm-up?')}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-              5 soal ringan untuk mengembalikan ritme belajarmu hari ini.
+            <p className="mt-1 text-xs font-normal leading-relaxed text-on-surface-variant">
+              {t(
+                '5 soal ringan untuk mengembalikan ritme belajarmu hari ini.',
+                '5 light questions to get your study rhythm back today.',
+              )}
             </p>
             <button
               type="button"
@@ -491,7 +484,7 @@ export function HomeScreen({
               className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover sm:w-auto"
             >
               <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
-              <span>Mulai 5 menit</span>
+              <span>{t('Mulai 5 menit', 'Start 5 minutes')}</span>
             </button>
           </section>
         )}
@@ -797,14 +790,14 @@ export function HomeScreen({
                 vibrateTap();
                 onOpenParticleConjugation?.(targetLevel);
               }}
-              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-r border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
               <RefreshCw className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-bold leading-snug text-on-surface">
+                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
                   {t('Partikel & Konjugasi', 'Particles & Verbs')}
                 </p>
-                <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
                   {t('Latihan inti N5–N1', 'Core drills N5–N1')}
                 </p>
               </div>
@@ -820,14 +813,14 @@ export function HomeScreen({
                   onNavigate('learn');
                 }
               }}
-              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
               <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-bold leading-snug text-on-surface">
+                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
                   {t('Bacaan & Berita', 'Reading & News')}
                 </p>
-                <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
                   {t('Berita Jepang + Soal', 'Live News + Quiz')}
                 </p>
               </div>
@@ -839,14 +832,14 @@ export function HomeScreen({
                 vibrateTap();
                 onOpenDictionary();
               }}
-              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between border-r border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-r border-outline-variant p-4 text-left transition-colors hover:bg-surface"
             >
               <Search className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-bold leading-snug text-on-surface">
+                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
                   {t('Kamus N5–N1', 'Dictionary')}
                 </p>
-                <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
                   {t('Arti & cara baca', 'Meanings & readings')}
                 </p>
               </div>
@@ -858,14 +851,14 @@ export function HomeScreen({
                 vibrateTap();
                 onOpenChallenges();
               }}
-              className="m3-tactile flex min-h-[108px] w-full min-w-0 flex-col justify-between p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between p-4 text-left transition-colors hover:bg-surface"
             >
               <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-bold leading-snug text-on-surface">
+                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
                   {t('Arena Tantangan', 'Challenge Arena')}
                 </p>
-                <p className="mt-0.5 text-xs leading-snug text-on-surface-variant">
+                <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
                   <span className="font-mono font-semibold tabular-nums text-on-surface">
                     {completedStagesCount}/{CHALLENGE_STAGES.length}
                   </span>{' '}
@@ -875,6 +868,17 @@ export function HomeScreen({
             </button>
           </div>
         </section>
+
+        {/* BLOK 3B: Hitung Mundur JLPT (ringkas, tidak mendorong CTA utama di layar pertama) */}
+        <JlptCountdownCard
+          variant="card"
+          targetLevel={targetLevel}
+          dailyMinutes={dailyMinutes}
+          sessionPreference={jlptExamSession}
+          onChangeSessionPreference={(next) =>
+            onChangeJlptExamSession?.(next)
+          }
+        />
 
         {/* BLOK 4: Alat Bantu Praktis (Langsung terlihat & terpisah jelas dari Evaluasi JLPT) */}
         <section
@@ -901,10 +905,10 @@ export function HomeScreen({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                    <p className="font-display text-sm font-semibold text-on-surface group-hover:text-primary">
                       {t('Latihan Menulis', 'Writing Studio')}
                     </p>
-                    <p className="truncate text-xs text-on-surface-variant">
+                    <p className="truncate text-xs font-normal text-on-surface-variant">
                       {t('Goresan Kanji & Kana', 'Kanji & Kana strokes')}
                     </p>
                   </div>
@@ -930,10 +934,10 @@ export function HomeScreen({
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                  <p className="font-display text-sm font-semibold text-on-surface group-hover:text-primary">
                     {t('Tersimpan & Perlu Diulang', 'Saved & Review')}
                   </p>
-                  <p className="truncate text-xs text-on-surface-variant">
+                  <p className="truncate text-xs font-normal text-on-surface-variant">
                     {combinedReviewCount > 0 ? (
                       <>
                         <span className="font-mono font-semibold tabular-nums text-on-surface">
@@ -968,10 +972,10 @@ export function HomeScreen({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                    <p className="font-display text-sm font-semibold text-on-surface group-hover:text-primary">
                       {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
                     </p>
-                    <p className="truncate text-xs text-on-surface-variant">
+                    <p className="truncate text-xs font-normal text-on-surface-variant">
                       {t(
                         'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
                         'Intro · Interview Q&A · Workplace · CV & KK',
@@ -1001,10 +1005,10 @@ export function HomeScreen({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-display text-sm font-bold text-on-surface group-hover:text-primary">
+                    <p className="font-display text-sm font-semibold text-on-surface group-hover:text-primary">
                       {t('Angka, Jam, Tanggal & Yen', 'Numbers, Time, Date & Yen')}
                     </p>
-                    <p className="truncate text-xs text-on-surface-variant">
+                    <p className="truncate text-xs font-normal text-on-surface-variant">
                       {t(
                         'Konverter harga ¥, jam, tanggal + suara',
                         'Convert ¥ prices, times & dates with audio',

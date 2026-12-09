@@ -38,8 +38,19 @@ import {
 import { getLocalDateKey } from '../utils/studyAnalytics';
 import { auth, db, handleFirestoreError, OperationType } from './firebaseClient';
 
+const ANKI_CLOUD_REVIEW_HISTORY_LIMIT = 10;
+const ANKI_CLOUD_DAILY_NEW_ORDER_LIMIT = 200;
+const ANKI_CLOUD_REVIEWED_TODAY_LIMIT = 500;
+const ANKI_CLOUD_SESSION_QUEUE_LIMIT = 300;
+const ANKI_CLOUD_LOAD_DECKS_LIMIT = 12;
+const ANKI_CLOUD_LOAD_CARDS_LIMIT = 2000;
+const ANKI_WRITE_DEBOUNCE_MS = 4500;
+const ANKI_WRITE_MAX_BUFFERED_CARDS = 25;
+
 function isValidAuthenticatedUid(userId: string | undefined | null): userId is string {
-  if (!userId || userId === 'utamago-preview') return false;
+  if (!userId || userId === 'utamago-preview' || userId === 'utamago-guest') {
+    return false;
+  }
   return Boolean(auth.currentUser && auth.currentUser.uid === userId);
 }
 
@@ -62,7 +73,7 @@ export function toAnkiCardDocId(deckId: AnkiDeckId, cardId: string): string {
   return `${deckId}__${hex1}${hex2}`;
 }
 
-function serializeDeckDoc(
+function buildCompactDeckData(
   userId: string,
   deckId: AnkiDeckId,
   settings: AnkiDeckSettings,
@@ -80,7 +91,10 @@ function serializeDeckDoc(
     activeSession.deckId === deckId &&
     /^\d{4}-\d{2}-\d{2}$/.test(activeSession.dateKey)
       ? (() => {
-          const cappedQueue = activeSession.queueCardIds.slice(0, 500);
+          const cappedQueue = activeSession.queueCardIds.slice(
+            0,
+            ANKI_CLOUD_SESSION_QUEUE_LIMIT,
+          );
           const cappedIdx = Math.max(
             0,
             Math.min(
@@ -95,7 +109,9 @@ function serializeDeckDoc(
             dateKey: activeSession.dateKey,
             queueCardIds: cappedQueue,
             currentIndex: cappedIdx,
-            completedCardIds: activeSession.completedCardIds.slice(0, 500),
+            completedCardIds: activeSession.completedCardIds.slice(
+              -ANKI_CLOUD_SESSION_QUEUE_LIMIT,
+            ),
             startedAt: activeSession.startedAt.slice(0, 40),
             updatedAt: activeSession.updatedAt.slice(0, 40),
           };
@@ -110,8 +126,10 @@ function serializeDeckDoc(
     settings: cleanSettings,
     daily: {
       dateKey,
-      newCardIdsToday: daily.newCardIdsToday.slice(0, 250),
-      reviewedCardIdsToday: daily.reviewedCardIdsToday.slice(0, 2000),
+      newCardIdsToday: daily.newCardIdsToday.slice(-250),
+      reviewedCardIdsToday: daily.reviewedCardIdsToday.slice(
+        -ANKI_CLOUD_REVIEWED_TODAY_LIMIT,
+      ),
       reviewCompletionsToday: Math.max(
         0,
         Math.min(5000, Math.round(daily.reviewCompletionsToday || 0)),
@@ -121,10 +139,25 @@ function serializeDeckDoc(
         Math.min(1000, Math.round(daily.extraReviewQuotaToday || 0)),
       ),
       dailyNewOrderDateKey: (daily.dailyNewOrderDateKey || '').slice(0, 10),
-      // Persist up to 300 IDs in Firestore (dailyNewLimit max is 200) to keep doc compact
-      dailyNewOrderIds: daily.dailyNewOrderIds.slice(0, 300),
+      // Persist up to 200 IDs in Firestore (matches dailyNewLimit max) to keep deck docs compact
+      dailyNewOrderIds: daily.dailyNewOrderIds.slice(
+        0,
+        ANKI_CLOUD_DAILY_NEW_ORDER_LIMIT,
+      ),
     },
     activeSession: serializedSession,
+  };
+}
+
+function serializeDeckDoc(
+  userId: string,
+  deckId: AnkiDeckId,
+  settings: AnkiDeckSettings,
+  daily: AnkiDeckDailyProgress,
+  activeSession: AnkiStudySession | null,
+) {
+  return {
+    ...buildCompactDeckData(userId, deckId, settings, daily, activeSession),
     updatedAt: serverTimestamp(),
   };
 }
@@ -160,8 +193,9 @@ function serializeCardDoc(
     0,
     Math.min(9999999999999, Math.round(Number(cardState.dueAt) || 0)),
   );
+  // Keep only the 10 most recent review entries in cloud storage to minimize document size & write costs
   const history = Array.isArray(cardState.reviewHistory)
-    ? cardState.reviewHistory.slice(-50)
+    ? cardState.reviewHistory.slice(-ANKI_CLOUD_REVIEW_HISTORY_LIMIT)
     : [];
   const prevSuspend = cardState.previousStateBeforeSuspend ?? '';
   const lastRating = history[history.length - 1]?.rating ?? 'good';
@@ -194,6 +228,223 @@ function serializeCardDoc(
   };
 }
 
+/**
+ * Coalesced per-user write queue so rapid Anki reviews & deck updates are batched into a single
+ * Firestore writeBatch every few seconds instead of firing 2 document writes per card flip.
+ */
+interface PendingDeckWrite {
+  deckId: AnkiDeckId;
+  settings: AnkiDeckSettings;
+  daily: AnkiDeckDailyProgress;
+  activeSession: AnkiStudySession | null;
+  fingerprint: string;
+}
+
+interface PendingCardWrite {
+  deckId: AnkiDeckId;
+  cardState: AnkiSrsCardState;
+}
+
+interface PendingUserAnkiQueue {
+  decks: Map<AnkiDeckId, PendingDeckWrite>;
+  cards: Map<string, PendingCardWrite>;
+  deletedCardDocIds: Set<string>;
+}
+
+const pendingAnkiQueues = new Map<string, PendingUserAnkiQueue>();
+const lastCommittedDeckFingerprint = new Map<string, string>();
+let pendingFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let lifecycleFlushBound = false;
+
+function getOrCreateUserQueue(userId: string): PendingUserAnkiQueue {
+  let queue = pendingAnkiQueues.get(userId);
+  if (!queue) {
+    queue = {
+      decks: new Map(),
+      cards: new Map(),
+      deletedCardDocIds: new Set(),
+    };
+    pendingAnkiQueues.set(userId, queue);
+  }
+  return queue;
+}
+
+function bindLifecycleFlushOnce(): void {
+  if (lifecycleFlushBound || typeof window === 'undefined') return;
+  lifecycleFlushBound = true;
+  const triggerFlush = () => {
+    void flushPendingAnkiWrites();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      triggerFlush();
+    }
+  });
+  window.addEventListener('pagehide', triggerFlush);
+}
+
+function scheduleAnkiQueueFlush(immediate = false): void {
+  bindLifecycleFlushOnce();
+  if (immediate) {
+    if (pendingFlushTimer !== null) {
+      clearTimeout(pendingFlushTimer);
+      pendingFlushTimer = null;
+    }
+    void flushPendingAnkiWrites();
+    return;
+  }
+  if (pendingFlushTimer !== null) {
+    clearTimeout(pendingFlushTimer);
+  }
+  pendingFlushTimer = setTimeout(() => {
+    pendingFlushTimer = null;
+    void flushPendingAnkiWrites();
+  }, ANKI_WRITE_DEBOUNCE_MS);
+}
+
+/**
+ * Immediately flushes all buffered Anki card and deck writes to Firestore.
+ * Safe to call before logout, deck reset, or page unload.
+ */
+export async function flushPendingAnkiWrites(targetUserId?: string): Promise<void> {
+  if (pendingFlushTimer !== null && !targetUserId) {
+    clearTimeout(pendingFlushTimer);
+    pendingFlushTimer = null;
+  }
+
+  const userIds = targetUserId
+    ? pendingAnkiQueues.has(targetUserId)
+      ? [targetUserId]
+      : []
+    : Array.from(pendingAnkiQueues.keys());
+
+  for (const userId of userIds) {
+    const queue = pendingAnkiQueues.get(userId);
+    if (!queue) continue;
+    pendingAnkiQueues.delete(userId);
+
+    if (!isValidAuthenticatedUid(userId)) continue;
+
+    const cardEntries = Array.from(queue.cards.entries());
+    const deleteDocIds = Array.from(queue.deletedCardDocIds.values());
+    const deckEntries = Array.from(queue.decks.values()).filter((entry) => {
+      const fpKey = `${userId}::${entry.deckId}`;
+      return lastCommittedDeckFingerprint.get(fpKey) !== entry.fingerprint;
+    });
+
+    if (
+      cardEntries.length === 0 &&
+      deleteDocIds.length === 0 &&
+      deckEntries.length === 0
+    ) {
+      continue;
+    }
+
+    try {
+      const CHUNK_OPS = 400;
+      let batch = writeBatch(db);
+      let opCount = 0;
+
+      const commitIfFull = async () => {
+        if (opCount >= CHUNK_OPS) {
+          await batch.commit();
+          batch = writeBatch(db);
+          opCount = 0;
+        }
+      };
+
+      for (const [cardDocId, pendingCard] of cardEntries) {
+        const cardPath = `users/${userId}/ankiCards/${cardDocId}`;
+        batch.set(
+          doc(db, cardPath),
+          serializeCardDoc(userId, pendingCard.deckId, pendingCard.cardState),
+        );
+        opCount += 1;
+        await commitIfFull();
+      }
+
+      for (const cardDocId of deleteDocIds) {
+        const cardPath = `users/${userId}/ankiCards/${cardDocId}`;
+        batch.delete(doc(db, cardPath));
+        opCount += 1;
+        await commitIfFull();
+      }
+
+      for (const deckEntry of deckEntries) {
+        const deckPath = `users/${userId}/ankiDecks/${deckEntry.deckId}`;
+        batch.set(
+          doc(db, deckPath),
+          serializeDeckDoc(
+            userId,
+            deckEntry.deckId,
+            deckEntry.settings,
+            deckEntry.daily,
+            deckEntry.activeSession,
+          ),
+        );
+        opCount += 1;
+        await commitIfFull();
+      }
+
+      if (opCount > 0) {
+        await batch.commit();
+      }
+
+      for (const deckEntry of deckEntries) {
+        lastCommittedDeckFingerprint.set(
+          `${userId}::${deckEntry.deckId}`,
+          deckEntry.fingerprint,
+        );
+      }
+    } catch (error) {
+      console.warn('Sinkronisasi batch Anki ke Firestore tertunda:', error);
+    }
+  }
+}
+
+/**
+ * Drops any pending in-memory Anki writes for a user (used on account deletion or deck reset).
+ */
+export function clearPendingAnkiWrites(
+  userId?: string | null,
+  deckId?: AnkiDeckId,
+): void {
+  if (!userId) {
+    pendingAnkiQueues.clear();
+    lastCommittedDeckFingerprint.clear();
+    if (pendingFlushTimer !== null) {
+      clearTimeout(pendingFlushTimer);
+      pendingFlushTimer = null;
+    }
+    return;
+  }
+
+  const queue = pendingAnkiQueues.get(userId);
+  if (queue) {
+    if (deckId) {
+      queue.decks.delete(deckId);
+      for (const [cardDocId, pendingCard] of queue.cards.entries()) {
+        if (pendingCard.deckId === deckId) {
+          queue.cards.delete(cardDocId);
+        }
+      }
+      for (const cardDocId of Array.from(queue.deletedCardDocIds)) {
+        if (cardDocId.startsWith(`${deckId}__`)) {
+          queue.deletedCardDocIds.delete(cardDocId);
+        }
+      }
+      lastCommittedDeckFingerprint.delete(`${userId}::${deckId}`);
+    } else {
+      pendingAnkiQueues.delete(userId);
+      for (const key of Array.from(lastCommittedDeckFingerprint.keys())) {
+        if (key.startsWith(`${userId}::`)) {
+          lastCommittedDeckFingerprint.delete(key);
+        }
+      }
+    }
+  }
+}
+
 export interface RemoteAnkiSnapshot {
   srsMap: AnkiSrsMap;
   engine: StoredAnkiEngineState;
@@ -201,7 +452,7 @@ export interface RemoteAnkiSnapshot {
 
 /**
  * Loads all persisted Anki deck states and card progress for the signed-in user from Firestore.
- * Uses `where('userId', '==', userId)` so Firestore list rules validate cleanly.
+ * Uses `where('userId', '==', userId)` + bounded `limit(...)` so Firestore list rules validate cleanly.
  */
 export async function loadUserAnkiFromFirestore(
   userId: string,
@@ -214,7 +465,11 @@ export async function loadUserAnkiFromFirestore(
   let decksSnap;
   try {
     decksSnap = await getDocs(
-      query(collection(db, decksPath), where('userId', '==', userId)),
+      query(
+        collection(db, decksPath),
+        where('userId', '==', userId),
+        limit(ANKI_CLOUD_LOAD_DECKS_LIMIT),
+      ),
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, decksPath);
@@ -223,7 +478,11 @@ export async function loadUserAnkiFromFirestore(
   let cardsSnap;
   try {
     cardsSnap = await getDocs(
-      query(collection(db, cardsPath), where('userId', '==', userId)),
+      query(
+        collection(db, cardsPath),
+        where('userId', '==', userId),
+        limit(ANKI_CLOUD_LOAD_CARDS_LIMIT),
+      ),
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, cardsPath);
@@ -266,6 +525,18 @@ export async function loadUserAnkiFromFirestore(
       } else {
         engine.deckSessions[deckId] = null;
       }
+
+      const compactDeck = buildCompactDeckData(
+        userId,
+        deckId,
+        engine.deckSettings[deckId] ?? getDefaultDeckSettings(deckId),
+        engine.deckDaily[deckId] ?? createEmptyDeckDailyProgress(),
+        engine.deckSessions[deckId] ?? null,
+      );
+      lastCommittedDeckFingerprint.set(
+        `${userId}::${deckId}`,
+        JSON.stringify(compactDeck),
+      );
     });
 
     const srsMap: AnkiSrsMap = {};
@@ -406,8 +677,9 @@ export function mergeAnkiSnapshots(
 }
 
 /**
- * Atomically persists a card review + its parent deck state (settings, daily progress, session)
- * to Firestore using `writeBatch`.
+ * Buffers a card review + its parent deck state (settings, daily progress, session)
+ * and commits them in a single coalesced `writeBatch` after a short debounce window.
+ * Automatically flushes immediately if the buffer grows large or the user leaves the tab.
  */
 export async function saveAnkiReviewToFirestore(params: {
   userId: string;
@@ -423,33 +695,37 @@ export async function saveAnkiReviewToFirestore(params: {
   if (!cardId) return;
 
   const cardDocId = toAnkiCardDocId(params.deckId, cardId);
-  const deckPath = `users/${params.userId}/ankiDecks/${params.deckId}`;
-  const cardPath = `users/${params.userId}/ankiCards/${cardDocId}`;
+  const queue = getOrCreateUserQueue(params.userId);
+  queue.deletedCardDocIds.delete(cardDocId);
+  queue.cards.set(cardDocId, {
+    deckId: params.deckId,
+    cardState: params.cardState,
+  });
 
-  try {
-    const batch = writeBatch(db);
-    batch.set(
-      doc(db, cardPath),
-      serializeCardDoc(params.userId, params.deckId, params.cardState),
-    );
-    batch.set(
-      doc(db, deckPath),
-      serializeDeckDoc(
-        params.userId,
-        params.deckId,
-        params.settings,
-        params.daily,
-        params.activeSession,
-      ),
-    );
-    await batch.commit();
-  } catch (error) {
-    console.warn('Sinkronisasi review Anki ke Firestore tertunda:', error);
-  }
+  const compactDeck = buildCompactDeckData(
+    params.userId,
+    params.deckId,
+    params.settings,
+    params.daily,
+    params.activeSession,
+  );
+  queue.decks.set(params.deckId, {
+    deckId: params.deckId,
+    settings: params.settings,
+    daily: params.daily,
+    activeSession: params.activeSession,
+    fingerprint: JSON.stringify(compactDeck),
+  });
+
+  const shouldFlushNow =
+    queue.cards.size >= ANKI_WRITE_MAX_BUFFERED_CARDS ||
+    params.activeSession === null;
+  scheduleAnkiQueueFlush(shouldFlushNow);
 }
 
 /**
- * Persists a single deck's settings, daily quota, or interrupted session state to Firestore.
+ * Buffers a single deck's settings, daily quota, or interrupted session state for Firestore sync.
+ * Skips no-op writes if the deck payload matches the last committed snapshot.
  */
 export async function saveAnkiDeckStateToFirestore(params: {
   userId: string;
@@ -460,21 +736,31 @@ export async function saveAnkiDeckStateToFirestore(params: {
 }): Promise<void> {
   if (!isValidAuthenticatedUid(params.userId)) return;
 
-  const deckPath = `users/${params.userId}/ankiDecks/${params.deckId}`;
-  try {
-    await setDoc(
-      doc(db, deckPath),
-      serializeDeckDoc(
-        params.userId,
-        params.deckId,
-        params.settings ?? getDefaultDeckSettings(params.deckId),
-        params.daily ?? createEmptyDeckDailyProgress(),
-        params.activeSession,
-      ),
-    );
-  } catch (error) {
-    console.warn('Sinkronisasi deck Anki ke Firestore tertunda:', error);
+  const settings = params.settings ?? getDefaultDeckSettings(params.deckId);
+  const daily = params.daily ?? createEmptyDeckDailyProgress();
+  const compactDeck = buildCompactDeckData(
+    params.userId,
+    params.deckId,
+    settings,
+    daily,
+    params.activeSession,
+  );
+  const fingerprint = JSON.stringify(compactDeck);
+  const fpKey = `${params.userId}::${params.deckId}`;
+  if (lastCommittedDeckFingerprint.get(fpKey) === fingerprint) {
+    return;
   }
+
+  const queue = getOrCreateUserQueue(params.userId);
+  queue.decks.set(params.deckId, {
+    deckId: params.deckId,
+    settings,
+    daily,
+    activeSession: params.activeSession,
+    fingerprint,
+  });
+
+  scheduleAnkiQueueFlush(false);
 }
 
 /**
@@ -486,8 +772,15 @@ export async function deleteAnkiCardFromFirestore(
   cardId: string,
 ): Promise<void> {
   if (!isValidAuthenticatedUid(userId) || !cardId) return;
+  const cardDocId = toAnkiCardDocId(deckId, cardId);
+  const queue = pendingAnkiQueues.get(userId);
+  if (queue) {
+    queue.cards.delete(cardDocId);
+    queue.deletedCardDocIds.add(cardDocId);
+    scheduleAnkiQueueFlush(false);
+    return;
+  }
   try {
-    const cardDocId = toAnkiCardDocId(deckId, cardId);
     await deleteDoc(doc(db, `users/${userId}/ankiCards/${cardDocId}`));
   } catch (error) {
     console.warn('Penghapusan dokumen kartu Anki di Firestore tertunda:', error);
@@ -506,6 +799,9 @@ export async function resetDeckProgressInFirestore(params: {
 }): Promise<void> {
   if (!isValidAuthenticatedUid(params.userId)) return;
 
+  // Discard any buffered writes for this deck before wiping it
+  clearPendingAnkiWrites(params.userId, params.deckId);
+
   try {
     const CHUNK_SIZE = 400;
     for (let i = 0; i < params.cardIds.length; i += CHUNK_SIZE) {
@@ -520,13 +816,29 @@ export async function resetDeckProgressInFirestore(params: {
       await batch.commit();
     }
 
-    await saveAnkiDeckStateToFirestore({
-      userId: params.userId,
-      deckId: params.deckId,
-      settings: params.settings,
-      daily: createEmptyDeckDailyProgress(),
-      activeSession: null,
-    });
+    const emptyDaily = createEmptyDeckDailyProgress();
+    const deckPath = `users/${params.userId}/ankiDecks/${params.deckId}`;
+    await setDoc(
+      doc(db, deckPath),
+      serializeDeckDoc(
+        params.userId,
+        params.deckId,
+        params.settings,
+        emptyDaily,
+        null,
+      ),
+    );
+    const compactDeck = buildCompactDeckData(
+      params.userId,
+      params.deckId,
+      params.settings,
+      emptyDaily,
+      null,
+    );
+    lastCommittedDeckFingerprint.set(
+      `${params.userId}::${params.deckId}`,
+      JSON.stringify(compactDeck),
+    );
   } catch (error) {
     console.warn('Reset deck Anki di Firestore tertunda:', error);
   }

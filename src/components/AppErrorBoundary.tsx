@@ -47,7 +47,7 @@ export class AppErrorBoundary extends Component<
       }
       return (
         <div className="flex min-h-dvh items-center justify-center bg-surface p-6 text-on-surface pt-safe pb-safe pl-safe pr-safe">
-          <div className="w-full max-w-md rounded-3xl border border-outline-variant bg-surface-container-low p-6 text-center shadow-sm">
+          <div className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-low p-6 text-center shadow-sm">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container">
               <AlertTriangle className="h-7 w-7" aria-hidden="true" />
             </div>

@@ -53,7 +53,10 @@ service cloud.firestore {
     }
 
     function isValidFeedbackScreen(scr) {
-      return scr is string && scr in ['home', 'anki', 'learn', 'challenge', 'tryout', 'profile', 'other'];
+      return scr is string && scr in [
+        'home', 'anki', 'kana', 'fondasi', 'kanji', 'kosakata', 'bunpou',
+        'reading', 'learn', 'challenge', 'tryout', 'tools', 'profile', 'other'
+      ];
     }
 
     function isValidFeedbackStatus(st) {
@@ -182,14 +185,10 @@ service cloud.firestore {
     }
 
     function isValidUsernameLookup(data) {
-      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
         isValidId(data.uid) &&
         data.uid == request.auth.uid &&
-        data.email is string &&
-        data.email.size() >= 3 &&
-        data.email.size() <= 120 &&
-        data.email == request.auth.token.email &&
         data.createdAt is timestamp;
     }
 
@@ -678,7 +677,9 @@ service cloud.firestore {
     }
 
     match /usernames/{username} {
-      allow get: if isValidUsername(username);
+      allow get: if isSignedIn() &&
+        isValidUsername(username) &&
+        (resource == null || existing().uid == request.auth.uid || isAdmin());
       allow list: if false;
       allow create: if isValidUsername(username) &&
         isSignedIn() &&

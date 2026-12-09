@@ -5,7 +5,7 @@ export function TryOutSectionSkeleton() {
       aria-label="Memuat modul Try Out dan Laporan Belajar"
       className="space-y-4"
     >
-      <div className="animate-pulse rounded-3xl border border-outline-variant bg-surface-container-low p-5">
+      <div className="animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low p-5">
         <div className="h-3.5 w-32 rounded bg-surface-container-high" />
         <div className="mt-3 h-7 w-64 rounded-lg bg-surface-container-high" />
         <div className="mt-2 h-4 w-full max-w-md rounded bg-surface-container-high" />
@@ -16,7 +16,7 @@ export function TryOutSectionSkeleton() {
         </div>
       </div>
 
-      <div className="animate-pulse rounded-3xl border border-outline-variant bg-surface-container-low p-5">
+      <div className="animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low p-5">
         <div className="flex items-start gap-4">
           <div className="h-12 w-12 shrink-0 rounded-2xl bg-surface-container-high" />
           <div className="flex-1 space-y-2.5">
@@ -35,7 +35,7 @@ export function AnkiDeckSkeleton() {
     <div
       aria-busy="true"
       aria-label="Memuat kartu kosakata Anki"
-      className="animate-pulse rounded-3xl border border-outline-variant bg-surface-container-low p-6"
+      className="animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low p-6"
     >
       <div className="flex items-center justify-between border-b border-outline-variant pb-4">
         <div className="h-4 w-36 rounded bg-surface-container-high" />
@@ -62,7 +62,7 @@ export function ScreenSectionSkeleton({
       aria-label={label}
       className="space-y-4"
     >
-      <div className="animate-pulse rounded-3xl border border-outline-variant bg-surface-container-low p-5">
+      <div className="animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low p-5">
         <div className="h-3.5 w-28 rounded bg-surface-container-high" />
         <div className="mt-3 h-6 w-56 rounded-lg bg-surface-container-high" />
         <div className="mt-2 h-4 w-full max-w-md rounded bg-surface-container" />
@@ -80,7 +80,7 @@ export function ModalLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40-[2px]"
     >
       <div className="flex items-center gap-3 rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface shadow-lg">
         <span

@@ -159,11 +159,11 @@ export function ChapterMiniQuizModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="mini-quiz-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto rounded-t-3xl border border-outline-variant bg-surface p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] font-sans shadow-xl sm:rounded-3xl sm:p-6"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-y-auto rounded-t-3xl border border-outline-variant bg-surface p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] font-sans shadow-xl sm:rounded-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -220,7 +220,7 @@ export function ChapterMiniQuizModal({
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-200"
+                  className="h-full rounded-full bg-primary transition-[width] duration-200"
                   style={{
                     width: `${Math.round(
                       ((currentIndex + 1) / activeQuestions.length) * 100,

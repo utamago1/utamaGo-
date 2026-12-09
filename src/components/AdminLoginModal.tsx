@@ -337,7 +337,7 @@ export function AdminLoginModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-end justify-center bg-zinc-950/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[75] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -346,7 +346,7 @@ export function AdminLoginModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-login-title"
-        className="w-full max-w-sm overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-3xl"
+        className="w-full max-w-sm overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -414,7 +414,7 @@ export function AdminLoginModal({
               {errorMessage && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+                  className="flex items-start gap-2 rounded-2xl border border-error/30 bg-error-container px-3.5 py-2.5 text-xs font-medium text-on-error-container "
                 >
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
@@ -426,13 +426,13 @@ export function AdminLoginModal({
 
               {/* 1-tap Firebase verified admin unlock (works on Vercel & AI Studio) */}
               {canUnlockViaFirebase && (
-                <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                <div className="space-y-3 rounded-2xl border border-success/30 bg-success-container p-3.5">
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-success"
                       aria-hidden="true"
                     />
-                    <div className="text-xs leading-relaxed text-emerald-950 dark:text-emerald-100">
+                    <div className="text-xs leading-relaxed text-on-success-container">
                       <p className="font-bold">
                         {t('Akun Admin Terdeteksi', 'Admin Account Detected')}
                       </p>
@@ -459,13 +459,13 @@ export function AdminLoginModal({
 
               {/* Signed in as admin email, just needs 1-time Firebase email verification */}
               {needsEmailVerification && (
-                <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/30">
+                <div className="space-y-3 rounded-2xl border border-warning/35 bg-warning-container p-3.5">
                   <div className="flex items-start gap-2.5">
                     <MailCheck
-                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-warning"
                       aria-hidden="true"
                     />
-                    <div className="space-y-1 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                    <div className="space-y-1 text-xs leading-relaxed text-on-warning-container">
                       <p className="font-bold">
                         {t(
                           'Verifikasi Email Admin Sekali Saja',
@@ -482,7 +482,7 @@ export function AdminLoginModal({
                   </div>
 
                   {verifySent && (
-                    <p className="rounded-xl bg-white/80 px-3 py-2 text-[11px] font-semibold text-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300">
+                    <p className="rounded-xl bg-surface-container-low px-3 py-2 text-[11px] font-semibold text-success">
                       {t(
                         'Tautan verifikasi sudah dikirim! Cek Gmail (atau folder Spam), klik tautannya, lalu tekan tombol "Sudah Verifikasi".',
                         'Verification link sent! Check Gmail (or Spam), click the link, then tap "I Verified".',
@@ -553,7 +553,7 @@ export function AdminLoginModal({
                       )}
                     </p>
                     {firebaseAdmin?.signedIn && !firebaseAdmin.isBootstrapEmail && (
-                      <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <p className="text-[11px] font-medium text-warning">
                         {t(
                           `Saat ini aktif sebagai: ${firebaseAdmin.email}`,
                           `Currently signed in as: ${firebaseAdmin.email}`,
@@ -578,7 +578,7 @@ export function AdminLoginModal({
                     )}
                     <span>
                       {t(
-                        'Masuk Google Admin (utamaryan1)',
+                        'Masuk Google Admin',
                         'Sign in with Google Admin',
                       )}
                     </span>
@@ -596,8 +596,8 @@ export function AdminLoginModal({
                         {showEmailPasswordFallback
                           ? t('Sembunyikan form password akun', 'Hide account password form')
                           : t(
-                              'Atau masuk pakai password akun utamaryan1@gmail.com',
-                              'Or sign in with utamaryan1@gmail.com password',
+                              'Atau masuk pakai password akun admin',
+                              'Or sign in with admin account password',
                             )}
                       </button>
 
@@ -608,14 +608,19 @@ export function AdminLoginModal({
                         >
                           <input
                             type="password"
+                            aria-label={t(
+                              'Password akun admin',
+                              'Admin account password',
+                            )}
+                            aria-invalid={Boolean(errorMessage)}
                             value={adminEmailPassword}
                             onChange={(e) => {
                               setAdminEmailPassword(e.target.value);
                               if (errorMessage) setErrorMessage(null);
                             }}
                             placeholder={t(
-                              'Password akun utamaryan1@gmail.com',
-                              'Password for utamaryan1@gmail.com',
+                              'Masukkan password akun admin',
+                              'Enter admin account password',
                             )}
                             className="min-h-[42px] w-full rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs font-medium text-on-surface focus:border-primary focus:outline-none"
                           />

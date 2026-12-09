@@ -120,7 +120,7 @@ export function DeleteAccountModal({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-end justify-center bg-zinc-950/65 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[75] flex items-end justify-center bg-black/65 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
@@ -132,12 +132,12 @@ export function DeleteAccountModal({
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.18 }}
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-error-container text-on-error-container">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -176,7 +176,7 @@ export function DeleteAccountModal({
           onSubmit={(e) => void handleSubmit(e)}
           className="flex-1 space-y-4 overflow-y-auto px-5 py-5"
         >
-          <div className="rounded-2xl border border-red-500/30 bg-red-50/70 p-4 text-xs leading-relaxed text-red-900 dark:bg-red-950/35 dark:text-red-200">
+          <div className="rounded-2xl border border-error/30 bg-error-container p-4 text-xs leading-relaxed text-on-error-container">
             <p className="font-bold">
               {t(
                 'Tindakan ini bersifat permanen dan tidak bisa dibatalkan.',
@@ -208,7 +208,7 @@ export function DeleteAccountModal({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border border-red-500/35 bg-red-50/80 px-3.5 py-3 text-xs font-medium text-red-800 dark:bg-red-950/45 dark:text-red-200"
+              className="flex items-start gap-2.5 rounded-2xl border border-error/35 bg-error-container px-3.5 py-3 text-xs font-medium text-on-error-container"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
@@ -298,7 +298,7 @@ export function DeleteAccountModal({
                 if (errorMessage) setErrorMessage(null);
               }}
               placeholder={DELETE_CONFIRM_KEYWORD}
-              className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 font-mono text-sm font-bold tracking-wider uppercase text-on-surface focus:border-red-500 focus:outline-none disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 font-mono text-sm font-bold tracking-wider uppercase text-on-surface focus:border-error focus:outline-none disabled:opacity-60"
             />
           </div>
 
@@ -317,7 +317,7 @@ export function DeleteAccountModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="m3-tactile inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
+              className="m3-tactile inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-2.5 text-xs font-extrabold text-on-primary shadow-xs hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-45"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

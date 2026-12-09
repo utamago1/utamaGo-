@@ -45,7 +45,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/60 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -58,7 +58,7 @@ export function ConfirmDialog({
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.18 }}
-        className="w-full max-w-sm rounded-3xl border border-outline-variant bg-surface-container-low p-6 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface-container-low p-6 shadow-xl"
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />

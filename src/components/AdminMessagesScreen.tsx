@@ -49,20 +49,34 @@ type CategoryFilter = 'all' | BetaFeedbackCategory;
 
 const SCREEN_LABELS_ID: Record<BetaFeedbackScreen, string> = {
   home: 'Beranda',
-  anki: 'Anki Kosakata',
-  learn: 'Materi & Bunpou',
+  anki: 'Hafalan (Anki)',
+  kana: 'Huruf Kana',
+  fondasi: 'Fondasi & Studio',
+  kanji: 'Kanji & Menulis',
+  kosakata: 'Kosakata & Kamus',
+  bunpou: 'Bunpou (Tata Bahasa)',
+  reading: 'Bacaan & Dokkai',
+  learn: 'Materi Belajar',
   challenge: 'Arena Tantangan',
   tryout: 'Try Out JLPT',
+  tools: 'Bahasa Kerja & Angka',
   profile: 'Profil & Pengaturan',
   other: 'Lainnya',
 };
 
 const SCREEN_LABELS_EN: Record<BetaFeedbackScreen, string> = {
   home: 'Home',
-  anki: 'Anki Vocab',
-  learn: 'Learn & Grammar',
+  anki: 'Flashcards (Anki)',
+  kana: 'Kana',
+  fondasi: 'Foundations & Studio',
+  kanji: 'Kanji & Writing',
+  kosakata: 'Vocab & Dictionary',
+  bunpou: 'Bunpou (Grammar)',
+  reading: 'Reading & Dokkai',
+  learn: 'Study Materials',
   challenge: 'Challenge Arena',
   tryout: 'JLPT Try Out',
+  tools: 'Work JP & Numbers',
   profile: 'Profile & Settings',
   other: 'Other',
 };
@@ -299,7 +313,7 @@ export function AdminMessagesScreen({
         label: t('Bug / Error', 'Bug / Error'),
         icon: Bug,
         badgeClass:
-          'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300',
+          'border-error/30 bg-error-container text-on-error-container ',
       };
     }
     if (cat === 'typo') {
@@ -307,7 +321,7 @@ export function AdminMessagesScreen({
         label: t('Typo / Materi', 'Typo / Material'),
         icon: FileWarning,
         badgeClass:
-          'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300',
+          'border-warning/35 bg-warning-container text-on-warning-container ',
       };
     }
     if (cat === 'suggestion') {
@@ -315,7 +329,7 @@ export function AdminMessagesScreen({
         label: t('Saran Fitur', 'Feature Idea'),
         icon: Lightbulb,
         badgeClass:
-          'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/50 dark:text-sky-300',
+          'border-outline-variant bg-surface-container text-on-surface',
       };
     }
     return {
@@ -338,13 +352,13 @@ export function AdminMessagesScreen({
       return {
         label: t('Ditinjau', 'Reviewed'),
         badgeClass:
-          'border-amber-300/70 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200',
+          'border-warning/35 bg-warning-container text-on-warning-container',
       };
     }
     return {
       label: t('Selesai', 'Resolved'),
       badgeClass:
-        'border-emerald-300/70 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200',
+        'border-success/35 bg-success-container text-on-success-container',
     };
   };
 
@@ -403,7 +417,7 @@ export function AdminMessagesScreen({
                   vibrateTap();
                   onLockAdmin();
                 }}
-                className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                className="m3-tactile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-error/30 bg-error-container px-3 py-1.5 text-xs font-bold text-on-error-container hover:bg-error-container/80 "
               >
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('Kunci Admin', 'Lock Admin')}</span>
@@ -512,13 +526,17 @@ export function AdminMessagesScreen({
             />
             <input
               type="search"
+              aria-label={t(
+                'Cari pesan masuk berdasarkan judul, isi, atau username',
+                'Search messages by title, details, or username',
+              )}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t(
                 'Cari judul, isi laporan, atau username...',
                 'Search title, details, or username...',
               )}
-              className="min-h-[42px] w-full rounded-2xl border border-outline-variant bg-surface py-2 pr-4 pl-10 text-xs font-medium text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none"
+              className="min-h-[42px] w-full rounded-xl border border-outline-variant bg-surface py-2 pr-4 pl-10 text-xs font-medium text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -558,7 +576,7 @@ export function AdminMessagesScreen({
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+          className="flex items-start gap-2 rounded-2xl border border-error/30 bg-error-container px-4 py-3 text-xs font-medium text-on-error-container "
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -567,7 +585,7 @@ export function AdminMessagesScreen({
 
       {/* Messages list */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center gap-2.5 rounded-3xl border border-outline-variant bg-surface-container-low py-12 text-on-surface-variant">
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low py-12 text-on-surface-variant">
           <Loader2
             className="h-6 w-6 animate-spin text-primary"
             aria-hidden="true"
@@ -577,7 +595,7 @@ export function AdminMessagesScreen({
           </p>
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-outline-variant bg-surface-container-low px-6 py-12 text-center">
+        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-outline-variant bg-surface-container-low px-6 py-12 text-center">
           <Inbox
             className="h-8 w-8 text-on-surface-variant/60"
             aria-hidden="true"
@@ -625,7 +643,7 @@ export function AdminMessagesScreen({
             return (
               <article
                 key={item.id}
-                className="rounded-3xl border border-outline-variant bg-surface-container-low p-4 shadow-2xs"
+                className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-2xs"
               >
                 {/* Top metadata row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -685,7 +703,7 @@ export function AdminMessagesScreen({
                         vibrateTap();
                         setLightboxSrc(safeScreenshot);
                       }}
-                      className="group relative flex w-full items-center justify-center bg-zinc-950/5 p-2 dark:bg-zinc-950/40"
+                      className="group relative flex w-full items-center justify-center bg-surface-container p-2"
                     >
                       <img
                         src={safeScreenshot}
@@ -695,7 +713,7 @@ export function AdminMessagesScreen({
                         )}
                         className="max-h-52 rounded-xl object-contain"
                       />
-                      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-zinc-950/75 px-2.5 py-1 text-[11px] font-bold text-white group-hover:bg-zinc-900">
+                      <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md bg-black/80 px-2.5 py-1 text-[11px] font-bold text-white transition-colors group-hover:bg-black/95">
                         <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('Perbesar', 'Zoom')}</span>
                       </span>
@@ -763,7 +781,7 @@ export function AdminMessagesScreen({
                           type="button"
                           disabled={isDeleting}
                           onClick={() => void handleDeleteItem(item.id)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+                          className="inline-flex items-center gap-1 rounded-xl bg-primary px-2.5 py-1.5 text-[11px] font-bold text-on-primary hover:bg-primary-hover disabled:opacity-60"
                         >
                           {isDeleting ? (
                             <Loader2
@@ -787,7 +805,7 @@ export function AdminMessagesScreen({
                           setConfirmDeleteId(item.id);
                         }}
                         aria-label={t('Hapus laporan', 'Delete report')}
-                        className="m3-tactile inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                        className="m3-tactile inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-error/30 bg-error-container px-2.5 py-1 text-[11px] font-bold text-on-error-container hover:bg-error-container/80 "
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('Hapus', 'Delete')}</span>
@@ -799,6 +817,7 @@ export function AdminMessagesScreen({
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
+                      aria-label={t('Catatan internal admin', 'Admin internal note')}
                       value={draftNote}
                       maxLength={300}
                       onChange={(e) =>
@@ -844,14 +863,17 @@ export function AdminMessagesScreen({
       {/* Fullscreen screenshot lightbox */}
       {lightboxSrc && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Pratinjau screenshot', 'Screenshot preview')}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4"
           onClick={() => setLightboxSrc(null)}
         >
           <button
             type="button"
             onClick={() => setLightboxSrc(null)}
             aria-label={t('Tutup pratinjau', 'Close preview')}
-            className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-white transition-colors hover:bg-zinc-800"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

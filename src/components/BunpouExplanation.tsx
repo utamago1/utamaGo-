@@ -17,10 +17,10 @@ function normalizeLegacyInlineBullets(raw: string): string {
 }
 
 /**
- * Renders inline tokens safely as React nodes (never uses dangerouslySetInnerHTML):
- * - `**teks**`       -> bold neutral-900 label (also parses nested `「JP」` & `→`)
+ * Renders inline tokens safely as React nodes without raw HTML injection:
+ * - `**teks**` -> bold neutral-900 label (also parses nested `「JP」` & `→`)
  * - `「teks jepang」` -> warm stone inline badge for Japanese vocabulary/particles
- * - `->` or `→`      -> red arrow connector
+ * - `->` or `→` -> red arrow connector
  */
 function renderInlineTokens(segment: string, keyPrefix: string): ReactNode[] {
   const tokenRegex = /(\*\*[^*]+\*\*|「[^」]+」|->|→)/g;

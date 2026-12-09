@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -15,6 +15,15 @@ export function PWAInstallButton({
   const { isInstallable, isInstalled, isIOS, isAndroid, install } =
     usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState(false);
+
+  useEffect(() => {
+    if (!showGuideModal) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowGuideModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showGuideModal]);
 
   if (isInstalled) {
     return null;
@@ -75,7 +84,7 @@ export function PWAInstallButton({
           role="dialog"
           aria-modal="true"
           aria-label={t('Cara Install UtamaGo!', 'How to Install UtamaGo!')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           onClick={() => setShowGuideModal(false)}
         >
           <div

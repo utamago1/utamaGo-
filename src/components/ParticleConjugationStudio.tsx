@@ -442,7 +442,7 @@ export function ParticleConjugationStudio({
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
                   <div
-                    className="h-full rounded-full bg-primary transition-all duration-200"
+                    className="h-full rounded-full bg-primary transition-[width] duration-200"
                     style={{
                       width: `${Math.round(((index + (isAnswered ? 1 : 0)) / Math.max(1, totalCount)) * 100)}%`,
                     }}
@@ -588,7 +588,7 @@ export function ParticleConjugationStudio({
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
                   <div
-                    className="h-full rounded-full bg-primary transition-all duration-200"
+                    className="h-full rounded-full bg-primary transition-[width] duration-200"
                     style={{
                       width: `${Math.round(((index + (isAnswered ? 1 : 0)) / Math.max(1, totalCount)) * 100)}%`,
                     }}

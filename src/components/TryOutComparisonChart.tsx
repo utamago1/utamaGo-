@@ -324,7 +324,7 @@ export function TryOutComparisonChart({
 
                   <div className="flex w-full flex-1 items-end justify-center px-1">
                     <div
-                      className={`w-full max-w-[26px] rounded-t-md transition-all duration-300 ${barTone} ${
+                      className={`w-full max-w-[26px] rounded-t-md transition-[height,background-color] duration-200 ${barTone} ${
                         isSelected
                           ? 'opacity-100'
                           : 'opacity-85 group-hover:opacity-100'

@@ -193,6 +193,36 @@ export function createDeletedBuiltInCardRecord(
   };
 }
 
+const ankiCustomListeners = new Set<(map: AnkiCustomCardsMap) => void>();
+
+export function subscribeAnkiCustomizations(
+  listener: (map: AnkiCustomCardsMap) => void,
+): () => void {
+  ankiCustomListeners.add(listener);
+  return () => {
+    ankiCustomListeners.delete(listener);
+  };
+}
+
+export function findExistingCustomAnkiCard(
+  map: AnkiCustomCardsMap,
+  deckId: AnkiDeckId,
+  word: string,
+): AnkiCardCustomization | null {
+  const normalized = word.trim();
+  if (!normalized) return null;
+  for (const rec of Object.values(map)) {
+    if (
+      rec.deckId === deckId &&
+      rec.action === 'custom' &&
+      rec.word.trim() === normalized
+    ) {
+      return rec;
+    }
+  }
+  return null;
+}
+
 export function loadLocalAnkiCustomizations(): AnkiCustomCardsMap {
   try {
     const raw = localStorage.getItem(ANKI_CUSTOM_CARDS_STORAGE_KEY);
@@ -210,6 +240,13 @@ export function saveLocalAnkiCustomizations(map: AnkiCustomCardsMap): void {
     localStorage.setItem(ANKI_CUSTOM_CARDS_STORAGE_KEY, JSON.stringify(map));
   } catch {
     // Ignore storage quota errors
+  }
+  for (const listener of ankiCustomListeners) {
+    try {
+      listener(map);
+    } catch {
+      // Isolate listener errors
+    }
   }
 }
 

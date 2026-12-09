@@ -1579,7 +1579,7 @@ export function KosakataSection({
                           aria-hidden="true"
                         >
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
+                            className={`h-full rounded-full transition-[width] duration-200 ${
                               allDone ? 'bg-success' : 'bg-primary'
                             }`}
                             style={{ width: `${progressPct}%` }}
@@ -1911,11 +1911,11 @@ export function KosakataSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="kosakata-filter-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45-[2px] sm:items-center sm:p-4"
           onClick={() => setFilterSheetOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-t-3xl border border-outline-variant bg-surface-container-low p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl sm:rounded-3xl sm:pb-6"
+            className="w-full max-w-lg rounded-t-3xl border border-outline-variant bg-surface-container-low p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] shadow-xl sm:rounded-2xl sm:pb-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 border-b border-outline-variant pb-3.5">

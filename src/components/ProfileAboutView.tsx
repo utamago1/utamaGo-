@@ -157,8 +157,8 @@ export function ProfileAboutView({
             </div>
             <p className="text-sm leading-relaxed text-on-surface-variant">
               {t(
-                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan kartu hafalan, materi Kanji, Kosakata & Bunpou, latihan menulis, Arena Tantangan, hingga paket Try Out lengkap dengan audio dan pembahasan.',
-                'UtamaGo! is a free JLPT N5–N1 study companion uniting flashcards, Kanji, Vocabulary & Bunpou grammar, writing practice, Challenge Arena, and Try Out exams with audio and explanations.',
+                'UtamaGo! adalah ruang belajar JLPT N5–N1 gratis yang menyatukan kartu hafalan Anki, Kana & Fondasi, Kanji (kakijun), Kosakata & Kamus, Bunpou, Materi Bacaan Berita Jepang ber-furigana (klik kata sulit → Anki), Bahasa Kerja & Konverter Angka/Yen, Arena Tantangan, hingga 15 paket Try Out lengkap dengan audio, pembahasan, dan sertifikat PDF.',
+                'UtamaGo! is a free JLPT N5–N1 study companion uniting Anki flashcards, Kana & Foundations, Kanji (kakijun), Vocabulary & Dictionary, Bunpou grammar, Japanese News Reading with furigana (tap hard words → Anki), Workplace Japanese & Number/Yen Helper, Challenge Arena, and 15 JLPT Try Out exams with audio, explanations, and PDF certificates.',
               )}
             </p>
             <p className="text-xs leading-relaxed text-on-surface-variant">
@@ -518,7 +518,7 @@ export function ProfileAboutView({
                   'Profil Partner Utama masih dikunci',
                   'Main Partner profile is currently locked',
                 )}
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-surface-container-low/55 p-6 text-center backdrop-blur-[2px]"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-surface-container-low/95 p-6 text-center"
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-outline-variant bg-surface text-on-surface-variant shadow-xs">
                   <Lock className="h-6 w-6" aria-hidden="true" />

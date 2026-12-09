@@ -263,46 +263,24 @@ export async function loginWithUsernameOrEmail(
     throw new Error(passwordCheck.error);
   }
 
-  let resolvedEmail = '';
-  let resolvedUsername: string | undefined;
-
-  if (trimmed.includes('@')) {
-    const emailCheck = validateEmail(trimmed);
-    if (!emailCheck.valid) {
-      throw new Error(emailCheck.error);
-    }
-    resolvedEmail = emailCheck.normalized;
-  } else {
-    const usernameCheck = validateUsername(trimmed);
-    if (!usernameCheck.valid) {
-      throw new Error(usernameCheck.error);
-    }
-    resolvedUsername = usernameCheck.normalized;
-    const lookupPath = `usernames/${resolvedUsername}`;
-    let lookupSnap;
-    try {
-      lookupSnap = await getDoc(doc(db, 'usernames', resolvedUsername));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, lookupPath);
-    }
-    if (!lookupSnap.exists()) {
-      throw new Error(
-        'Username tidak ditemukan. Periksa kembali ejaan atau buat akun baru.',
-      );
-    }
-    const lookupEmail = lookupSnap.data()?.email;
-    if (typeof lookupEmail !== 'string' || !lookupEmail.includes('@')) {
-      throw new Error('Data akun untuk username ini tidak valid.');
-    }
-    resolvedEmail = normalizeEmail(lookupEmail);
+  if (!trimmed.includes('@')) {
+    throw new Error(
+      'Demi privasi akun, silakan masuk menggunakan alamat email yang terdaftar atau tombol Masuk dengan Google.',
+    );
   }
+
+  const emailCheck = validateEmail(trimmed);
+  if (!emailCheck.valid) {
+    throw new Error(emailCheck.error);
+  }
+  const resolvedEmail = emailCheck.normalized;
 
   const credential = await signInWithEmailAndPassword(
     auth,
     resolvedEmail,
     password,
   );
-  return fetchOrCreateUserProfile(credential.user, resolvedUsername);
+  return fetchOrCreateUserProfile(credential.user);
 }
 
 export async function registerWithUsernameEmailPassword(input: {
@@ -325,17 +303,6 @@ export async function registerWithUsernameEmailPassword(input: {
 
   const usernameLower = usernameCheck.normalized;
   const emailLower = emailCheck.normalized;
-  const lookupPath = `usernames/${usernameLower}`;
-
-  let existingUsername;
-  try {
-    existingUsername = await getDoc(doc(db, 'usernames', usernameLower));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, lookupPath);
-  }
-  if (existingUsername.exists()) {
-    throw new Error('Username sudah dipakai. Silakan pilih username lain.');
-  }
 
   isRegistering = true;
   let createdUser: User | null = null;
@@ -349,10 +316,38 @@ export async function registerWithUsernameEmailPassword(input: {
     createdUser = credential.user;
     const canonicalEmail = normalizeEmail(createdUser.email ?? emailLower);
 
+    // Check username availability while authenticated (no unauthenticated reads or PII exposure)
+    let usernameTaken = false;
+    try {
+      const existingUsername = await getDoc(doc(db, 'usernames', usernameLower));
+      if (existingUsername.exists()) {
+        usernameTaken = true;
+      }
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (code === 'permission-denied') {
+        usernameTaken = true;
+      } else {
+        await createdUser.delete().catch(() => {});
+        handleFirestoreError(
+          error,
+          OperationType.GET,
+          `usernames/${usernameLower}`,
+        );
+      }
+    }
+
+    if (usernameTaken) {
+      await createdUser.delete().catch(() => {});
+      throw new Error('Username sudah dipakai. Silakan pilih username lain.');
+    }
+
     const batch = writeBatch(db);
     batch.set(doc(db, 'usernames', usernameLower), {
       uid: createdUser.uid,
-      email: canonicalEmail,
       createdAt: serverTimestamp(),
     });
     batch.set(doc(db, 'users', createdUser.uid), {

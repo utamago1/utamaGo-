@@ -1,7 +1,7 @@
 export const APP_NAME = 'UtamaGo!';
-export const APP_VERSION = 'v1.2.0';
-export const LEGAL_EFFECTIVE_DATE_ID = '7 Desember 2026';
-export const LEGAL_EFFECTIVE_DATE_EN = 'December 7, 2026';
+export const APP_VERSION = 'v1.3.0';
+export const LEGAL_EFFECTIVE_DATE_ID = '8 Desember 2026';
+export const LEGAL_EFFECTIVE_DATE_EN = 'December 8, 2026';
 export const SUPPORT_EMAIL = 'utamaryan1@gmail.com';
 export const PRIVACY_POLICY_PATH = '/privacy-policy';
 export const DELETE_ACCOUNT_PATH = '/delete-account';
@@ -15,6 +15,16 @@ export interface AppChangelogRelease {
 }
 
 export const APP_CHANGELOG: readonly AppChangelogRelease[] = [
+  {
+    version: 'v1.3.0',
+    dateId: '8 Desember 2026',
+    titleId: 'Bacaan N5–N4 Ber-Furigana, Kamus Klik & Sinkronisasi Hemat',
+    changesId: [
+      'Materi Bacaan (Berita Jepang & Dokkai) level N5–N4 kini dilengkapi furigana penuh; klik kosakata sulit untuk melihat arti instan dan langsung tambahkan ke deck Anki.',
+      'Penyempurnaan tampilan antarmuka yang lebih bersih, ringan, dan fokus belajar di semua halaman.',
+      'Optimasi penyimpanan lokal-dulu & sinkronisasi cloud bertahap agar tetap cepat dan hemat server untuk banyak pengguna.',
+    ],
+  },
   {
     version: 'v1.2.0',
     dateId: '7 Desember 2026',

@@ -233,14 +233,14 @@ export function AudioListeningDrillModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="audio-listening-modal-title"
       onClick={handleClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-outline-variant bg-surface shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -358,7 +358,7 @@ export function AudioListeningDrillModal({
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                            <p className="text-xs font-semibold text-success">
                               {entry.arti}
                             </p>
                           </div>
@@ -382,7 +382,7 @@ export function AudioListeningDrillModal({
                               }
                               className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
                                 saved
-                                  ? 'border-amber-500/50 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  ? 'border-warning/45 bg-warning-container text-on-warning-container'
                                   : 'border-outline-variant bg-surface text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
                               }`}
                             >
@@ -457,7 +457,7 @@ export function AudioListeningDrillModal({
               {/* Progress bar */}
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
                 <div
-                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  className="h-full rounded-full bg-primary transition-[width] duration-200"
                   style={{
                     width: `${Math.round(((index + (answered ? 1 : 0)) / questions.length) * 100)}%`,
                   }}
@@ -558,10 +558,10 @@ export function AudioListeningDrillModal({
                     'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary/50';
                   if (answered && opt.isCorrect) {
                     tone =
-                      'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200';
+                      'border-success bg-success-container text-on-success-container';
                   } else if (answered && isPicked && !opt.isCorrect) {
                     tone =
-                      'border-red-600 bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200';
+                      'border-error bg-error-container text-on-error-container';
                   } else if (answered) {
                     tone =
                       'border-outline-variant/60 bg-surface text-on-surface-variant opacity-75';
@@ -611,20 +611,20 @@ export function AudioListeningDrillModal({
                       {wasCorrect ? (
                         <>
                           <CheckCircle2
-                            className="h-4.5 w-4.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                            className="h-4.5 w-4.5 shrink-0 text-success"
                             aria-hidden="true"
                           />
-                          <span className="text-emerald-700 dark:text-emerald-300">
+                          <span className="text-success">
                             {t('Benar! Cocok dengan audionya.', 'Correct! Matches the audio.')}
                           </span>
                         </>
                       ) : (
                         <>
                           <XCircle
-                            className="h-4.5 w-4.5 shrink-0 text-red-600 dark:text-red-400"
+                            className="h-4.5 w-4.5 shrink-0 text-error"
                             aria-hidden="true"
                           />
-                          <span className="text-red-700 dark:text-red-300">
+                          <span className="text-error">
                             {t('Arti yang tepat:', 'Correct meaning:')}{' '}
                             {current.target.arti}
                           </span>
@@ -642,7 +642,7 @@ export function AudioListeningDrillModal({
                         aria-pressed={currentSaved}
                         className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                           currentSaved
-                            ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                            ? 'border-warning/45 bg-warning-container text-on-warning-container'
                             : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
                         }`}
                       >

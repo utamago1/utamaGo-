@@ -31,9 +31,16 @@ export type BetaFeedbackCategory = 'bug' | 'typo' | 'suggestion' | 'other';
 export type BetaFeedbackScreen =
   | 'home'
   | 'anki'
+  | 'kana'
+  | 'fondasi'
+  | 'kanji'
+  | 'kosakata'
+  | 'bunpou'
+  | 'reading'
   | 'learn'
   | 'challenge'
   | 'tryout'
+  | 'tools'
   | 'profile'
   | 'other';
 export type BetaFeedbackStatus = 'open' | 'reviewed' | 'resolved';
@@ -45,7 +52,7 @@ export const FEEDBACK_DESC_MIN = 10;
 export const FEEDBACK_DESC_MAX = 1000;
 export const FEEDBACK_ADMIN_NOTE_MAX = 300;
 export const FEEDBACK_SCREENSHOT_MAX_CHARS = 260_000;
-export const FEEDBACK_APP_VERSION = 'beta-1';
+export const FEEDBACK_APP_VERSION = '1.3.0';
 export const BOOTSTRAP_ADMIN_EMAIL = 'utamaryan1@gmail.com';
 
 const VALID_CATEGORIES: readonly BetaFeedbackCategory[] = [
@@ -57,9 +64,16 @@ const VALID_CATEGORIES: readonly BetaFeedbackCategory[] = [
 const VALID_SCREENS: readonly BetaFeedbackScreen[] = [
   'home',
   'anki',
+  'kana',
+  'fondasi',
+  'kanji',
+  'kosakata',
+  'bunpou',
+  'reading',
   'learn',
   'challenge',
   'tryout',
+  'tools',
   'profile',
   'other',
 ];
@@ -115,7 +129,7 @@ function sanitizeSafeUsername(raw: string): string {
   const normalized = normalizeUsername(raw || '');
   const cleaned = normalized.replace(/[^a-z0-9_.]/g, '_').slice(0, 24);
   if (cleaned.length >= 3) return cleaned;
-  return 'pelajar_beta';
+  return 'pelajar';
 }
 
 function toTimestampMs(raw: unknown): number {

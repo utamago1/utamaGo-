@@ -18,6 +18,7 @@ import {
   getTryOutPacketForms,
 } from '../data/tryOutN2AllPackets';
 import { SAMPLE_N3_REPORT } from '../data/utamagoContent';
+import { useLanguage } from '../i18n/LanguageContext';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import {
   evaluateJlptN1PacketScore,
@@ -186,6 +187,7 @@ export function ReportAndSimSection({
   onStartFiveMinuteSession,
   learnerName,
 }: ReportAndSimSectionProps) {
+  const { t } = useLanguage();
   const [partCompletionWarning, setPartCompletionWarning] = useState<{
     partId: TryOutPacketPartId;
     message: string;
@@ -403,31 +405,34 @@ export function ReportAndSimSection({
         <div className="flex min-w-0 flex-col justify-between gap-1 sm:flex-row sm:items-end">
           <div className="min-w-0">
             <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              Try Out JLPT
+              {t('Try Out JLPT', 'JLPT Mock Exams')}
             </h2>
-            <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
-              Simulasi ujian resmi N3, N2 &amp; N1 lengkap audio dan kunci jawaban.
+            <p className="mt-0.5 text-xs font-normal text-on-surface-variant sm:text-sm">
+              {t(
+                'Simulasi ujian resmi N3, N2 & N1 lengkap audio dan kunci jawaban.',
+                'Full N3, N2 & N1 exam simulations with audio and answer keys.',
+              )}
             </p>
           </div>
 
-          <p className="shrink-0 text-xs text-on-surface-variant sm:text-[13px]">
+          <p className="shrink-0 text-xs font-normal text-on-surface-variant sm:text-[13px]">
             <span className="font-mono font-semibold tabular-nums text-on-surface">
               {unlockedTotalCount}
             </span>{' '}
-            paket siap ·{' '}
+            {t('paket siap', 'packets ready')} ·{' '}
             <span className="font-mono font-semibold tabular-nums text-on-surface">
               {completedPacketsTotalCount}
             </span>{' '}
-            selesai
+            {t('selesai', 'completed')}
             {equivalentEstimate.level
-              ? ` · Setara ${equivalentEstimate.level}`
+              ? ` · ${t('Setara', 'Est.')} ${equivalentEstimate.level}`
               : ''}
           </p>
         </div>
 
         <div
           role="tablist"
-          aria-label="Sub-menu Try Out"
+          aria-label={t('Sub-menu Try Out', 'Mock Exam Tabs')}
           className="no-scrollbar flex w-full min-w-0 gap-5 overflow-x-auto border-b border-outline-variant"
         >
           <button
@@ -444,7 +449,7 @@ export function ReportAndSimSection({
                 : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            <span>Paket</span>
+            <span>{t('Paket', 'Packets')}</span>
             {activeTab === 'n2-official' && (
               <span
                 aria-hidden="true"
@@ -467,7 +472,7 @@ export function ReportAndSimSection({
                 : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            <span>Grafik &amp; Nilai</span>
+            <span>{t('Grafik & Nilai', 'Charts & Scores')}</span>
             {activeTab === 'chart' && (
               <span
                 aria-hidden="true"
@@ -490,7 +495,7 @@ export function ReportAndSimSection({
                 : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            <span>Contoh Laporan</span>
+            <span>{t('Contoh Laporan', 'Sample Report')}</span>
             {activeTab === 'sample' && (
               <span
                 aria-hidden="true"
@@ -513,7 +518,7 @@ export function ReportAndSimSection({
                 : 'font-medium text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            <span>Mini Simulasi</span>
+            <span>{t('Mini Simulasi', 'Mini Simulation')}</span>
             {activeTab === 'mini-sim' && (
               <span
                 aria-hidden="true"
@@ -741,7 +746,7 @@ export function ReportAndSimSection({
                     aria-label={`Progres ${activePacket.title}`}
                   >
                     <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      className="h-full rounded-full bg-primary transition-[width] duration-200"
                       style={{ width: `${packetProgressPercent}%` }}
                     />
                   </div>
@@ -1373,9 +1378,20 @@ export function ReportAndSimSection({
               ))}
             </div>
 
-            <p className="text-xs text-on-surface-variant">
-              Untuk latihan N5 &amp; N4, gunakan tab Materi, Anki, dan Arena Tantangan.
-            </p>
+            <div className="rounded-xl border border-outline-variant bg-surface-container-low/60 px-4 py-3 text-xs leading-relaxed text-on-surface-variant">
+              <p className="font-semibold text-on-surface">
+                {t(
+                  'Try Out JLPT N5 & N4 akan segera hadir — beserta tambahan paket soal lainnya secara bertahap.',
+                  'JLPT N5 & N4 Try Outs are coming soon — along with more exam packets added over time.',
+                )}
+              </p>
+              <p className="mt-1">
+                {t(
+                  'Sambil menunggu, kamu bisa melatih N5 & N4 lewat tab Materi, Hafalan (Anki), Bacaan, dan Arena Tantangan.',
+                  'In the meantime, practice N5 & N4 through Study, Flashcards (Anki), Reading, and Challenge Arena.',
+                )}
+              </p>
+            </div>
           </div>
         )
       ) : activeTab === 'sample' ? (

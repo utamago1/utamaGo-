@@ -146,7 +146,7 @@ export function MobileTopAppBar({
     allTabs.find((item) => item.id === activeTab) ?? BASE_TAB_ITEMS[0];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface/95 pt-safe pl-safe pr-safe backdrop-blur-md lg:hidden">
+    <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface pt-safe pl-safe pr-safe lg:hidden">
       <div className="flex h-13 items-center justify-between gap-2 px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
@@ -251,7 +251,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={t('Navigasi Utama Aplikasi', 'Main App Navigation')}
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-outline-variant bg-surface-container-low/95 pb-safe pl-safe pr-safe backdrop-blur-md lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-outline-variant bg-surface-container-low pb-safe pl-safe pr-safe lg:hidden"
     >
       <div
         className={`grid h-14 items-stretch px-1 ${
@@ -439,7 +439,7 @@ export function DesktopNavigationRail({
               <Search className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span className="truncate">{t('Cari kata / materi...', 'Search anything...')}</span>
             </span>
-            <kbd className="shrink-0 rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-[10px] font-semibold text-on-surface-variant">
+            <kbd className="shrink-0 rounded-md border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-[11px] font-semibold text-on-surface-variant">
               Ctrl K
             </kbd>
           </button>
@@ -527,7 +527,7 @@ export function DesktopNavigationRail({
             </span>
             <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-on-surface-variant">
               <Star
-                className="h-3 w-3 fill-amber-400 text-amber-500"
+                className="h-3 w-3 fill-warning text-warning"
                 aria-hidden="true"
               />
               {totalStars}/{maxStars}
@@ -535,7 +535,7 @@ export function DesktopNavigationRail({
           </div>
           <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-high">
             <div
-              className="h-full rounded-full bg-primary transition-all duration-300"
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
               style={{ width: `${levelProgress.progressPercent}%` }}
             />
           </div>

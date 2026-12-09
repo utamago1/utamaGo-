@@ -1824,7 +1824,7 @@ export function KanjiSection({
                           aria-hidden="true"
                         >
                           <div
-                            className={`h-full rounded-full transition-all duration-300 ${
+                            className={`h-full rounded-full transition-[width] duration-200 ${
                               allDone ? 'bg-success' : 'bg-primary'
                             }`}
                             style={{ width: `${progressPct}%` }}
@@ -2056,7 +2056,7 @@ export function KanjiSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="kanji-filter-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45-[2px] sm:items-center sm:p-4"
           onClick={() => setFilterSheetOpen(false)}
         >
           <div

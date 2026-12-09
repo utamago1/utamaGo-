@@ -164,7 +164,7 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-zinc-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -176,7 +176,7 @@ export function SettingsModal({
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.18 }}
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div>
@@ -660,7 +660,7 @@ export function SettingsModal({
                     onClose();
                     onOpenDeleteAccount();
                   }}
-                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-500/35 bg-red-50/60 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100/70 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50"
+                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-error/35 bg-error-container px-3.5 py-2 text-xs font-bold text-on-error-container hover:bg-error-container/80"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                   <span>

@@ -350,7 +350,7 @@ export function KanaSection({
         <span className="inline-flex items-center gap-1.5">
           {scriptMastered && (
             <CheckCircle2
-              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+              className="h-3.5 w-3.5 text-success"
               aria-hidden="true"
             />
           )}
@@ -464,7 +464,7 @@ export function KanaSection({
                           {studied && (
                             <span
                               aria-hidden="true"
-                              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500"
+                              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-success"
                             />
                           )}
                           <span className="font-jp text-lg font-bold leading-none sm:text-xl">
@@ -728,7 +728,7 @@ export function KanaSection({
                 <button
                   type="button"
                   onClick={startPracticeSavedKana}
-                  className="m3-tactile inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-500/40 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:border-amber-500 dark:bg-amber-950/40 dark:text-amber-200"
+                  className="m3-tactile inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-warning/35 bg-warning-container px-3 py-1.5 text-xs font-bold text-on-warning-container hover:border-warning "
                 >
                   <Bookmark className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>
@@ -792,11 +792,11 @@ export function KanaSection({
                             </span>
                             <div className="min-w-0 text-xs">
                               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                                <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                                <span className="inline-flex items-center gap-1 font-mono font-bold text-success">
                                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>{entry.romaji}</span>
                                 </span>
-                                <span className="inline-flex items-center gap-1 font-mono text-red-700 dark:text-red-300">
+                                <span className="inline-flex items-center gap-1 font-mono text-error">
                                   <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                                   <span>{wrongPick}</span>
                                 </span>
@@ -826,7 +826,7 @@ export function KanaSection({
                               }
                               className={`m3-tactile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
                                 saved
-                                  ? 'border-amber-500/50 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  ? 'border-warning/45 bg-warning-container text-on-warning-container'
                                   : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
                               }`}
                             >
@@ -961,10 +961,10 @@ export function KanaSection({
                     'border-outline-variant bg-surface text-on-surface hover:border-outline';
                   if (answered && isCorrect) {
                     toneClass =
-                      'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200';
+                      'border-success bg-success-container text-on-success-container';
                   } else if (answered && isPicked && !isCorrect) {
                     toneClass =
-                      'border-red-600 bg-red-50 text-red-900 dark:bg-red-950/50 dark:text-red-200';
+                      'border-error bg-error-container text-on-error-container';
                   }
 
                   return (
@@ -1025,7 +1025,7 @@ export function KanaSection({
                         aria-pressed={currentSaved}
                         className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
                           currentSaved
-                            ? 'border-amber-500/50 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200'
+                            ? 'border-warning/45 bg-warning-container text-on-warning-container'
                             : 'border-outline-variant bg-surface text-on-surface-variant hover:border-outline hover:text-on-surface'
                         }`}
                       >

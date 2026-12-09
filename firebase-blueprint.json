@@ -94,7 +94,7 @@
     },
     "UsernameLookup": {
       "title": "UsernameLookup",
-      "description": "Pemetaan username unik ke UID dan email untuk login berbasis username.",
+      "description": "Reservasi keunikan username per UID tanpa menyimpan email atau PII.",
       "type": "object",
       "properties": {
         "uid": {
@@ -103,17 +103,12 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
-        "email": {
-          "type": "string",
-          "format": "email",
-          "maxLength": 120
-        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "required": ["uid", "email", "createdAt"]
+      "required": ["uid", "createdAt"]
     },
     "AnkiDeckState": {
       "title": "AnkiDeckState",
@@ -389,7 +384,22 @@
         },
         "screen": {
           "type": "string",
-          "enum": ["home", "anki", "learn", "challenge", "tryout", "profile", "other"]
+          "enum": [
+            "home",
+            "anki",
+            "kana",
+            "fondasi",
+            "kanji",
+            "kosakata",
+            "bunpou",
+            "reading",
+            "learn",
+            "challenge",
+            "tryout",
+            "tools",
+            "profile",
+            "other"
+          ]
         },
         "title": {
           "type": "string",

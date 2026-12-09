@@ -51,8 +51,8 @@ export interface FaqItem {
 }
 
 export const BRAND_ASSETS = {
-  logoPath: '/assets/aistudio/Logo_bg_putih_017d0900.jpg',
-  bannerPath: '/assets/aistudio/Banner_55d8051f.png',
+  logoPath: '/assets/brand/utamago-logo.webp',
+  bannerPath: '/assets/brand/utamago-banner.webp',
 };
 
 export const SHOW_TESTIMONIALS = false;
@@ -315,13 +315,13 @@ export const FAQS: FaqItem[] = [
     id: 'faq-1',
     question: 'Apa saja materi dan fitur gratis di UtamaGo! saat ini?',
     answer:
-      'Semua fitur UtamaGo! 100% gratis dan seluruh level N5–N1 bisa langsung diakses: materi Kana (Hiragana & Katakana dengan animasi urutan goresan), Kanji N5–N1 + Non-JLPT (animasi kakijun otomatis, suara bacaan On\'yomi/Kun\'yomi, dan panduan Kanji Mirip), Kosakata N5–N1 (dengan Dengar Otomatis & Sembunyikan Arti), Bunpou N5–N1 (dengan pembeda pola mirip), Fondasi (perubahan kata, partikel, hitungan, bahasa sopan), Kartu Hafalan (Anki SRS), Kamus lengkap, Kuis Cepat 5 soal di setiap bab, Arena Tantangan, 15 paket Try Out terverifikasi (N3, N2, N1), Bahasa Kerja Jepang, serta Konverter Angka, Jam, Tanggal & Yen.',
+      'Semua fitur UtamaGo! 100% gratis dan seluruh level N5–N1 bisa langsung diakses: materi Kana (Hiragana & Katakana dengan animasi urutan goresan), Kanji N5–N1 + Non-JLPT (animasi kakijun otomatis, suara bacaan On\'yomi/Kun\'yomi, dan panduan Kanji Mirip), Kosakata N5–N1 (dengan Dengar Otomatis & Sembunyikan Arti), Bunpou N5–N1 (dengan pembeda pola mirip), Fondasi & Studio Partikel/Konjugasi, Materi Bacaan & Berita Jepang N5–N1 (furigana penuh di N5–N4, klik kosakata sulit untuk arti instan & langsung simpan ke Anki), Kartu Hafalan (Anki SRS Kosakata & Bunpou + kartu kustom), Kamus cepat, Kuis Cepat 5 soal di setiap bab, Arena Tantangan, 15 paket Try Out terverifikasi (N3, N2, N1) lengkap dengan Sertifikat PDF, Bahasa Kerja Jepang, serta Konverter Angka, Jam, Tanggal & Yen.',
   },
   {
     id: 'faq-2',
-    question: 'Bagaimana cara memakai Kartu Hafalan (Anki) dan halaman Tersimpan?',
+    question: 'Bagaimana cara memakai Kartu Hafalan (Anki) dan menambah kartu dari Bacaan?',
     answer:
-      'Di tab Hafalan, pilih Kosakata atau Bunpou N5–N1 untuk mulai mengulang kartu tanpa perlu instal aplikasi tambahan. Geser kanan jika sudah hafal, geser kiri untuk mengulang, atau tekan tombol Lagi/Sulit/Bagus/Mudah. Kamu juga bisa menandai Kanji, Kosakata, atau Bunpou penting dengan ikon Favorit serta menulis catatan pribadi—semua item yang kamu simpan otomatis terkumpul rapi di halaman Tersimpan (menu Profil) agar mudah diulang kapan saja.',
+      'Di tab Hafalan, pilih Kosakata atau Bunpou N5–N1 untuk mulai mengulang kartu tanpa perlu instal aplikasi tambahan. Geser kanan jika sudah hafal, geser kiri untuk mengulang, atau tekan tombol Lagi/Sulit/Bagus/Mudah. Saat membaca artikel di tab Bacaan, kamu juga bisa langsung mengetuk kosakata yang sulit untuk melihat artinya lalu menekan "Tambahkan ke Anki". Semua item favorit & catatanmu juga terkumpul rapi di halaman Tersimpan (menu Profil).',
   },
   {
     id: 'faq-3',
@@ -333,7 +333,7 @@ export const FAQS: FaqItem[] = [
     id: 'faq-4',
     question: 'Paket Try Out JLPT apa saja yang tersedia & di mana melihat transkrip Choukai?',
     answer:
-      'Tersedia 15 paket soal asli terverifikasi di tab Try Out: 5 paket JLPT N3 (2010.07–2012.12), 6 paket JLPT N2 (2010.07–2012.12), dan 4 paket JLPT N1 (2010.07–2011.12). Setiap paket mencakup Moji-Goi & Bunpou, Dokkai, serta Choukai dengan pemutar audio. Transkrip Choukai (聴力原文) dan pembahasan otomatis terbuka di halaman hasil setelah kamu mengumpulkan jawaban.',
+      'Saat ini tersedia 15 paket soal asli terverifikasi di tab Try Out: 5 paket JLPT N3 (2010.07–2012.12), 6 paket JLPT N2 (2010.07–2012.12), dan 4 paket JLPT N1 (2010.07–2011.12)—serta Try Out JLPT N5, N4, dan paket soal lainnya yang akan segera ditambahkan bertahap. Setiap paket mencakup Moji-Goi & Bunpou, Dokkai, serta Choukai dengan pemutar audio. Transkrip Choukai (聴力原文), pembahasan soal salah, serta tombol unduh Sertifikat PDF otomatis tersedia di halaman hasil setelah kamu mengumpulkan jawaban.',
   },
   {
     id: 'faq-5',
@@ -343,9 +343,9 @@ export const FAQS: FaqItem[] = [
   },
   {
     id: 'faq-6',
-    question: 'Apakah UtamaGo! bisa dipakai secara offline?',
+    question: 'Apakah UtamaGo! bisa dipakai offline & bagaimana data belajarku disimpan?',
     answer:
-      'Ya, sebagian besar fitur—termasuk materi Kana, Kanji, Kosakata, Bunpou, Fondasi, Kartu Hafalan, Kamus, Latihan Menulis, Bahasa Kerja, Konverter Angka/Yen, Arena Tantangan, serta soal teks dan transkrip Try Out—tersimpan lokal di perangkatmu. Animasi kakijun Kana tersedia 100% offline, sedangkan animasi kakijun Kanji dan suara pelafalan yang sudah pernah dibuka otomatis disimpan di cache untuk pemakaian berikutnya. Audio Choukai Try Out berdurasi penuh memerlukan koneksi internet.',
+      'Ya! UtamaGo! memakai sistem lokal-dulu: tanpa login pun seluruh progres belajar tersimpan ringan di perangkatmu sendiri (100% gratis dan hemat server). Jika kamu masuk akun, progres penting seperti Anki, Kana, dan Fondasi ikut disinkronkan secara ringkas & bertahap ke cloud agar bisa dilanjutkan di perangkat lain. Materi Kana, Kanji, Kosakata, Bunpou, Fondasi, Kartu Hafalan, Kamus, Latihan Menulis, Bahasa Kerja, Konverter Angka/Yen, dan soal teks Try Out dapat dipakai offline, sedangkan berita bacaan baru dan audio Choukai penuh memerlukan koneksi internet.',
   },
   {
     id: 'faq-7',

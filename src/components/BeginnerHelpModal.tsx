@@ -255,12 +255,12 @@ export function BeginnerHelpModal({
           'Every 3 days the app refreshes Japanese news, classifies articles into N5–N1 by grammar, vocab, kanji, and structure, and adapts N5/N4 passages for learners.',
         ),
         t(
-          'Ketuk Cara Baca untuk menyalakan/mematikan Furigana, Dengarkan Suara untuk latihan mendengar, dan buka Analisis Level untuk melihat bunpou kunci serta kosakata sulit (outlier).',
-          'Toggle Furigana, press Listen for audio practice, and open Level Analysis to inspect key grammar patterns and difficult outlier vocabulary.',
+          'Level N5 & N4 selalu dilengkapi furigana penuh; ketuk kosakata yang sulit langsung di dalam teks untuk melihat artinya dan menambahkannya ke deck Anki.',
+          'N5 & N4 passages include full furigana; tap any difficult word directly inside the text to see its meaning and add it to your Anki deck.',
         ),
         t(
-          'Soal pemahaman selalu tampil tepat di bawah teks bacaan supaya kamu bisa langsung gulir ke atas saat lupa detail isi berita.',
-          'Comprehension questions sit directly below the passage so you can scroll up anytime to double-check details.',
+          'Gunakan Dengarkan Suara untuk latihan mendengar, buka Analisis Level untuk bunpou kunci, dan kerjakan soal pemahaman tepat di bawah teks bacaan.',
+          'Use Listen for audio practice, open Level Analysis for key grammar, and answer the comprehension quiz right below the passage.',
         ),
       ],
       ctaLabel: t('Buka Bacaan Sekarang', 'Open Reading Now'),
@@ -315,7 +315,7 @@ export function BeginnerHelpModal({
   const shortcuts = [
     { keys: 'Ctrl + K', desc: t('Buka / tutup Kamus Cepat dari halaman mana saja', 'Open / close Quick Dictionary from anywhere') },
     { keys: 'Spasi', desc: t('Balik kartu Hafalan (Anki) untuk melihat jawaban', 'Flip Flashcard (Anki) to reveal answer') },
-    { keys: '1  2  3  4', desc: t('Nilai kartu Hafalan: Ulang, Sulit, Baik, Mudah', 'Rate Flashcard: Again, Hard, Good, Easy') },
+    { keys: '1 2 3 4', desc: t('Nilai kartu Hafalan: Ulang, Sulit, Baik, Mudah', 'Rate Flashcard: Again, Hard, Good, Easy') },
     { keys: 'Esc', desc: t('Tutup jendela popup, kamus, atau kuis aktif', 'Close active modal, dictionary, or quiz') },
   ];
 
@@ -326,11 +326,11 @@ export function BeginnerHelpModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="beginner-help-modal-title"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface text-on-surface shadow-xl sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface text-on-surface shadow-xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean Header */}

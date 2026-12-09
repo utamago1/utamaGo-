@@ -151,72 +151,169 @@ export function LoginScreen({
           );
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto bg-surface px-5 py-8 text-on-surface pt-safe pb-safe pl-safe pr-safe">
-      <motion.div
-        key={mode}
-        initial={{ opacity: 0, y: 12, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.18 }}
-        className="relative z-10 flex w-full max-w-md flex-col items-center rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-8"
-      >
-        <div
-          role="radiogroup"
-          aria-label={t('Pilih bahasa aplikasi', 'Switch app language')}
-          className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface p-0.5"
+    <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto bg-surface px-4 py-8 text-on-surface pt-safe pb-safe pl-safe pr-safe sm:px-6 lg:px-10">
+      <div className="grid w-full max-w-md items-stretch gap-8 lg:max-w-5xl lg:grid-cols-12 lg:gap-12">
+        {/* Desktop Editorial Brand Panel (eliminates empty desktop void) */}
+        <aside className="hidden lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:rounded-2xl lg:border lg:border-outline-variant lg:bg-surface-container-low lg:p-10">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-1.5 shadow-xs dark:border-white/15">
+                {!logoFailed ? (
+                  <img
+                    src={BRAND_ASSETS.logoPath}
+                    alt="Logo UtamaGo!"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    onError={() => setLogoFailed(true)}
+                    className="h-full w-full object-contain mix-blend-multiply"
+                  />
+                ) : (
+                  <span className="font-display text-base font-extrabold text-on-surface">
+                    Utama<span className="text-primary">Go!</span>
+                  </span>
+                )}
+              </div>
+              <div>
+                <p className="font-display text-xl font-extrabold tracking-tight text-on-surface">
+                  Utama<span className="text-primary">Go!</span>
+                </p>
+                <p className="text-xs font-normal text-on-surface-variant">
+                  {t('Ruang Belajar JLPT N5–N1 Gratis', 'Free JLPT N5–N1 Study Space')}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-on-surface">
+                {t(
+                  'Belajar bahasa Jepang terstruktur dari nol sampai siap ujian.',
+                  'Structured Japanese study from basics to JLPT exam readiness.',
+                )}
+              </h2>
+              <p className="text-sm font-normal leading-relaxed text-on-surface-variant">
+                {t(
+                  'Satu tempat untuk menghafal Kanji & Kosakata dengan sistem Anki, memahami Bunpou, membaca berita Jepang bertingkat, hingga simulasi Try Out.',
+                  'One calm workspace for Anki flashcards, Kanji, Grammar, graded Japanese news reading, and full JLPT mock exams.',
+                )}
+              </p>
+            </div>
+
+            <ul className="divide-y divide-outline-variant border-t border-outline-variant pt-2 text-sm">
+              {[
+                {
+                  label: t('Kurikulum N5 sampai N1', 'N5 to N1 Curriculum'),
+                  desc: t(
+                    'Kana, Kanji, Kosakata, Bunpou, dan Fondasi per bab.',
+                    'Kana, Kanji, Vocabulary, Grammar, and Foundations by chapter.',
+                  ),
+                },
+                {
+                  label: t('Hafalan Anki & Audio', 'Anki SRS & Audio'),
+                  desc: t(
+                    'Jadwal pengulangan otomatis agar hafalan menempel kuat.',
+                    'Spaced repetition intervals tuned for long-term retention.',
+                  ),
+                },
+                {
+                  label: t('Berita Jepang & Try Out', 'Live News & Mock Exams'),
+                  desc: t(
+                    'Bacaan berita nyata + soal pemahaman dan laporan skor.',
+                    'Real Japanese news with comprehension checks and score reports.',
+                  ),
+                },
+              ].map((item) => (
+                <li key={item.label} className="py-3">
+                  <p className="font-display text-sm font-semibold text-on-surface">
+                    {item.label}
+                  </p>
+                  <p className="mt-0.5 text-xs font-normal text-on-surface-variant">
+                    {item.desc}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="pt-6 text-xs font-normal text-on-surface-variant">
+            {t(
+              'Progres tersimpan otomatis di akun dan bisa dilanjutkan di HP atau laptop.',
+              'Your progress syncs automatically across mobile and desktop.',
+            )}
+          </p>
+        </aside>
+
+        {/* Auth Form Card */}
+        <motion.div
+          key={mode}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.18 }}
+          className="relative z-10 flex w-full flex-col items-center rounded-2xl border border-outline-variant bg-surface-container-low p-6 sm:p-8 lg:col-span-6 lg:justify-center"
         >
-          <Globe className="ml-1.5 h-3.5 w-3.5 text-on-surface-variant" aria-hidden="true" />
-          {(['id', 'en'] as readonly AppLanguage[]).map((code) => (
-            <button
-              key={code}
-              type="button"
-              role="radio"
-              aria-checked={lang === code}
-              onClick={() => {
-                vibrateTap();
-                setLang(code);
-              }}
-              className={`min-h-[40px] min-w-[36px] rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold uppercase transition-colors ${
-                lang === code
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              {code}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-2 shadow-xs dark:border-white/15">
-          {!logoFailed ? (
-            <img
-              src={BRAND_ASSETS.logoPath}
-              alt="Logo UtamaGo!"
-              referrerPolicy="no-referrer"
-              draggable={false}
-              onError={() => setLogoFailed(true)}
-              className="h-full w-full object-contain mix-blend-multiply"
-            />
-          ) : (
-            <span className="font-display text-lg font-extrabold text-zinc-900">
-              Utama<span className="text-red-600">Go!</span>
+          <div className="mb-4 flex w-full items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-primary">
+              UtamaGo!
             </span>
-          )}
-        </div>
+            <div
+              role="radiogroup"
+              aria-label={t('Pilih bahasa aplikasi', 'Switch app language')}
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-outline-variant bg-surface p-0.5"
+            >
+              <Globe
+                className="ml-1.5 h-3.5 w-3.5 text-on-surface-variant"
+                aria-hidden="true"
+              />
+              {(['id', 'en'] as readonly AppLanguage[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={lang === code}
+                  onClick={() => {
+                    vibrateTap();
+                    setLang(code);
+                  }}
+                  className={`min-h-[36px] min-w-[36px] rounded-lg px-2 py-1 font-mono text-[11px] font-bold uppercase transition-colors ${
+                    lang === code
+                      ? 'bg-primary text-on-primary'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <p className="mt-4 text-xs font-semibold text-primary">
-          {t('UtamaGo! · Beta', 'UtamaGo! · Beta')}
-        </p>
-        <h1 className="mt-1.5 text-center font-display text-2xl font-extrabold tracking-tight text-on-surface">
-          {headingTitle}
-        </h1>
-        <p className="mt-1.5 text-center text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-          {headingSubtitle}
-        </p>
+          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-2 shadow-xs dark:border-white/15 lg:hidden">
+            {!logoFailed ? (
+              <img
+                src={BRAND_ASSETS.logoPath}
+                alt="Logo UtamaGo!"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                onError={() => setLogoFailed(true)}
+                className="h-full w-full object-contain mix-blend-multiply"
+              />
+            ) : (
+              <span className="font-display text-base font-extrabold text-on-surface">
+                Utama<span className="text-primary">Go!</span>
+              </span>
+            )}
+          </div>
+
+          <h1 className="mt-3 text-center font-display text-2xl font-extrabold tracking-tight text-on-surface lg:mt-0">
+            {headingTitle}
+          </h1>
+          <p className="mt-1.5 text-center text-xs font-normal leading-relaxed text-on-surface-variant sm:text-sm">
+            {headingSubtitle}
+          </p>
 
         {errorMessage && (
           <div
+            id="login-form-error"
             role="alert"
-            className="mt-4 flex w-full items-start gap-2.5 rounded-2xl border border-primary/30 bg-primary-container/50 p-3.5 text-left text-xs leading-relaxed text-on-primary-container"
+            className="mt-4 flex w-full items-start gap-2.5 rounded-xl border border-primary/30 bg-primary-container/50 p-3.5 text-left text-xs leading-relaxed text-on-primary-container"
           >
             <AlertCircle
               className="mt-0.5 h-4 w-4 shrink-0 text-primary"
@@ -260,25 +357,27 @@ export function LoginScreen({
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-on-surface"
               >
                 <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{t('Username', 'Username')}</span>
+                <span>{t('Email', 'Email')}</span>
               </label>
               <input
                 id="login-username"
-                type="text"
-                autoComplete="username"
+                type="email"
+                autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect="off"
                 value={usernameInput}
                 maxLength={EMAIL_MAX_LENGTH}
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={errorMessage ? 'login-form-error' : undefined}
                 onChange={(e) => {
                   setUsernameInput(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
                 placeholder={t(
-                  'Masukkan username atau email',
-                  'Enter username or email',
+                  'Masukkan alamat email akunmu',
+                  'Enter your account email',
                 )}
-                className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                className="min-h-[48px] w-full rounded-xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -309,12 +408,14 @@ export function LoginScreen({
                   autoComplete="current-password"
                   value={passwordInput}
                   maxLength={PASSWORD_MAX_LENGTH}
+                  aria-invalid={Boolean(errorMessage)}
+                  aria-describedby={errorMessage ? 'login-form-error' : undefined}
                   onChange={(e) => {
                     setPasswordInput(e.target.value);
                     if (errorMessage) setErrorMessage(null);
                   }}
                   placeholder={t('Masukkan password', 'Enter password')}
-                  className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface py-2.5 pr-12 pl-4 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                  className="min-h-[48px] w-full rounded-xl border border-outline bg-surface py-2.5 pr-12 pl-4 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
                 />
                 <button
                   type="button"
@@ -385,12 +486,14 @@ export function LoginScreen({
                 autoCorrect="off"
                 value={usernameInput}
                 maxLength={USERNAME_MAX_LENGTH}
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={errorMessage ? 'login-form-error' : undefined}
                 onChange={(e) => {
                   setUsernameInput(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
                 placeholder={t('contoh: budi_jlpt', 'e.g. budi_jlpt')}
-                className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                className="min-h-[48px] w-full rounded-xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
               />
               <p className="text-[11px] text-on-surface-variant">
                 {t(
@@ -415,12 +518,14 @@ export function LoginScreen({
                 autoCapitalize="none"
                 value={emailInput}
                 maxLength={EMAIL_MAX_LENGTH}
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={errorMessage ? 'login-form-error' : undefined}
                 onChange={(e) => {
                   setEmailInput(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
                 placeholder={t('nama@gmail.com', 'name@example.com')}
-                className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                className="min-h-[48px] w-full rounded-xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
               />
               <p className="text-[11px] text-on-surface-variant">
                 {t(
@@ -448,12 +553,14 @@ export function LoginScreen({
                   autoComplete="new-password"
                   value={passwordInput}
                   maxLength={PASSWORD_MAX_LENGTH}
+                  aria-invalid={Boolean(errorMessage)}
+                  aria-describedby={errorMessage ? 'login-form-error' : undefined}
                   onChange={(e) => {
                     setPasswordInput(e.target.value);
                     if (errorMessage) setErrorMessage(null);
                   }}
                   placeholder={t('Minimal 6 karakter', 'Minimum 6 characters')}
-                  className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface py-2.5 pr-12 pl-4 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                  className="min-h-[48px] w-full rounded-xl border border-outline bg-surface py-2.5 pr-12 pl-4 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
                 />
                 <button
                   type="button"
@@ -522,12 +629,14 @@ export function LoginScreen({
                 autoCapitalize="none"
                 value={emailInput}
                 maxLength={EMAIL_MAX_LENGTH}
+                aria-invalid={Boolean(errorMessage)}
+                aria-describedby={errorMessage ? 'login-form-error' : undefined}
                 onChange={(e) => {
                   setEmailInput(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
                 placeholder={t('nama@gmail.com', 'name@example.com')}
-                className="min-h-[48px] w-full rounded-2xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                className="min-h-[48px] w-full rounded-xl border border-outline bg-surface px-4 py-2.5 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -562,16 +671,16 @@ export function LoginScreen({
         {noticeMessage && (
           <div
             role="status"
-            className="mt-4 flex w-full items-start gap-2 rounded-2xl border border-emerald-500/35 bg-emerald-50/80 px-3.5 py-2.5 text-left text-xs font-medium text-emerald-900 dark:bg-emerald-950/45 dark:text-emerald-200"
+            className="mt-4 flex w-full items-start gap-2 rounded-2xl border border-success/35 bg-success-container px-3.5 py-2.5 text-left text-xs font-medium text-on-success-container"
           >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             <span>{noticeMessage}</span>
           </div>
         )}
 
         {mode !== 'forgot' && (
-          <div className="mt-5 w-full space-y-2 border-t border-outline-variant pt-4 text-center text-[11px] font-medium text-on-surface-variant">
-            <p>
+          <div className="mt-5 w-full space-y-2 border-t border-outline-variant pt-4 text-center text-[11px] font-normal text-on-surface-variant">
+            <p className="lg:hidden">
               {t(
                 'Kanji · Kosakata · Bunpou · Anki · Try Out JLPT N5–N1',
                 'Kanji · Vocabulary · Grammar · Anki · JLPT N5–N1 Mock Exams',
@@ -605,6 +714,7 @@ export function LoginScreen({
           </div>
         )}
       </motion.div>
-    </div>
+      </div>
+    </main>
   );
 }

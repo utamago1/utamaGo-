@@ -20,12 +20,14 @@ import {
   Search,
   Shuffle,
   SlidersHorizontal,
+  Star,
   Trash2,
   X,
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react';
 import type { JlptLevel } from '../data/utamagoContent';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   buildDeckStudyQueue,
   computeDeckStatistics,
@@ -108,6 +110,7 @@ import {
   mergeAnkiCustomizations,
   removeCardFromAnkiSession,
   saveLocalAnkiCustomizations,
+  subscribeAnkiCustomizations,
   type AnkiCardFormInput,
   type AnkiCustomCardsMap,
 } from '../utils/ankiCustomCards';
@@ -246,6 +249,7 @@ export function AnkiN5Section({
   beginnerTargetHarian,
   modeMahir = false,
 }: AnkiN5SectionProps) {
+  const { t } = useLanguage();
   const [deckCategory, setDeckCategory] = useState<AnkiDeckCategory>(() =>
     isBunpouDeckId(initialDeckId) ? 'bunpou' : 'kosakata',
   );
@@ -335,7 +339,12 @@ export function AnkiN5Section({
   }, [userId]);
 
   useEffect(() => {
-    return subscribeStudyNotes(setStudyNotes);
+    const unsubNotes = subscribeStudyNotes(setStudyNotes);
+    const unsubCustomCards = subscribeAnkiCustomizations(setCustomCardsMap);
+    return () => {
+      unsubNotes();
+      unsubCustomCards();
+    };
   }, []);
 
   const canSpeakJapanese = isJapaneseSpeechSupported();
@@ -1281,17 +1290,20 @@ export function AnkiN5Section({
         <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="flex items-center gap-1 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              <span>Kartu Hafalan</span>
+              <span>{t('Kartu Hafalan', 'Flashcards')}</span>
               <TermInfoButton term="anki" />
             </h2>
-            <p className="mt-0.5 text-xs text-on-surface-variant sm:text-sm">
-              Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis muncul lagi saat waktunya diulang.
+            <p className="mt-0.5 text-xs font-normal text-on-surface-variant sm:text-sm">
+              {t(
+                'Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis muncul lagi saat waktunya diulang.',
+                'Tap a card to reveal the answer, then rate how well you remembered it to schedule automatic reviews.',
+              )}
             </p>
           </div>
 
           <div
             role="tablist"
-            aria-label="Pilih Kategori Kartu Hafalan"
+            aria-label={t('Pilih Kategori Kartu Hafalan', 'Select Flashcard Category')}
             className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
           >
             <button
@@ -1308,7 +1320,7 @@ export function AnkiN5Section({
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Kosakata
+              {t('Kosakata', 'Vocabulary')}
             </button>
 
             <button
@@ -1325,7 +1337,7 @@ export function AnkiN5Section({
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Bunpou
+              {t('Bunpou', 'Grammar')}
             </button>
           </div>
         </div>
@@ -1388,7 +1400,7 @@ export function AnkiN5Section({
                   : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span>Mulai</span>
+              <span>{t('Mulai', 'Study')}</span>
               {mode === 'study' && (
                 <span
                   aria-hidden="true"
@@ -1410,7 +1422,7 @@ export function AnkiN5Section({
                   : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span>Daftar Kartu</span>
+              <span>{t('Daftar Kartu', 'Card List')}</span>
               {mode === 'browse' && (
                 <span
                   aria-hidden="true"
@@ -1432,7 +1444,7 @@ export function AnkiN5Section({
                   : 'font-medium text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span>Pengaturan</span>
+              <span>{t('Pengaturan', 'Options')}</span>
               {mode === 'options' && (
                 <span
                   aria-hidden="true"
@@ -1792,7 +1804,7 @@ export function AnkiN5Section({
                     aria-label={`Progres ${activeDeckLabel}`}
                   >
                     <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
+                      className="h-full rounded-full bg-primary transition-[width] duration-200"
                       style={{ width: `${deckStats.progressPercent}%` }}
                     />
                   </div>
@@ -2765,7 +2777,7 @@ export function AnkiN5Section({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm pt-safe pb-safe sm:p-5"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 pt-safe pb-safe sm:p-5"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 vibrateTap();
@@ -2778,7 +2790,7 @@ export function AnkiN5Section({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-low shadow-2xl"
+              className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low shadow-2xl"
             >
               {/* Modal Header */}
               <div className="shrink-0 border-b border-outline-variant">
@@ -2789,14 +2801,23 @@ export function AnkiN5Section({
                         ? `Bunpou ${activeJlptLevel}${activeCard.code ? ` · [${activeCard.code}]` : ''}`
                         : `Kosakata ${activeJlptLevel}${activeCard.partOfSpeech ? ` · ${activeCard.partOfSpeech}` : ''}`}
                     </p>
-                    <p className="font-mono text-[11px] tabular-nums text-on-surface-variant">
-                      Kartu {activeModalSession.currentIndex + 1} /{' '}
-                      {activeModalSession.queueCardIds.length} ·{' '}
-                      {formatCardStateLabel(activeCardState)}
-                      {activeCardMastered ? ' ★' : ''}
-                      {sessionReviewedCount > 0
-                        ? ` · ${sessionReviewedCount} dinilai`
-                        : ''}
+                    <p className="inline-flex flex-wrap items-center gap-1 font-mono text-[11px] tabular-nums text-on-surface-variant">
+                      <span>
+                        {t('Kartu', 'Card')} {activeModalSession.currentIndex + 1} /{' '}
+                        {activeModalSession.queueCardIds.length} ·{' '}
+                        {formatCardStateLabel(activeCardState)}
+                      </span>
+                      {activeCardMastered && (
+                        <Star
+                          className="h-3 w-3 shrink-0 fill-warning text-warning"
+                          aria-label={t('Sudah dikuasai', 'Mastered')}
+                        />
+                      )}
+                      {sessionReviewedCount > 0 && (
+                        <span>
+                          · {sessionReviewedCount} {t('dinilai', 'rated')}
+                        </span>
+                      )}
                     </p>
                   </div>
 
@@ -2810,7 +2831,7 @@ export function AnkiN5Section({
                         className="inline-flex items-center gap-1 rounded-lg bg-warning-container px-2 py-1 font-mono text-[11px] font-bold tabular-nums text-on-warning-container"
                       >
                         <Zap
-                          className="h-3 w-3 fill-amber-400 text-amber-500"
+                          className="h-3 w-3 fill-warning text-warning"
                           aria-hidden="true"
                         />
                         +{xpNotice.amount}
@@ -2920,7 +2941,7 @@ export function AnkiN5Section({
                 {/* Thin live progress ribbon */}
                 <div className="h-1 w-full bg-surface-container">
                   <div
-                    className="h-full bg-primary transition-all duration-300"
+                    className="h-full bg-primary transition-[width] duration-200"
                     style={{
                       width: `${Math.min(
                         100,
@@ -3128,13 +3149,13 @@ export function AnkiN5Section({
                         <div className="space-y-2.5 border-t border-outline-variant pt-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-xs font-semibold text-on-surface-variant">
-                              Contoh Kalimat
+                              {t('Contoh Kalimat', 'Example Sentences')}
                             </p>
-                            <span className="text-[10px] font-semibold text-primary">
-                              Sorotan ={' '}
+                            <span className="text-[11px] font-semibold text-primary">
+                              {t('Sorotan =', 'Highlight =')}{' '}
                               {activeCard.cardKind === 'bunpou'
-                                ? 'pola dibahas'
-                                : 'kata dibahas'}
+                                ? t('pola dibahas', 'target pattern')
+                                : t('kata dibahas', 'target word')}
                             </span>
                           </div>
                           <ol className="space-y-2.5">
@@ -3206,8 +3227,11 @@ export function AnkiN5Section({
               <div className="shrink-0 space-y-2.5 border-t border-outline-variant bg-surface-container/60 p-3.5 sm:p-4">
                 {!isFlipped ? (
                   <div className="space-y-1.5">
-                    <p className="text-center text-[11px] text-on-surface-variant">
-                      Coba tebak artinya dulu di kepala, lalu ketuk tombol di bawah.
+                    <p className="text-center text-xs font-normal text-on-surface-variant">
+                      {t(
+                        'Coba tebak artinya dulu di kepala, lalu ketuk tombol di bawah.',
+                        'Try recalling the meaning first, then tap below to check.',
+                      )}
                     </p>
                     <button
                       type="button"
@@ -3218,72 +3242,75 @@ export function AnkiN5Section({
                       className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
                     >
                       <RotateCw className="h-4 w-4" aria-hidden="true" />
-                      <span>Lihat Jawaban</span>
+                      <span>{t('Lihat Jawaban', 'Show Answer')}</span>
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    <p className="text-center text-[11px] text-on-surface-variant">
-                      Pilih seberapa ingat kamu; waktu di bawah menunjukkan kapan kartu muncul lagi.
+                    <p className="text-center text-xs font-normal text-on-surface-variant">
+                      {t(
+                        'Pilih seberapa ingat kamu; waktu di bawah menunjukkan kapan kartu muncul lagi.',
+                        'Rate how well you remembered; the time below shows the next review.',
+                      )}
                     </p>
                     <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
                       <button
                         type="button"
                         onClick={() => handleRateCard('again')}
-                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
                       >
                         <span className="text-xs font-bold">
-                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                          <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
                             [1]
                           </span>
-                          Lupa
+                          {t('Lupa', 'Again')}
                         </span>
-                        <span className="font-mono text-[10px] tabular-nums opacity-85">
-                          ulang {intervalLabels.again}
+                        <span className="font-mono text-[11px] tabular-nums opacity-90">
+                          {intervalLabels.again}
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRateCard('hard')}
-                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
                       >
                         <span className="text-xs font-bold">
-                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                          <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
                             [2]
                           </span>
-                          Sulit
+                          {t('Sulit', 'Hard')}
                         </span>
-                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                        <span className="font-mono text-[11px] tabular-nums opacity-90">
                           {intervalLabels.hard}
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRateCard('good')}
-                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
                       >
                         <span className="text-xs font-bold">
-                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                          <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
                             [3]
                           </span>
-                          Ingat
+                          {t('Ingat', 'Good')}
                         </span>
-                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                        <span className="font-mono text-[11px] tabular-nums opacity-90">
                           {intervalLabels.good}
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRateCard('easy')}
-                        className="m3-tactile flex min-h-[54px] flex-col items-center justify-center rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
+                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
                       >
                         <span className="text-xs font-bold">
-                          <span className="mr-1 hidden font-mono text-[10px] opacity-70 lg:inline">
+                          <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
                             [4]
                           </span>
-                          Hafal
+                          {t('Hafal', 'Easy')}
                         </span>
-                        <span className="font-mono text-[10px] tabular-nums opacity-85">
+                        <span className="font-mono text-[11px] tabular-nums opacity-90">
                           {intervalLabels.easy}
                         </span>
                       </button>

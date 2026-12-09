@@ -114,7 +114,7 @@ export function AnkiCardEditorModal({
           ? `Tambah Kartu ke ${deckLabel}`
           : `Edit Kartu di ${deckLabel}`
       }
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           vibrateTap();
@@ -122,7 +122,7 @@ export function AnkiCardEditorModal({
         }
       }}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-low shadow-2xl">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-outline-variant px-5 py-4">
           <div className="min-w-0">

@@ -110,13 +110,13 @@ interface BunpouChapterSummary {
 function getLevelTagClasses(level: JlptLevel): string {
   switch (level) {
     case 'N5':
-      return 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+      return 'bg-success-container text-on-success-container border-success/30';
     case 'N4':
-      return 'bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30';
+      return 'bg-surface-container text-on-surface border-outline-variant';
     case 'N3':
-      return 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/30';
+      return 'bg-warning-container text-on-warning-container border-warning/30';
     case 'N2':
-      return 'bg-orange-500/12 text-orange-800 dark:text-orange-300 border-orange-500/30';
+      return 'bg-primary-container text-on-primary-container border-primary/30';
     case 'N1':
       return 'bg-primary-container text-on-primary-container border-primary/30';
   }
@@ -1575,7 +1575,7 @@ export function BunpouSection({
                             aria-hidden="true"
                           >
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${
+                              className={`h-full rounded-full transition-[width] duration-200 ${
                                 allDone ? 'bg-success' : 'bg-primary'
                               }`}
                               style={{ width: `${progressPct}%` }}
@@ -1844,7 +1844,7 @@ export function BunpouSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="bunpou-filter-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45-[2px] sm:items-center sm:p-4"
           onClick={() => setFilterSheetOpen(false)}
         >
           <div

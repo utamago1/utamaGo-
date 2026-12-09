@@ -100,6 +100,7 @@ export interface ExternalLessonTarget {
 }
 
 interface LearnScreenProps {
+  userId?: string;
   unlockedLevel: JlptLevel;
   bunpouN5Items: BunpouN2Item[];
   bunpouN4Items: BunpouN2Item[];
@@ -154,6 +155,7 @@ const LEVEL_FRIENDLY_NAME: Record<KanjiLevel, { id: string; en: string }> = {
 };
 
 export function LearnScreen({
+  userId,
   unlockedLevel,
   bunpouN5Items,
   bunpouN4Items,
@@ -820,7 +822,7 @@ export function LearnScreen({
       </header>
 
       {/* Category Tabs: flows naturally on mobile to maximize reading area, sticky on desktop */}
-      <div className="relative -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:sticky lg:top-0 lg:z-30 lg:mx-0 lg:px-0">
+      <div className="relative -mx-4 border-b border-outline-variant bg-surface px-4 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:sticky lg:top-0 lg:z-30 lg:mx-0 lg:px-0">
         {tabCanScrollLeft && (
           <button
             type="button"
@@ -878,10 +880,10 @@ export function LearnScreen({
         )}
       </div>
 
-      {/* 1-Line Plain-Indonesian Helper for the Active Category */}
+      {/* 1-Line Plain-Indonesian Helper for the Active Category (compact on tablet/desktop to keep mobile content high) */}
       <div
-        className={`flex items-center gap-1 text-xs leading-relaxed text-on-surface-variant ${
-          mobileDetailOpen ? 'hidden lg:flex' : ''
+        className={`hidden items-center gap-1 text-xs font-normal leading-relaxed text-on-surface-variant sm:flex ${
+          mobileDetailOpen ? 'sm:hidden lg:flex' : ''
         }`}
       >
         <span>
@@ -1139,6 +1141,7 @@ export function LearnScreen({
         >
           <LazyDokkaiGradedSection
             selectedLevel={selectedLevel}
+            userId={userId}
             onAwardPracticeXp={onAwardPracticeXp}
           />
         </Suspense>

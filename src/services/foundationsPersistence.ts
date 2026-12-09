@@ -64,7 +64,9 @@ function serializeScoreMap(
   return result;
 }
 
-function serializeFoundationsDoc(
+const lastSyncedFoundationsFingerprint = new Map<string, string>();
+
+function buildFoundationsData(
   userId: string,
   progress: FoundationsProgressStore,
 ) {
@@ -92,6 +94,15 @@ function serializeFoundationsDoc(
       dokkai: serializeScoreMap(clean.fondasi.dokkai),
       choukai: serializeScoreMap(clean.fondasi.choukai),
     },
+  };
+}
+
+function serializeFoundationsDoc(
+  userId: string,
+  progress: FoundationsProgressStore,
+) {
+  return {
+    ...buildFoundationsData(userId, progress),
     updatedAt: serverTimestamp(),
   };
 }
@@ -106,11 +117,16 @@ export async function loadFoundationsProgressFromFirestore(
     const snap = await getDoc(ref);
     if (!snap.exists()) return null;
     const data = snap.data();
-    return sanitizeFoundationsProgress({
+    const sanitized = sanitizeFoundationsProgress({
       version: 1,
       kana: data?.kana,
       fondasi: data?.fondasi,
     });
+    lastSyncedFoundationsFingerprint.set(
+      userId,
+      JSON.stringify(buildFoundationsData(userId, sanitized)),
+    );
+    return sanitized;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
   }
@@ -121,11 +137,20 @@ export async function saveFoundationsProgressToFirestore(
   progress: FoundationsProgressStore,
 ): Promise<void> {
   if (!isAuthenticatedUid(userId)) return;
+  const compactData = buildFoundationsData(userId, progress);
+  const fingerprint = JSON.stringify(compactData);
+  if (lastSyncedFoundationsFingerprint.get(userId) === fingerprint) {
+    return;
+  }
   const path = `users/${userId}/foundationsProgress/${FOUNDATIONS_DOC_ID}`;
   const ref = doc(db, 'users', userId, 'foundationsProgress', FOUNDATIONS_DOC_ID);
-  const payload = serializeFoundationsDoc(userId, progress);
+  const payload = {
+    ...compactData,
+    updatedAt: serverTimestamp(),
+  };
   try {
     await setDoc(ref, payload);
+    lastSyncedFoundationsFingerprint.set(userId, fingerprint);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -135,6 +160,7 @@ export async function deleteFoundationsProgressInFirestore(
   userId: string,
 ): Promise<void> {
   if (!isAuthenticatedUid(userId)) return;
+  lastSyncedFoundationsFingerprint.delete(userId);
   const path = `users/${userId}/foundationsProgress/${FOUNDATIONS_DOC_ID}`;
   const ref = doc(db, 'users', userId, 'foundationsProgress', FOUNDATIONS_DOC_ID);
   try {

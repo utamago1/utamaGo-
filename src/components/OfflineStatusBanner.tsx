@@ -62,8 +62,8 @@ export function OfflineStatusBanner() {
       aria-live="polite"
       className={`sticky top-0 z-[55] border-b px-4 py-2 text-xs font-semibold transition-colors pt-safe ${
         !isOnline
-          ? 'border-amber-500/35 bg-amber-50 text-amber-950 dark:bg-amber-950/90 dark:text-amber-100'
-          : 'border-emerald-500/35 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/90 dark:text-emerald-100'
+          ? 'border-warning/35 bg-warning-container text-on-warning-container'
+          : 'border-success/35 bg-success-container text-on-success-container'
       }`}
     >
       <div className="mx-auto flex max-w-5xl items-center justify-center gap-2 text-center">

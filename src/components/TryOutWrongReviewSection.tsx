@@ -109,6 +109,15 @@ export function TryOutWrongReviewSection({
     };
   }, []);
 
+  useEffect(() => {
+    if (!zoomedImage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setZoomedImage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [zoomedImage]);
+
   const cacheKeysByItemId = useMemo(() => {
     const map: Record<string, string> = {};
     for (const wrong of wrongItems) {
@@ -754,7 +763,7 @@ export function TryOutWrongReviewSection({
           aria-modal="true"
           aria-label={zoomedImage.alt}
           onClick={() => setZoomedImage(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
         >
           <div
             onClick={(e) => e.stopPropagation()}

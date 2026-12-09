@@ -131,12 +131,12 @@ export function TryOutCertificateModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="tryout-certificate-modal-title"
-      className="fixed inset-0 z-[72] flex items-end justify-center bg-zinc-950/65 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[72] flex items-end justify-center bg-zinc-950/65 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface text-on-surface shadow-2xl sm:rounded-3xl">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface text-on-surface shadow-2xl sm:rounded-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
           <div className="min-w-0">

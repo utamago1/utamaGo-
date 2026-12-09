@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  Briefcase,
   ChevronRight,
   CloudCheck,
   HelpCircle,
@@ -74,7 +73,6 @@ export function ProfileScreen({
   account,
   onUpdateOnboarding,
   onNavigateTryOut,
-  onOpenWorkInterview,
   onOpenFeedback,
   onOpenLegal,
   onLogout,
@@ -205,7 +203,7 @@ export function ProfileScreen({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-on-surface-variant">
                 <span className="inline-flex items-center gap-1 font-medium text-on-surface">
                   <Zap
-                    className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500"
+                    className="h-3.5 w-3.5 shrink-0 fill-warning text-warning"
                     aria-hidden="true"
                   />
                   <span className="font-mono tabular-nums">
@@ -288,12 +286,12 @@ export function ProfileScreen({
                 {t('Hari', 'Days')}
               </span>
             </p>
-            <p className="mt-2 text-[13px] text-on-surface-variant">
-              Target{' '}
+            <p className="mt-2 text-[13px] font-normal text-on-surface-variant">
+              {t('Target', 'Goal')}{' '}
               <span className="font-mono tabular-nums">
                 {onboarding.dailyMinutes}
               </span>{' '}
-              mnt/hari
+              {t('mnt/hari', 'min/day')}
             </p>
           </div>
 
@@ -304,9 +302,9 @@ export function ProfileScreen({
             <p className="mt-2 font-mono text-2xl font-bold leading-none tabular-nums text-on-surface">
               {studiedAnkiCount}
             </p>
-            <p className="mt-2 text-[13px] text-on-surface-variant break-words">
+            <p className="mt-2 text-[13px] font-normal text-on-surface-variant break-words">
               <span className="font-mono tabular-nums">{dueAnkiCount}</span>{' '}
-              siap diulang ·{' '}
+              {t('siap diulang', 'due')} ·{' '}
               <span className="font-mono tabular-nums">
                 {totalAnkiDeckCount}
               </span>{' '}
@@ -316,7 +314,7 @@ export function ProfileScreen({
 
           <div className="min-w-0 border-r border-outline-variant p-4">
             <p className="text-[13px] font-medium text-on-surface-variant">
-              Tantangan
+              {t('Tantangan', 'Challenges')}
             </p>
             <p className="mt-2 font-mono text-2xl font-bold leading-none tabular-nums text-on-surface">
               {completedStagesCount}
@@ -324,16 +322,16 @@ export function ProfileScreen({
                 /{CHALLENGE_STAGES.length}
               </span>
             </p>
-            <p className="mt-2 inline-flex flex-wrap items-center gap-1 text-[13px] text-on-surface-variant">
+            <p className="mt-2 inline-flex flex-wrap items-center gap-1 text-[13px] font-normal text-on-surface-variant">
               <Star
-                className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500"
+                className="h-3.5 w-3.5 shrink-0 fill-warning text-warning"
                 aria-hidden="true"
               />
               <span>
                 <span className="font-mono tabular-nums">
                   {totalStars}/{maxStars}
                 </span>{' '}
-                bintang
+                {t('bintang', 'stars')}
               </span>
             </p>
           </div>
@@ -348,16 +346,16 @@ export function ProfileScreen({
           >
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-on-surface-variant">
-                Estimasi Try Out
+                {t('Estimasi Try Out', 'Tryout Estimate')}
               </p>
               <p className="mt-2 font-display text-xl font-bold leading-tight text-primary sm:text-2xl sm:leading-none">
                 {equivalentEstimate.level
                   ? `JLPT ${equivalentEstimate.level}`
-                  : 'Belum Diuji'}
+                  : t('Belum Diuji', 'Not Tested')}
               </p>
             </div>
             <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
-              <span>Buka Try Out</span>
+              <span>{t('Buka Try Out', 'Open Tryout')}</span>
               <ArrowRight
                 className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -391,7 +389,7 @@ export function ProfileScreen({
               htmlFor="profile-name-input"
               className="block text-[13px] font-semibold text-on-surface-variant"
             >
-              Nama
+              {t('Nama', 'Name')}
             </label>
             <input
               id="profile-name-input"
@@ -399,18 +397,18 @@ export function ProfileScreen({
               value={onboarding.name}
               maxLength={60}
               onChange={(e) => onUpdateOnboarding({ name: e.target.value })}
-              placeholder="Nama kamu"
+              placeholder={t('Nama kamu', 'Your name')}
               className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-sm font-medium text-on-surface transition-colors focus:border-primary focus:outline-none"
             />
           </div>
 
           <div className="min-w-0 space-y-1.5">
             <span className="block text-[13px] font-semibold text-on-surface-variant">
-              Jenis Kelamin Maskot
+              {t('Jenis Kelamin Maskot', 'Mascot Character')}
             </span>
             <div
               role="radiogroup"
-              aria-label="Pilih jenis kelamin maskot"
+              aria-label={t('Pilih jenis kelamin maskot', 'Choose mascot character')}
               className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2"
             >
               {(['cowok', 'cewek'] as LearnerGender[]).map((g) => {
@@ -441,11 +439,15 @@ export function ProfileScreen({
                         levelProgress.rank.stage,
                         g,
                       )}
-                      ariaLabel={g === 'cewek' ? 'Maskot Cewek' : 'Maskot Cowok'}
+                      ariaLabel={
+                        g === 'cewek'
+                          ? t('Maskot Cewek', 'Female Mascot')
+                          : t('Maskot Cowok', 'Male Mascot')
+                      }
                       className="rounded-lg border-outline-variant/50 shadow-none"
                     />
                     <span className="truncate">
-                      {g === 'cewek' ? 'Cewek' : 'Cowok'}
+                      {g === 'cewek' ? t('Cewek', 'Female') : t('Cowok', 'Male')}
                     </span>
                   </button>
                 );
@@ -461,7 +463,7 @@ export function ProfileScreen({
               {t('Target Level JLPT', 'Target JLPT Level')}
             </span>
             <span className="shrink-0 text-[13px] font-semibold text-primary">
-              Fokus{' '}
+              {t('Fokus', 'Focus')}{' '}
               <span className="font-mono">{onboarding.targetLevel}</span>
             </span>
           </div>
@@ -518,35 +520,6 @@ export function ProfileScreen({
         </h3>
 
         <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-          {onOpenWorkInterview && (
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onOpenWorkInterview();
-              }}
-              className="group flex min-h-[60px] w-full min-w-0 items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <Briefcase
-                  className="h-5 w-5 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-on-surface">
-                    {t('Persiapan Kerja & Wawancara', 'Japan Work & Interview Guide')}
-                  </p>
-                  <p className="mt-0.5 text-xs text-on-surface-variant">
-                    {t('Frasa Mensetsu, Horenso, CV & KK', 'Mensetsu phrases, workplace tips, CV & KK')}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform duration-150 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </button>
-          )}
 
           <button
             type="button"
@@ -669,8 +642,11 @@ export function ProfileScreen({
           )}
         </div>
 
-        <p className="pt-1 text-xs text-on-surface-variant">
-          *UtamaGo! bukan penyelenggara resmi JLPT (tidak berafiliasi dengan Japan Foundation / JEES). © 2026 UtamaGo!
+        <p className="pt-1 text-xs font-normal text-on-surface-variant">
+          {t(
+            '*UtamaGo! bukan penyelenggara resmi JLPT (tidak berafiliasi dengan Japan Foundation / JEES). © 2026 UtamaGo!',
+            '*UtamaGo! is not an official JLPT organizer (not affiliated with Japan Foundation / JEES). © 2026 UtamaGo!',
+          )}
         </p>
       </section>
       </div>

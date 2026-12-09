@@ -103,11 +103,72 @@ export function BetaFeedbackModal({
   const screenOptions: ReadonlyArray<{ id: BetaFeedbackScreen; label: string }> =
     [
       { id: 'home', label: t('Beranda', 'Home') },
-      { id: 'anki', label: t('Anki Kosakata', 'Anki Vocab') },
-      { id: 'learn', label: t('Materi & Bunpou', 'Learn & Grammar') },
+      {
+        id: 'anki',
+        label: t(
+          'Hafalan (Anki Kosakata & Bunpou)',
+          'Flashcards (Anki Vocab & Grammar)',
+        ),
+      },
+      {
+        id: 'kana',
+        label: t(
+          'Huruf Kana (Hiragana & Katakana)',
+          'Kana (Hiragana & Katakana)',
+        ),
+      },
+      {
+        id: 'fondasi',
+        label: t(
+          'Fondasi (Partikel, Konjugasi, Counter, Keigo)',
+          'Foundations (Particles, Conjugation, Counter, Keigo)',
+        ),
+      },
+      {
+        id: 'kanji',
+        label: t(
+          'Kanji & Latihan Menulis (Kakijun)',
+          'Kanji & Writing Practice (Kakijun)',
+        ),
+      },
+      {
+        id: 'kosakata',
+        label: t('Kosakata & Kamus', 'Vocabulary & Dictionary'),
+      },
+      { id: 'bunpou', label: t('Bunpou (Tata Bahasa)', 'Bunpou (Grammar)') },
+      {
+        id: 'reading',
+        label: t(
+          'Materi Bacaan & Dokkai (Berita Jepang)',
+          'Reading & Dokkai (Japanese News)',
+        ),
+      },
       { id: 'challenge', label: t('Arena Tantangan', 'Challenge Arena') },
-      { id: 'tryout', label: t('Try Out JLPT', 'JLPT Try Out') },
-      { id: 'profile', label: t('Profil & Pengaturan', 'Profile & Settings') },
+      {
+        id: 'tryout',
+        label: t(
+          'Try Out JLPT & Sertifikat PDF',
+          'JLPT Try Out & PDF Certificate',
+        ),
+      },
+      {
+        id: 'tools',
+        label: t(
+          'Bahasa Kerja & Konverter Angka/Yen',
+          'Workplace Japanese & Number/Yen Helper',
+        ),
+      },
+      {
+        id: 'profile',
+        label: t(
+          'Profil, Tersimpan & Pengaturan',
+          'Profile, Saved & Settings',
+        ),
+      },
+      {
+        id: 'learn',
+        label: t('Materi Belajar (Umum)', 'Study Materials (General)'),
+      },
       { id: 'other', label: t('Lainnya', 'Other') },
     ];
 
@@ -251,7 +312,7 @@ export function BetaFeedbackModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-zinc-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -260,7 +321,7 @@ export function BetaFeedbackModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="beta-feedback-title"
-        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
@@ -303,7 +364,7 @@ export function BetaFeedbackModal({
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {submittedOk ? (
             <div className="space-y-4 py-5 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-success-container text-on-success-container">
                 <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
@@ -420,15 +481,29 @@ export function BetaFeedbackModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={FEEDBACK_TITLE_MAX}
+                  aria-invalid={
+                    title.trim().length > 0 &&
+                    title.trim().length < FEEDBACK_TITLE_MIN
+                  }
+                  aria-describedby={
+                    title.trim().length > 0 &&
+                    title.trim().length < FEEDBACK_TITLE_MIN
+                      ? 'feedback-title-error'
+                      : undefined
+                  }
                   placeholder={t(
                     'Contoh: Audio Choukai N3 tidak bunyi saat ditekan',
                     'Example: JLPT N3 listening audio does not play',
                   )}
-                  className="min-h-[44px] w-full rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/65 outline-none focus:border-primary"
+                  className="min-h-[44px] w-full rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/65 outline-none focus:border-primary"
                 />
                 {title.trim().length > 0 &&
                   title.trim().length < FEEDBACK_TITLE_MIN && (
-                    <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                    <p
+                      id="feedback-title-error"
+                      role="alert"
+                      className="mt-1 text-[11px] text-warning"
+                    >
                       {t(
                         `Minimal ${FEEDBACK_TITLE_MIN} karakter.`,
                         `Minimum ${FEEDBACK_TITLE_MIN} characters.`,
@@ -456,15 +531,29 @@ export function BetaFeedbackModal({
                   onChange={(e) => setDescription(e.target.value)}
                   maxLength={FEEDBACK_DESC_MAX}
                   rows={4}
+                  aria-invalid={
+                    description.trim().length > 0 &&
+                    description.trim().length < FEEDBACK_DESC_MIN
+                  }
+                  aria-describedby={
+                    description.trim().length > 0 &&
+                    description.trim().length < FEEDBACK_DESC_MIN
+                      ? 'feedback-desc-error'
+                      : undefined
+                  }
                   placeholder={t(
                     'Ceritakan langkah yang dilakukan, apa yang terjadi, atau saran fitur yang kamu inginkan...',
                     'Describe what happened, steps to reproduce, or the feature you would like to see...',
                   )}
-                  className="w-full resize-none rounded-2xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant/65 outline-none focus:border-primary"
+                  className="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant/65 outline-none focus:border-primary"
                 />
                 {description.trim().length > 0 &&
                   description.trim().length < FEEDBACK_DESC_MIN && (
-                    <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">
+                    <p
+                      id="feedback-desc-error"
+                      role="alert"
+                      className="mt-1 text-[11px] text-warning"
+                    >
                       {t(
                         `Minimal ${FEEDBACK_DESC_MIN} karakter.`,
                         `Minimum ${FEEDBACK_DESC_MIN} characters.`,
@@ -490,6 +579,10 @@ export function BetaFeedbackModal({
                 <input
                   ref={fileInputRef}
                   type="file"
+                  aria-label={t(
+                    'Unggah screenshot laporan',
+                    'Upload report screenshot',
+                  )}
                   accept="image/png,image/jpeg,image/webp"
                   className="hidden"
                   onChange={(e) => {
@@ -500,7 +593,7 @@ export function BetaFeedbackModal({
 
                 {screenshot ? (
                   <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
-                    <div className="relative flex max-h-48 items-center justify-center bg-zinc-950/5 p-2 dark:bg-zinc-950/40">
+                    <div className="relative flex max-h-48 items-center justify-center bg-surface-container p-2">
                       <img
                         src={screenshot.dataUrl}
                         alt={t(
@@ -513,14 +606,14 @@ export function BetaFeedbackModal({
                         type="button"
                         onClick={() => setPreviewImageSrc(screenshot.dataUrl)}
                         aria-label={t('Perbesar screenshot', 'Zoom screenshot')}
-                        className="m3-tactile absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950/75 text-white hover:bg-zinc-900"
+                        className="m3-tactile absolute right-3 bottom-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black/90"
                       >
                         <ZoomIn className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-3 py-2">
                       <div className="min-w-0 text-[11px] font-medium text-on-surface-variant">
-                        <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="font-bold text-success">
                           {t('Terkompresi', 'Compressed')} · {screenshot.sizeKb}{' '}
                           KB
                         </span>{' '}
@@ -548,7 +641,7 @@ export function BetaFeedbackModal({
                             setScreenshot(null);
                             setScreenshotError(null);
                           }}
-                          className="m3-tactile inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                          className="m3-tactile inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-error/30 bg-error-container px-2.5 py-1 text-[11px] font-bold text-on-error-container hover:bg-error-container/80 "
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t('Hapus', 'Remove')}</span>
@@ -624,7 +717,7 @@ export function BetaFeedbackModal({
                 )}
 
                 {screenshotError && (
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-error">
                     <AlertCircle
                       className="h-3.5 w-3.5 shrink-0"
                       aria-hidden="true"
@@ -635,7 +728,7 @@ export function BetaFeedbackModal({
               </div>
 
               {submitError && (
-                <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                <div className="flex items-start gap-2 rounded-2xl border border-error/30 bg-error-container px-3.5 py-2.5 text-xs font-medium text-on-error-container ">
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
                     aria-hidden="true"
@@ -681,14 +774,17 @@ export function BetaFeedbackModal({
       {/* Lightbox preview */}
       {previewImageSrc && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('Pratinjau screenshot', 'Screenshot preview')}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4"
           onClick={() => setPreviewImageSrc(null)}
         >
           <button
             type="button"
             onClick={() => setPreviewImageSrc(null)}
             aria-label={t('Tutup pratinjau', 'Close preview')}
-            className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            className="absolute top-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 text-white transition-colors hover:bg-zinc-800"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

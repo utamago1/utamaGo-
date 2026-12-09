@@ -186,17 +186,22 @@ export function ChallengeArenaView({
             <span>{t('Kembali', 'Back')}</span>
           </button>
 
-          <p className="text-right font-mono text-xs tabular-nums text-on-surface-variant">
-            <strong className="text-on-surface">
-              {completedStagesCount}/{CHALLENGE_STAGES.length}
-            </strong>{' '}
-            {t('stage', 'stages')} ·{' '}
-            <strong className="text-on-surface">{defeatedBossCount}/5</strong>{' '}
-            boss ·{' '}
-            <strong className="text-on-surface">
-              {totalStars}/{maxStars}
-            </strong>{' '}
-            ★
+          <p className="inline-flex items-center justify-end gap-1 text-right font-mono text-xs tabular-nums text-on-surface-variant">
+            <span>
+              <strong className="text-on-surface">
+                {completedStagesCount}/{CHALLENGE_STAGES.length}
+              </strong>{' '}
+              {t('stage', 'stages')} ·{' '}
+              <strong className="text-on-surface">{defeatedBossCount}/5</strong>{' '}
+              boss ·{' '}
+              <strong className="text-on-surface">
+                {totalStars}/{maxStars}
+              </strong>
+            </span>
+            <Star
+              className="h-3.5 w-3.5 shrink-0 fill-warning text-warning"
+              aria-hidden="true"
+            />
           </p>
         </div>
 
@@ -562,7 +567,7 @@ export function ChallengeArenaView({
                         aria-label={`${group.chapter}: ${chapterClearedCount}/${totalInChapter}`}
                       >
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${
+                          className={`h-full rounded-full transition-[width] duration-200 ${
                             isChapterComplete ? 'bg-success' : 'bg-primary'
                           }`}
                           style={{ width: `${progressPct}%` }}
@@ -598,7 +603,7 @@ export function ChallengeArenaView({
                         aria-label={`${group.chapter}: ${chapterClearedCount}/${totalInChapter}`}
                       >
                         <div
-                          className={`h-full rounded-full transition-all duration-300 ${
+                          className={`h-full rounded-full transition-[width] duration-200 ${
                             isChapterComplete ? 'bg-success' : 'bg-primary'
                           }`}
                           style={{ width: `${progressPct}%` }}
@@ -720,7 +725,7 @@ export function ChallengeArenaView({
                               ? `Stage ${stage.order}: ${cleanTitle}`
                               : `Stage ${stage.order} ${t('terkunci', 'locked')}: ${cleanTitle}`
                           }
-                          className={`m3-tactile flex min-h-[76px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${cardClasses}`}
+                          className={`m3-tactile flex min-h-[76px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-3 text-left transition-colors duration-150 ${cardClasses}`}
                         >
                           <div className="flex min-w-0 flex-1 items-start gap-3">
                             <span
@@ -825,12 +830,12 @@ export function ChallengeArenaView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="mixed-drill-sheet-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0-[2px] sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMixedSheetOpen(false);
           }}
         >
-          <div className="w-full max-w-md space-y-4 rounded-t-3xl border border-outline-variant bg-surface p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+          <div className="w-full max-w-md space-y-4 rounded-t-3xl border border-outline-variant bg-surface p-5 shadow-2xl sm:rounded-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-primary">

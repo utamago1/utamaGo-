@@ -440,7 +440,7 @@ export function WorkInterviewView({
         </section>
       )}
 
-      {/* Seamless Ecosystem Bridge: UtamaGo! CV & UtamaGo! KK */}
+      {/* UtamaGo! CV & UtamaGo! KK document tools */}
       <section
         aria-label="Alat Dokumen Kerja UtamaGo!"
         className="space-y-2.5 pt-2"

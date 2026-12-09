@@ -58,7 +58,9 @@ dotenv.config();
 type TtsVoiceStyle = 'auto' | 'female' | 'male';
 
 const TTS_MAX_TEXT_LENGTH = 260;
-const TTS_CACHE_MAX_ENTRIES = 1500;
+const TTS_CACHE_MAX_ENTRIES = 120;
+const TTS_CACHE_MAX_BYTES = 16 * 1024 * 1024; // Hard cap 16 MB in container RAM
+const RATE_BUCKET_MAX_KEYS = 2_000;
 const TTS_RATE_LIMIT_WINDOW_MS = 60_000;
 const TTS_RATE_LIMIT_MAX_REQUESTS = 240;
 const TTS_SAMPLE_RATE = 24_000;
@@ -67,8 +69,33 @@ const TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] as cons
 
 let geminiTtsClient: GoogleGenAI | null = null;
 const ttsAudioCache = new Map<string, Buffer>();
+let ttsAudioCacheBytes = 0;
 const ttsRateLimitBuckets = new Map<string, number[]>();
 const ttsModelCooldownUntil = new Map<string, number>();
+
+function pruneRateBucketMap(
+  buckets: Map<string, number[]>,
+  windowMs: number,
+  maxKeys = RATE_BUCKET_MAX_KEYS,
+): void {
+  const cutoff = Date.now() - windowMs;
+  for (const [key, timestamps] of buckets.entries()) {
+    const kept = timestamps.filter((t) => t > cutoff);
+    if (kept.length === 0) buckets.delete(key);
+    else if (kept.length !== timestamps.length) buckets.set(key, kept);
+  }
+  while (buckets.size > maxKeys) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey === undefined) break;
+    buckets.delete(oldestKey);
+  }
+}
+
+type GeminiTextModel = 'gemini-3.1-flash-lite' | 'gemini-4-hydrogen';
+const TEXT_MODEL_DEFAULT_RPM_COOLDOWN_MS = 65_000;
+const TEXT_MODEL_DEFAULT_DAILY_COOLDOWN_MS = 30 * 60_000;
+const TEXT_MODEL_MAX_COOLDOWN_MS = 6 * 60 * 60_000;
+const textModelCooldownUntil = new Map<GeminiTextModel, number>();
 
 function isGeminiQuotaError(err: unknown): boolean {
   if (!err) return false;
@@ -81,6 +108,48 @@ function isGeminiQuotaError(err: unknown): boolean {
     msg.includes('RESOURCE_EXHAUSTED') ||
     msg.toLowerCase().includes('exceeded your current quota')
   );
+}
+
+function parseGeminiRetryDelayMs(err: unknown): number {
+  const msg = err instanceof Error ? err.message : String(err);
+  const retryMatch = msg.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/i);
+  if (retryMatch) {
+    const secs = Number(retryMatch[1]);
+    if (Number.isFinite(secs) && secs > 0) {
+      return Math.min(
+        TEXT_MODEL_MAX_COOLDOWN_MS,
+        Math.max(TEXT_MODEL_DEFAULT_RPM_COOLDOWN_MS, Math.ceil(secs * 1000)),
+      );
+    }
+  }
+  const lower = msg.toLowerCase();
+  if (lower.includes('per day') || lower.includes('requestsperday')) {
+    return TEXT_MODEL_DEFAULT_DAILY_COOLDOWN_MS;
+  }
+  return TEXT_MODEL_DEFAULT_RPM_COOLDOWN_MS;
+}
+
+function markTextModelQuotaExhausted(model: GeminiTextModel, err: unknown): number {
+  const cooldownMs = parseGeminiRetryDelayMs(err);
+  const until = Date.now() + cooldownMs;
+  const prev = textModelCooldownUntil.get(model) ?? 0;
+  textModelCooldownUntil.set(model, Math.max(prev, until));
+  return Math.ceil(cooldownMs / 1000);
+}
+
+function getAvailableTextModels(preferred: readonly GeminiTextModel[]): GeminiTextModel[] {
+  const now = Date.now();
+  return preferred.filter((m) => (textModelCooldownUntil.get(m) ?? 0) <= now);
+}
+
+function getMinTextCooldownRemainingSeconds(models: readonly GeminiTextModel[]): number {
+  const now = Date.now();
+  let minMs = TEXT_MODEL_MAX_COOLDOWN_MS;
+  for (const m of models) {
+    const rem = Math.max(0, (textModelCooldownUntil.get(m) ?? 0) - now);
+    if (rem < minMs) minMs = rem;
+  }
+  return Math.max(10, Math.ceil(minMs / 1000));
 }
 
 function getAvailableTtsModels(): string[] {
@@ -131,23 +200,32 @@ function checkTtsRateLimit(ip: string): boolean {
   ttsRateLimitBuckets.set(ip, recent);
 
   if (ttsRateLimitBuckets.size > 500) {
-    for (const [key, timestamps] of ttsRateLimitBuckets.entries()) {
-      const kept = timestamps.filter((t) => t > cutoff);
-      if (kept.length === 0) ttsRateLimitBuckets.delete(key);
-      else ttsRateLimitBuckets.set(key, kept);
-    }
+    pruneRateBucketMap(ttsRateLimitBuckets, TTS_RATE_LIMIT_WINDOW_MS);
   }
   return true;
 }
 
 function setTtsCacheEntry(cacheKey: string, wavBuffer: Buffer): void {
-  if (ttsAudioCache.has(cacheKey)) {
+  if (wavBuffer.length > TTS_CACHE_MAX_BYTES / 2) {
+    return;
+  }
+  const existing = ttsAudioCache.get(cacheKey);
+  if (existing) {
+    ttsAudioCacheBytes = Math.max(0, ttsAudioCacheBytes - existing.length);
     ttsAudioCache.delete(cacheKey);
   }
   ttsAudioCache.set(cacheKey, wavBuffer);
-  if (ttsAudioCache.size > TTS_CACHE_MAX_ENTRIES) {
-    const oldestKey = ttsAudioCache.keys().next().value;
-    if (oldestKey) ttsAudioCache.delete(oldestKey);
+  ttsAudioCacheBytes += wavBuffer.length;
+  while (
+    ttsAudioCache.size > TTS_CACHE_MAX_ENTRIES ||
+    ttsAudioCacheBytes > TTS_CACHE_MAX_BYTES
+  ) {
+    const oldest = ttsAudioCache.entries().next().value as
+      | [string, Buffer]
+      | undefined;
+    if (!oldest) break;
+    ttsAudioCache.delete(oldest[0]);
+    ttsAudioCacheBytes = Math.max(0, ttsAudioCacheBytes - oldest[1].length);
   }
 }
 
@@ -477,7 +555,7 @@ interface TryOutExplanationResult {
   studyTip: string;
 }
 
-const EXPLAIN_CACHE_MAX_ENTRIES = 500;
+const EXPLAIN_CACHE_MAX_ENTRIES = 250;
 const EXPLAIN_RATE_LIMIT_WINDOW_MS = 60_000;
 const EXPLAIN_RATE_LIMIT_MAX_REQUESTS = 45;
 const ALLOWED_TRYOUT_PART_IDS = new Set(['moji-bunpou', 'dokkai', 'choukai']);
@@ -512,11 +590,7 @@ function checkExplainRateLimit(ip: string): boolean {
   explainRateLimitBuckets.set(ip, recent);
 
   if (explainRateLimitBuckets.size > 500) {
-    for (const [key, timestamps] of explainRateLimitBuckets.entries()) {
-      const kept = timestamps.filter((t) => t > cutoff);
-      if (kept.length === 0) explainRateLimitBuckets.delete(key);
-      else explainRateLimitBuckets.set(key, kept);
-    }
+    pruneRateBucketMap(explainRateLimitBuckets, EXPLAIN_RATE_LIMIT_WINDOW_MS);
   }
   return true;
 }
@@ -681,120 +755,160 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
     choukaiTranscript: transcript || undefined,
   };
 
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents:
-        lang === 'en'
-          ? `Analyze this JLPT question and explain in clear English why the learner's chosen option is wrong and why the official key is correct.\n\n<question_data>\n${JSON.stringify(structuredPayload, null, 2)}\n</question_data>`
-          : `Analisislah soal JLPT berikut dan jelaskan dalam bahasa Indonesia mengapa jawaban peserta salah serta mengapa kunci jawaban resmi benar.\n\n<question_data>\n${JSON.stringify(structuredPayload, null, 2)}\n</question_data>`,
-      config: {
-        systemInstruction:
-          lang === 'en'
-            ? TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION_EN
-            : TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            focusTag: {
-              type: Type.STRING,
-              description:
-                'Label singkat topik/skill yang diuji (3-5 kata), mis. "Bacaan Kanji (On\'yomi)", "Pola Bunpou N2", "Susunan Kalimat ★", "Pemahaman Wacana", atau "Choukai · Poin Utama".',
-            },
-            questionMeaning: {
-              type: Type.STRING,
-              description:
-                'Terjemahan natural atau ringkasan inti kalimat/pertanyaan soal dalam bahasa Indonesia (1-2 kalimat).',
-            },
-            whyChosenWrong: {
-              type: Type.STRING,
-              description:
-                'Alasan spesifik mengapa pilihan peserta salah (jelaskan arti/bacaan/sambungan gramatika atau kontradiksi terhadap wacana/transkrip, 2-3 kalimat).',
-            },
-            whyCorrectRight: {
-              type: Type.STRING,
-              description:
-                'Alasan spesifik mengapa kunci jawaban resmi benar, sertakan bukti kalimat/urutan ★ lengkap bila relevan (2-4 kalimat).',
-            },
-            distractorNotes: {
-              type: Type.STRING,
-              description:
-                'Catatan singkat arti/kesalahan opsi pengecoh lain yang relevan (1-2 kalimat, atau string kosong jika tidak perlu).',
-            },
-            studyTip: {
-              type: Type.STRING,
-              description:
-                'Satu tips belajar cepat dan praktis agar tidak terkecoh pada soal JLPT bertipe sama (1-2 kalimat).',
-            },
-          },
-          required: [
-            'focusTag',
-            'questionMeaning',
-            'whyChosenWrong',
-            'whyCorrectRight',
-            'distractorNotes',
-            'studyTip',
-          ],
-        },
-      },
-    });
-
-    const rawText = (response.text ?? '').trim();
-    if (!rawText) {
-      res.status(502).json({
-        error: 'Server tidak menerima isi pembahasan. Coba muat ulang.',
-      });
-      return;
-    }
-
-    const parsed = JSON.parse(rawText) as Partial<TryOutExplanationResult>;
-    const explanation: TryOutExplanationResult = sanitizeTryOutExplanation(
-      {
-        focusTag:
-          cleanBoundedText(parsed.focusTag, 80) ||
-          (lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT'),
-        questionMeaning: cleanBoundedText(parsed.questionMeaning, 600),
-        whyChosenWrong: cleanBoundedText(parsed.whyChosenWrong, 1000),
-        whyCorrectRight: cleanBoundedText(parsed.whyCorrectRight, 1200),
-        distractorNotes: cleanBoundedText(parsed.distractorNotes, 600),
-        studyTip: cleanBoundedText(parsed.studyTip, 400),
-      },
-      lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT',
-    );
-
-    if (!explanation.whyChosenWrong || !explanation.whyCorrectRight) {
-      res.status(502).json({
-        error:
-          lang === 'en'
-            ? 'Incomplete explanation result. Please try again.'
-            : 'Hasil pembahasan tidak lengkap. Silakan coba lagi.',
-      });
-      return;
-    }
-
-    setExplainCacheEntry(cacheFingerprint, explanation);
-    res.setHeader('X-Explain-Cache', 'MISS');
-    res.status(200).json({ explanation });
-  } catch (err) {
-    console.error(
-      '[TryOutExplain] Gemini explain request failed:',
-      err instanceof Error ? err.message : 'unknown error',
-    );
-    res.status(503).json({
+  const explainModels: readonly GeminiTextModel[] = [
+    'gemini-4-hydrogen',
+    'gemini-3.1-flash-lite',
+  ];
+  const availableModels = getAvailableTextModels(explainModels);
+  if (availableModels.length === 0) {
+    res.status(429).json({
       error:
         lang === 'en'
-          ? 'Automatic explanation service is busy or unavailable. Please try again shortly.'
-          : 'Pembahasan otomatis sedang sibuk atau belum dapat dijangkau. Coba beberapa saat lagi.',
+          ? 'Automatic explanation quota is temporarily full. Please try again later.'
+          : 'Kuota pembahasan otomatis sementara penuh. Silakan coba beberapa saat lagi.',
+      retryAfterSeconds: getMinTextCooldownRemainingSeconds(explainModels),
     });
+    return;
   }
+
+  let lastErr: unknown = null;
+  let sawQuotaError = false;
+
+  for (const model of availableModels) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents:
+          lang === 'en'
+            ? `Analyze this JLPT question and explain in clear English why the learner's chosen option is wrong and why the official key is correct.\n\n<question_data>\n${JSON.stringify(structuredPayload, null, 2)}\n</question_data>`
+            : `Analisislah soal JLPT berikut dan jelaskan dalam bahasa Indonesia mengapa jawaban peserta salah serta mengapa kunci jawaban resmi benar.\n\n<question_data>\n${JSON.stringify(structuredPayload, null, 2)}\n</question_data>`,
+        config: {
+          systemInstruction:
+            lang === 'en'
+              ? TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION_EN
+              : TRYOUT_EXPLAIN_SYSTEM_INSTRUCTION,
+          thinkingConfig: {
+            thinkingLevel:
+              model === 'gemini-3.1-flash-lite'
+                ? ThinkingLevel.MINIMAL
+                : ThinkingLevel.LOW,
+          },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              focusTag: {
+                type: Type.STRING,
+                description:
+                  'Label singkat topik/skill yang diuji (3-5 kata), mis. "Bacaan Kanji (On\'yomi)", "Pola Bunpou N2", "Susunan Kalimat ★", "Pemahaman Wacana", atau "Choukai · Poin Utama".',
+              },
+              questionMeaning: {
+                type: Type.STRING,
+                description:
+                  'Terjemahan natural atau ringkasan inti kalimat/pertanyaan soal dalam bahasa Indonesia (1-2 kalimat).',
+              },
+              whyChosenWrong: {
+                type: Type.STRING,
+                description:
+                  'Alasan spesifik mengapa pilihan peserta salah (jelaskan arti/bacaan/sambungan gramatika atau kontradiksi terhadap wacana/transkrip, 2-3 kalimat).',
+              },
+              whyCorrectRight: {
+                type: Type.STRING,
+                description:
+                  'Alasan spesifik mengapa kunci jawaban resmi benar, sertakan bukti kalimat/urutan ★ lengkap bila relevan (2-4 kalimat).',
+              },
+              distractorNotes: {
+                type: Type.STRING,
+                description:
+                  'Catatan singkat arti/kesalahan opsi pengecoh lain yang relevan (1-2 kalimat, atau string kosong jika tidak perlu).',
+              },
+              studyTip: {
+                type: Type.STRING,
+                description:
+                  'Satu tips belajar cepat dan praktis agar tidak terkecoh pada soal JLPT bertipe sama (1-2 kalimat).',
+              },
+            },
+            required: [
+              'focusTag',
+              'questionMeaning',
+              'whyChosenWrong',
+              'whyCorrectRight',
+              'distractorNotes',
+              'studyTip',
+            ],
+          },
+        },
+      });
+
+      const rawText = (response.text ?? '').trim();
+      if (!rawText) {
+        continue;
+      }
+
+      const parsed = JSON.parse(rawText) as Partial<TryOutExplanationResult>;
+      const explanation: TryOutExplanationResult = sanitizeTryOutExplanation(
+        {
+          focusTag:
+            cleanBoundedText(parsed.focusTag, 80) ||
+            (lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT'),
+          questionMeaning: cleanBoundedText(parsed.questionMeaning, 600),
+          whyChosenWrong: cleanBoundedText(parsed.whyChosenWrong, 1000),
+          whyCorrectRight: cleanBoundedText(parsed.whyCorrectRight, 1200),
+          distractorNotes: cleanBoundedText(parsed.distractorNotes, 600),
+          studyTip: cleanBoundedText(parsed.studyTip, 400),
+        },
+        lang === 'en' ? 'JLPT Explanation' : 'Pembahasan JLPT',
+      );
+
+      if (!explanation.whyChosenWrong || !explanation.whyCorrectRight) {
+        continue;
+      }
+
+      setExplainCacheEntry(cacheFingerprint, explanation);
+      res.setHeader('X-Explain-Cache', 'MISS');
+      res.status(200).json({ explanation });
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (isGeminiQuotaError(err)) {
+        sawQuotaError = true;
+        markTextModelQuotaExhausted(model, err);
+        continue;
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+        break;
+      }
+    }
+  }
+
+  if (sawQuotaError && getAvailableTextModels(explainModels).length === 0) {
+    res.status(429).json({
+      error:
+        lang === 'en'
+          ? 'Automatic explanation quota is temporarily full. Please try again later.'
+          : 'Kuota pembahasan otomatis sementara penuh. Silakan coba beberapa saat lagi.',
+      retryAfterSeconds: getMinTextCooldownRemainingSeconds(explainModels),
+    });
+    return;
+  }
+
+  console.error(
+    '[TryOutExplain] Gemini explain request failed:',
+    lastErr instanceof Error ? lastErr.message.slice(0, 200) : 'unknown error',
+  );
+  res.status(503).json({
+    error:
+      lang === 'en'
+        ? 'Automatic explanation service is busy or unavailable. Please try again shortly.'
+        : 'Pembahasan otomatis sedang sibuk atau belum dapat dijangkau. Coba beberapa saat lagi.',
+  });
 }
 
 // =========================================================================
 // Full-App Indonesian -> English Batch Translation API (with LRU Cache)
 // =========================================================================
-const TRANSLATE_CACHE_MAX_ENTRIES = 10_000;
+const TRANSLATE_CACHE_MAX_ENTRIES = 3_000;
 const TRANSLATE_RATE_LIMIT_WINDOW_MS = 60_000;
 const TRANSLATE_RATE_LIMIT_MAX_REQUESTS = 120;
 const TRANSLATE_MAX_ITEMS = 50;
@@ -802,6 +916,7 @@ const TRANSLATE_MAX_ITEM_CHARS = 2_000;
 const TRANSLATE_MAX_TOTAL_CHARS = 24_000;
 
 const translateEnCache = new Map<string, string>();
+const translateInFlight = new Map<string, Promise<string>>();
 const translateRateBuckets = new Map<string, number[]>();
 
 function checkTranslateRateLimit(ip: string): boolean {
@@ -815,11 +930,7 @@ function checkTranslateRateLimit(ip: string): boolean {
   recent.push(now);
   translateRateBuckets.set(ip, recent);
   if (translateRateBuckets.size > 500) {
-    for (const [k, ts] of translateRateBuckets.entries()) {
-      const kept = ts.filter((t) => t > cutoff);
-      if (kept.length === 0) translateRateBuckets.delete(k);
-      else translateRateBuckets.set(k, kept);
-    }
+    pruneRateBucketMap(translateRateBuckets, TRANSLATE_RATE_LIMIT_WINDOW_MS);
   }
   return true;
 }
@@ -967,94 +1078,163 @@ async function handleTranslateBatch(req: Request, res: Response): Promise<void> 
     return null;
   });
 
-  const missingIndices: number[] = [];
-  const missingTexts: string[] = [];
+  // Group missing items by unique source string and join any in-flight translations
+  const missingByText = new Map<string, number[]>();
+  const awaitedInFlight = new Map<string, Promise<string>>();
   for (let i = 0; i < normalizedTexts.length; i += 1) {
     if (results[i] === null) {
-      missingIndices.push(i);
-      missingTexts.push(normalizedTexts[i]);
+      const src = normalizedTexts[i];
+      const existingList = missingByText.get(src);
+      if (existingList) {
+        existingList.push(i);
+      } else {
+        missingByText.set(src, [i]);
+        const inflight = translateInFlight.get(src);
+        if (inflight) {
+          awaitedInFlight.set(src, inflight);
+        }
+      }
     }
   }
 
-  if (missingTexts.length === 0) {
+  const missingTexts: string[] = [];
+  for (const src of missingByText.keys()) {
+    if (!awaitedInFlight.has(src)) {
+      missingTexts.push(src);
+    }
+  }
+
+  if (missingTexts.length === 0 && awaitedInFlight.size === 0) {
     res.setHeader('X-Translate-Cache', 'HIT');
     res.status(200).json({ translations: results });
     return;
   }
 
   const clientIp = getClientIp(req);
-  if (!checkTranslateRateLimit(clientIp)) {
+  if (missingTexts.length > 0 && !checkTranslateRateLimit(clientIp)) {
     res.status(429).json({ error: 'Translation rate limit exceeded. Please retry shortly.' });
     return;
   }
 
-  let translatedList: string[] | null = null;
+  const resolvers = new Map<string, (value: string) => void>();
+  for (const src of missingTexts) {
+    const promise = new Promise<string>((resolve) => {
+      resolvers.set(src, resolve);
+    });
+    translateInFlight.set(src, promise);
+  }
 
-  const ai = getGeminiExplainClient();
-  if (ai) {
-    const promptContent = `Translate each Indonesian string in this JSON array to English following all rules:\n${JSON.stringify(missingTexts)}`;
-    const schemaConfig = {
-      systemInstruction: TRANSLATE_BATCH_SYSTEM_INSTRUCTION,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          translations: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
+  let translatedList: string[] | null = null;
+  let usedFallback = false;
+
+  try {
+    if (missingTexts.length > 0) {
+      // Reserve gemini-4-hydrogen (20/day free tier) for reasoning tasks; use lite model for UI translation when not in cooldown
+      const ai = getGeminiExplainClient();
+      const availableTranslateModels = ai
+        ? getAvailableTextModels(['gemini-3.1-flash-lite'])
+        : [];
+
+      if (ai && availableTranslateModels.length > 0) {
+        const model = availableTranslateModels[0];
+        const promptContent = `Translate each Indonesian string in this JSON array to English following all rules:\n${JSON.stringify(missingTexts)}`;
+        const schemaConfig = {
+          systemInstruction: TRANSLATE_BATCH_SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              translations: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: ['translations'],
           },
-        },
-        required: ['translations'],
-      },
-    };
-    try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: promptContent,
-        config: {
-          ...schemaConfig,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      });
-      const parsed = JSON.parse((response.text ?? '').trim()) as { translations?: unknown };
-      if (Array.isArray(parsed.translations) && parsed.translations.length === missingTexts.length) {
-        translatedList = parsed.translations.map((c, j) =>
-          typeof c === 'string' && c.trim().length > 0 ? c.trim() : missingTexts[j],
-        );
+        };
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents: promptContent,
+            config: {
+              ...schemaConfig,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            },
+          });
+          const parsed = JSON.parse((response.text ?? '').trim()) as { translations?: unknown };
+          if (Array.isArray(parsed.translations) && parsed.translations.length === missingTexts.length) {
+            translatedList = parsed.translations.map((c, j) =>
+              typeof c === 'string' && c.trim().length > 0 ? c.trim() : missingTexts[j],
+            );
+          }
+        } catch (err) {
+          if (isGeminiQuotaError(err)) {
+            const cooldownSec = markTextModelQuotaExhausted(model, err);
+            console.info(
+              `[TranslateBatch] ${model} quota reached; pausing Gemini translation for ${cooldownSec}s and using server GTX.`,
+            );
+          } else {
+            console.info('[TranslateBatch] Gemini unavailable; using server GTX fallback.');
+          }
+        }
       }
-    } catch (err) {
-      console.warn(
-        '[TranslateBatch] Gemini unavailable, falling back to server GTX:',
-        err instanceof Error ? err.message : 'unknown error',
-      );
+
+      if (!translatedList) {
+        translatedList = await translateTextsViaGtxServer(missingTexts);
+      }
+
+      if (!translatedList) {
+        usedFallback = true;
+      }
+
+      for (let j = 0; j < missingTexts.length; j += 1) {
+        const src = missingTexts[j];
+        const candidate = translatedList?.[j];
+        const en =
+          typeof candidate === 'string' && candidate.trim().length > 0
+            ? candidate.trim().slice(0, TRANSLATE_MAX_ITEM_CHARS + 400)
+            : src;
+        if (!usedFallback) {
+          setTranslateCacheEntry(src, en);
+        }
+        const indices = missingByText.get(src) ?? [];
+        for (const idx of indices) {
+          results[idx] = en;
+        }
+        resolvers.get(src)?.(en);
+        translateInFlight.delete(src);
+      }
+    }
+  } finally {
+    // Ensure no waiting requests hang even if an unexpected error occurred
+    for (const src of missingTexts) {
+      if (translateInFlight.has(src)) {
+        resolvers.get(src)?.(src);
+        translateInFlight.delete(src);
+      }
     }
   }
 
-  if (!translatedList) {
-    translatedList = await translateTextsViaGtxServer(missingTexts);
+  if (awaitedInFlight.size > 0) {
+    const resolvedEntries = await Promise.all(
+      Array.from(awaitedInFlight.entries()).map(async ([src, p]) => [src, await p] as const),
+    );
+    for (const [src, en] of resolvedEntries) {
+      const indices = missingByText.get(src) ?? [];
+      for (const idx of indices) {
+        results[idx] = en;
+      }
+    }
   }
 
-  if (!translatedList) {
-    // Graceful degradation: never emit noisy 503 console errors when external translators are unreachable
+  if (usedFallback) {
     const fallbackOut = normalizedTexts.map((src, i) => results[i] ?? src);
     res.setHeader('X-Translate-Cache', 'BYPASS');
     res.status(200).json({ translations: fallbackOut, fallback: true });
     return;
   }
 
-  for (let j = 0; j < missingIndices.length; j += 1) {
-    const idx = missingIndices[j];
-    const src = missingTexts[j];
-    const candidate = translatedList[j];
-    const en =
-      typeof candidate === 'string' && candidate.trim().length > 0
-        ? candidate.trim().slice(0, TRANSLATE_MAX_ITEM_CHARS + 400)
-        : src;
-    results[idx] = en;
-    setTranslateCacheEntry(src, en);
-  }
-
-  res.setHeader('X-Translate-Cache', 'MISS');
+  res.setHeader('X-Translate-Cache', missingTexts.length === 0 ? 'HIT' : 'MISS');
   res.status(200).json({ translations: results });
 }
 
@@ -1427,7 +1607,7 @@ function runCatboxKeepAliveIfDue(force = false): {
 
 // Local disk cache for Google Drive fallback Choukai audio files (N1)
 const AUDIO_CACHE_DIR = path.join(os.tmpdir(), 'utamago-audio-cache');
-const AUDIO_CACHE_MAX_BYTES = 180 * 1024 * 1024; // Keep cache <= 180 MB (safe for Cloud Run tmpfs)
+const AUDIO_CACHE_MAX_BYTES = 90 * 1024 * 1024; // Keep cache <= 90 MB (safe for Cloud Run tmpfs RAM)
 // Cap every HTTP 206 chunk to 1 MB so 40-48 MB Choukai MP3s stay far below Cloud Run's 32 MB cap
 // and respond rapidly over mobile & reverse-proxy connections.
 const MAX_RANGE_CHUNK_BYTES = 1024 * 1024;
@@ -2707,8 +2887,16 @@ function handleLocalOrPracticeChoukaiAudio(
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   const port = Number.parseInt(process.env.PORT ?? '3000', 10) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
@@ -2736,9 +2924,16 @@ async function startServer() {
   type ServerFeedbackScreen =
     | 'home'
     | 'anki'
+    | 'kana'
+    | 'fondasi'
+    | 'kanji'
+    | 'kosakata'
+    | 'bunpou'
+    | 'reading'
     | 'learn'
     | 'challenge'
     | 'tryout'
+    | 'tools'
     | 'profile'
     | 'other';
   type ServerFeedbackStatus = 'open' | 'reviewed' | 'resolved';
@@ -2777,9 +2972,16 @@ async function startServer() {
   const FEEDBACK_ALLOWED_SCREENS = new Set<ServerFeedbackScreen>([
     'home',
     'anki',
+    'kana',
+    'fondasi',
+    'kanji',
+    'kosakata',
+    'bunpou',
+    'reading',
     'learn',
     'challenge',
     'tryout',
+    'tools',
     'profile',
     'other',
   ]);
@@ -2795,7 +2997,7 @@ async function startServer() {
     'N2',
     'N1',
   ]);
-  const FEEDBACK_MAX_STORED_ITEMS = 500;
+  const FEEDBACK_MAX_STORED_ITEMS = 120;
   const FEEDBACK_MAX_SCREENSHOT_CHARS = 260_000;
   const FEEDBACK_SUBMIT_WINDOW_MS = 15 * 60 * 1000;
   const FEEDBACK_SUBMIT_MAX_PER_IP = 15;
@@ -2823,7 +3025,7 @@ async function startServer() {
 
   function atomicWriteJson(filePath: string, data: unknown): void {
     const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), {
+    fs.writeFileSync(tmpPath, JSON.stringify(data), {
       encoding: 'utf8',
       mode: 0o600,
     });
@@ -2996,6 +3198,9 @@ async function startServer() {
       map.set(key, recent);
     } else {
       map.delete(key);
+    }
+    if (map.size > 500) {
+      pruneRateBucketMap(map, windowMs);
     }
     return true;
   }
@@ -3404,43 +3609,6 @@ async function startServer() {
     handleLocalOrPracticeChoukaiAudio(req, res, 'n2-1');
   });
 
-  // Serve vertical promo MP4s with byte-range streaming & optional 1-click download
-  const makePromoVideoHandler = (fileName: string, downloadName: string) => (req: Request, res: Response) => {
-    const mediaPath = path.resolve(process.cwd(), 'media/promo', fileName);
-    const pubPath = path.resolve(process.cwd(), 'public/promo', fileName);
-    const prodPath = path.resolve(process.cwd(), 'dist/promo', fileName);
-    const filePath = fs.existsSync(mediaPath)
-      ? mediaPath
-      : fs.existsSync(pubPath)
-        ? pubPath
-        : prodPath;
-    if (!fs.existsSync(filePath)) {
-      res.status(404).type('text/plain').send('Promo video not found.');
-      return;
-    }
-    res.setHeader('Content-Type', 'video/mp4');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    if (String(req.query.download ?? '') === '1') {
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename="${downloadName}"`,
-      );
-    }
-    res.sendFile(filePath);
-  };
-  const servePromoVideo30s = makePromoVideoHandler(
-    'utamago-beta-30s.mp4',
-    'UtamaGo-Promo-Beta-30s.mp4',
-  );
-  const servePromoVideo45s = makePromoVideoHandler(
-    'utamago-promo-45s.mp4',
-    'UtamaGo-Promo-Interaktif-45s.mp4',
-  );
-  app.get('/promo/utamago-beta-30s.mp4', servePromoVideo30s);
-  app.head('/promo/utamago-beta-30s.mp4', servePromoVideo30s);
-  app.get('/promo/utamago-promo-45s.mp4', servePromoVideo45s);
-  app.head('/promo/utamago-promo-45s.mp4', servePromoVideo45s);
-
   // Public standalone legal & compliance pages required by Google Play Console
   const renderLegalDocumentHtml = (opts: {
     title: string;
@@ -3586,7 +3754,7 @@ async function startServer() {
   </head>
   <body>
     <main>
-      <a class="brand" href="/">Utama<span>Go!</span> <span class="version">v1.0.0</span></a>
+      <a class="brand" href="/">Utama<span>Go!</span> <span class="version">v1.3.0</span></a>
       <h1>${opts.heading}</h1>
       <p class="meta">${opts.updatedLabel}</p>
       ${opts.bodyHtml}
@@ -3605,9 +3773,9 @@ async function startServer() {
   const READING_NEWS_CACHE_TTL_MS = 15 * 60 * 1000;
   const READING_NEWS_MAX_CACHE_ENTRIES = 12;
   const READING_ARTICLE_CACHE_TTL_MS = 60 * 60 * 1000;
-  const READING_ARTICLE_MAX_CACHE_ENTRIES = 120;
+  const READING_ARTICLE_MAX_CACHE_ENTRIES = 80;
   const READING_QUIZ_CACHE_TTL_MS = READING_CYCLE_MS;
-  const READING_QUIZ_MAX_CACHE_ENTRIES = 300;
+  const READING_QUIZ_MAX_CACHE_ENTRIES = 120;
   const READING_NEWS_MAX_BYTES = 2 * 1024 * 1024;
   const READING_ARTICLE_MAX_BYTES = 1_500_000;
   const READING_NEWS_RATE_WINDOW_MS = 60_000;
@@ -3647,11 +3815,7 @@ async function startServer() {
     recent.push(now);
     buckets.set(ip, recent);
     if (buckets.size > 500) {
-      for (const [key, timestamps] of buckets.entries()) {
-        const kept = timestamps.filter((t) => t > cutoff);
-        if (kept.length === 0) buckets.delete(key);
-        else buckets.set(key, kept);
-      }
+      pruneRateBucketMap(buckets, READING_NEWS_RATE_WINDOW_MS);
     }
     return true;
   }
@@ -4153,25 +4317,55 @@ async function startServer() {
       required: ['summary', 'keyVocab', 'questions'],
     };
 
+    const quizSystemInstruction = [
+      'You are an authentic JLPT Japanese reading comprehension (読解) exam author.',
+      'MANDATORY LANGUAGE SEPARATION:',
+      '- Every `questionJa` and EVERY item in `options` (all 4 choices) MUST be written in natural Japanese (日本語のみ).',
+      '- NEVER write `options` in Indonesian or English, and NEVER append Indonesian/English translations in parentheses inside `options`.',
+      `- Write ONLY \`summary\`, \`questionTranslation\`, \`keyVocab[].meaning\`, and \`explanation\` in ${lang === 'en' ? 'clear, natural English' : 'bahasa Indonesia yang natural dan ringkas'}.`,
+      'Mini format example for one question item:',
+      lang === 'en'
+        ? '{"questionJa":"筆者が一番伝えたいことは何ですか。","questionTranslation":"What is the main point the author wants to convey?","options":["毎日少しずつの練習が大切だ。","高い道具を買う必要がある。","一人で勉強する方がいい。","すぐに結果が出ると約束できる。"],"correctIndex":0,"explanation":"The article emphasizes daily consistent practice."}'
+        : '{"questionJa":"筆者が一番伝えたいことは何ですか。","questionTranslation":"Apa pesan utama yang ingin disampaikan penulis?","options":["毎日少しずつの練習が大切だ。","高い道具を買う必要がある。","一人で勉強する方がいい。","すぐに結果が出ると約束できる。"],"correctIndex":0,"explanation":"Artikel menekankan pentingnya latihan rutin setiap hari."}',
+    ].join('\n');
+
     const isJapaneseChoiceText = (text: string): boolean => {
-      const jpChars = (text.match(/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/g) ?? []).length;
-      const latinChars = (text.match(/[A-Za-z]/g) ?? []).length;
-      return jpChars >= 2 && jpChars >= latinChars;
+      const trimmed = text.trim();
+      if (!trimmed) return false;
+      const jpChars = (
+        trimmed.match(/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3005\u30FC]/g) ?? []
+      ).length;
+      const allLatinLetters = (trimmed.match(/[A-Za-z]/g) ?? []).length;
+      const hasDigit = /\d/.test(trimmed);
+
+      // Allow purely numeric / date / percentage options (e.g., "2026", "35%", "1,500")
+      if (jpChars === 0) {
+        return hasDigit && allLatinLetters === 0;
+      }
+
+      // Count Latin words containing lowercase letters (Indonesian/English prose),
+      // while allowing uppercase acronyms (AI, NHK, GDP, SNS, UNESCO, G7, COVID-19).
+      const proseWords = trimmed.match(/[A-Za-z]*[a-z][A-Za-z]*/g) ?? [];
+      const proseLatinChars = proseWords.reduce((sum, w) => sum + w.length, 0);
+      if (proseWords.length >= 2) return false;
+      if (proseWords.length === 1 && proseLatinChars > Math.max(8, jpChars * 2)) {
+        return false;
+      }
+      return true;
     };
 
     const generateQuizWithModel = async (
-      model: 'gemini-4-hydrogen' | 'gemini-3.1-flash-lite',
+      model: GeminiTextModel,
+      extraReminder?: string,
     ): Promise<ArticleStudyPackResponse | null> => {
       const response = await withTimeout(
         ai.models.generateContent({
           model,
-          contents: prompt,
+          contents: extraReminder ? `${prompt}\n\n${extraReminder}` : prompt,
           config: {
+            systemInstruction: quizSystemInstruction,
             thinkingConfig: {
-              thinkingLevel:
-                model === 'gemini-3.1-flash-lite'
-                  ? ThinkingLevel.MINIMAL
-                  : ThinkingLevel.LOW,
+              thinkingLevel: ThinkingLevel.LOW,
             },
             responseMimeType: 'application/json',
             responseSchema: quizResponseSchema,
@@ -4193,7 +4387,7 @@ async function startServer() {
       });
       if (!sanitized) return null;
 
-      // Guarantee all answer choices are actually written in Japanese (never Indonesian/English)
+      // Guarantee all answer choices are actually written in Japanese (never Indonesian/English prose)
       const allOptionsJapanese = sanitized.questions.every((q) =>
         q.options.every((opt) => isJapaneseChoiceText(opt)),
       );
@@ -4207,30 +4401,52 @@ async function startServer() {
       let sanitized: ArticleStudyPackResponse | null = null;
       let lastErr: unknown = null;
 
-      // Try free-tier primary model, then seamlessly fall back to gemini-3.1-flash-lite (separate quota pool)
-      const modelOrder: Array<'gemini-4-hydrogen' | 'gemini-3.1-flash-lite'> = [
+      // Try free-tier primary model, then seamlessly fall back to secondary model (skipping models in quota cooldown)
+      const preferredOrder: readonly GeminiTextModel[] = [
         'gemini-3.1-flash-lite',
         'gemini-4-hydrogen',
       ];
+      const modelOrder = getAvailableTextModels(preferredOrder);
+      if (modelOrder.length === 0) {
+        throw new Error('RESOURCE_EXHAUSTED: All quiz text models are in quota cooldown');
+      }
 
-      for (const model of modelOrder) {
+      const attempts: Array<{ model: GeminiTextModel; reminder?: string }> = modelOrder.map(
+        (model) => ({ model }),
+      );
+      // If only one model is currently off cooldown, allow one corrective retry before giving up
+      if (attempts.length === 1) {
+        attempts.push({
+          model: attempts[0].model,
+          reminder:
+            'CRITICAL CORRECTION: Every single string inside `options` MUST be written purely in Japanese (日本語のみ, Hiragana/Katakana/Kanji). Do NOT write any Indonesian or English words inside `options`.',
+        });
+      }
+
+      for (const attempt of attempts) {
         try {
-          sanitized = await generateQuizWithModel(model);
+          sanitized = await generateQuizWithModel(attempt.model, attempt.reminder);
           if (sanitized) break;
         } catch (err) {
           lastErr = err;
           const msg = err instanceof Error ? err.message : String(err);
-          console.warn(
-            `[ReadingNewsQuiz] ${model} failed, trying fallback if available:`,
-            msg.slice(0, 180),
-          );
+          if (isGeminiQuotaError(err)) {
+            const cooldownSec = markTextModelQuotaExhausted(attempt.model, err);
+            console.info(
+              `[ReadingNewsQuiz] ${attempt.model} quota reached; cooling down ${cooldownSec}s and trying fallback.`,
+            );
+          } else {
+            console.info(
+              `[ReadingNewsQuiz] ${attempt.model} attempt skipped (${msg.slice(0, 120)}); trying next candidate.`,
+            );
+          }
           if (
             msg.includes('API_KEY_INVALID') ||
             msg.includes('PERMISSION_DENIED')
           ) {
             throw err;
           }
-          await new Promise((resolve) => setTimeout(resolve, 450));
+          await new Promise((resolve) => setTimeout(resolve, 350));
         }
       }
 
@@ -4304,6 +4520,199 @@ async function startServer() {
     }
   });
 
+  // On-demand contextual vocabulary lookup for clickable difficult words in Materi Bacaan
+  const readingVocabLookupCache = new Map<
+    string,
+    {
+      expiresAt: number;
+      payload: {
+        word: string;
+        reading: string;
+        meaning: string;
+        partOfSpeech?: string;
+        jlptLevel?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+      };
+    }
+  >();
+  const readingVocabLookupRateBuckets = new Map<string, number[]>();
+
+  app.post(
+    '/api/reading-news/lookup',
+    express.json({ limit: '16kb' }),
+    async (req: Request, res: Response) => {
+      const clientIp = getClientIp(req);
+      if (
+        !checkBucketRateLimit(
+          readingVocabLookupRateBuckets,
+          clientIp,
+          60,
+        )
+      ) {
+        res.status(429).json({
+          error: 'Terlalu banyak permintaan kamus bacaan. Tunggu sebentar.',
+        });
+        return;
+      }
+
+      const body = req.body as Record<string, unknown> | undefined;
+      const word = typeof body?.word === 'string' ? body.word.trim() : '';
+      const readingHint =
+        typeof body?.reading === 'string' ? body.reading.trim().slice(0, 80) : '';
+      const context =
+        typeof body?.context === 'string' ? body.context.trim().slice(0, 220) : '';
+      const rawLang =
+        typeof body?.lang === 'string' ? body.lang.trim().toLowerCase() : 'id';
+      const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
+
+      if (!word || word.length > 60) {
+        res.status(400).json({ error: 'Kata tidak valid untuk dicari.' });
+        return;
+      }
+
+      const cacheKey = `${word}::${lang}`;
+      const cached = readingVocabLookupCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.status(200).json(cached.payload);
+        return;
+      }
+
+      const storeAndRespond = (payload: {
+        word: string;
+        reading: string;
+        meaning: string;
+        partOfSpeech?: string;
+        jlptLevel?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+      }) => {
+        if (readingVocabLookupCache.size >= 600) {
+          const oldest = readingVocabLookupCache.keys().next().value;
+          if (oldest) readingVocabLookupCache.delete(oldest);
+        }
+        readingVocabLookupCache.set(cacheKey, {
+          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+          payload,
+        });
+        res.status(200).json(payload);
+      };
+
+      const ai = getGeminiExplainClient();
+      if (ai) {
+        try {
+          const prompt = [
+            `Berikan arti singkat dan akurat untuk kosakata bahasa Jepang berikut${
+              lang === 'en' ? ' dalam bahasa Inggris' : ' dalam bahasa Indonesia'
+            }.`,
+            `Kata: ${word}`,
+            readingHint ? `Petunjuk bacaan: ${readingHint}` : '',
+            context ? `Konteks kalimat: ${context}` : '',
+            'Aturan:',
+            '- reading: tulis dalam hiragana polos (jika katakana, tetap katakana).',
+            lang === 'en'
+              ? '- meaning: clear, concise English meaning (max 12 words).'
+              : '- meaning: arti bahasa Indonesia yang jelas dan ringkas (maks 12 kata).',
+            lang === 'en'
+              ? '- partOfSpeech: short label like Noun, Verb, Adjective, Adverb, Proper Noun.'
+              : '- partOfSpeech: label singkat seperti Kata benda, Kata kerja, Kata sifat, Nama tempat/orang.',
+            '- jlptLevel: pilih salah satu dari N5, N4, N3, N2, N1 (estimasi terdekat).',
+          ]
+            .filter(Boolean)
+            .join('\n');
+
+          const rawJson = await generateGeminiJsonWithFallback(
+            ai,
+            prompt,
+            {
+              type: Type.OBJECT,
+              properties: {
+                reading: { type: Type.STRING },
+                meaning: { type: Type.STRING },
+                partOfSpeech: { type: Type.STRING },
+                jlptLevel: { type: Type.STRING },
+              },
+              required: ['reading', 'meaning'],
+            },
+            12_000,
+            'ReadingVocabLookup',
+          );
+
+          const parsed = parseModelJsonObject<{
+            reading?: string;
+            meaning?: string;
+            partOfSpeech?: string;
+            jlptLevel?: string;
+          }>(rawJson);
+
+          const meaning =
+            typeof parsed.meaning === 'string'
+              ? sanitizeAiSlopText(parsed.meaning.trim(), 180)
+              : '';
+          if (meaning) {
+            const rawJlpt =
+              typeof parsed.jlptLevel === 'string'
+                ? parsed.jlptLevel.trim().toUpperCase()
+                : '';
+            const jlptLevel = ALLOWED_READING_LEVELS.has(rawJlpt)
+              ? (rawJlpt as 'N5' | 'N4' | 'N3' | 'N2' | 'N1')
+              : undefined;
+            storeAndRespond({
+              word,
+              reading:
+                (typeof parsed.reading === 'string'
+                  ? parsed.reading.trim().slice(0, 80)
+                  : '') || readingHint,
+              meaning,
+              partOfSpeech:
+                typeof parsed.partOfSpeech === 'string'
+                  ? parsed.partOfSpeech.trim().slice(0, 60)
+                  : undefined,
+              jlptLevel,
+            });
+            return;
+          }
+        } catch {
+          // Quietly fall back to GTX below
+        }
+      }
+
+      // Reliable zero-quota fallback via Google Translate GTX
+      try {
+        const gtxUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=${lang}&dt=t&q=${encodeURIComponent(word)}`;
+        const gtxRes = await withTimeout(
+          fetch(gtxUrl),
+          6000,
+          'ReadingVocabLookup GTX',
+        );
+        if (gtxRes.ok) {
+          const gtxJson = (await gtxRes.json()) as unknown;
+          const segments = Array.isArray(gtxJson) && Array.isArray(gtxJson[0])
+            ? (gtxJson[0] as unknown[])
+            : [];
+          const translated = segments
+            .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+            .join('')
+            .trim();
+          if (translated) {
+            storeAndRespond({
+              word,
+              reading: readingHint,
+              meaning: translated.slice(0, 180),
+              partOfSpeech: lang === 'en' ? 'Vocabulary' : 'Kosakata',
+            });
+            return;
+          }
+        }
+      } catch {
+        // Fall through to 502 error
+      }
+
+      res.status(502).json({
+        error:
+          lang === 'en'
+            ? 'Could not look up the meaning right now. Please try again.'
+            : 'Arti kosakata belum dapat diambil saat ini. Coba lagi sebentar.',
+      });
+    },
+  );
+
   // =========================================================================
   // 3-Day Curated Reading Batch Engine (Download -> Sort N5-N1 -> Auto-Adapt)
   // Formula: X = 3 days x 2 articles/day = 6 articles per JLPT level (30 total)
@@ -4375,10 +4784,14 @@ async function startServer() {
     timeoutMs: number,
     label: string,
   ): Promise<string> {
-    const models: Array<'gemini-3.1-flash-lite' | 'gemini-4-hydrogen'> = [
+    const preferredModels: readonly GeminiTextModel[] = [
       'gemini-3.1-flash-lite',
       'gemini-4-hydrogen',
     ];
+    const models = getAvailableTextModels(preferredModels);
+    if (models.length === 0) {
+      throw new Error(`${label}: RESOURCE_EXHAUSTED (models in quota cooldown)`);
+    }
     let lastErr: unknown = null;
     for (const model of models) {
       try {
@@ -4406,7 +4819,14 @@ async function startServer() {
       } catch (err) {
         lastErr = err;
         const msg = err instanceof Error ? err.message : String(err);
-        console.warn(`[ReadingBatch] ${label} (${model}) failed:`, msg.slice(0, 160));
+        if (isGeminiQuotaError(err)) {
+          const cooldownSec = markTextModelQuotaExhausted(model, err);
+          console.info(
+            `[ReadingBatch] ${label} (${model}) quota reached; cooling down ${cooldownSec}s.`,
+          );
+        } else {
+          console.warn(`[ReadingBatch] ${label} (${model}) failed:`, msg.slice(0, 160));
+        }
         if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
           throw err;
         }
@@ -5005,6 +5425,33 @@ async function startServer() {
       }
     }
 
+    // Guarantee N5 and N4 articles ALWAYS have furigana (<ruby>) even if a raw non-yasashii
+    // article was assigned directly to buckets.N5 or buckets.N4
+    if (ai) {
+      for (const beginnerLevel of ['N5', 'N4'] as const) {
+        const missingFurigana = levels[beginnerLevel].filter(
+          (art) => !art.hasFurigana,
+        );
+        if (missingFurigana.length === 0) continue;
+
+        const furiganaPlans = missingFurigana.map((art) => ({
+          donor: art,
+          donorLevel: art.originalLevel,
+          targetLevel: beginnerLevel,
+        }));
+        const enrichedMap = await adaptBatchForLevel(
+          ai,
+          furiganaPlans,
+          beginnerLevel,
+        );
+        if (enrichedMap.size > 0) {
+          levels[beginnerLevel] = levels[beginnerLevel].map(
+            (art) => enrichedMap.get(art.id) ?? art,
+          );
+        }
+      }
+    }
+
     const nowDate = new Date();
     const batch: ReadingBatchStore = {
       version: READING_BATCH_VERSION,
@@ -5338,6 +5785,7 @@ export class ErrorOverlay extends HTMLElement {}
     ]);
     app.use(
       express.static(distDir, {
+        index: false,
         setHeaders(res, filePath) {
           const base = path.basename(filePath);
           if (NO_CACHE_FILES.has(base) || base.startsWith('workbox-')) {
@@ -5358,6 +5806,8 @@ export class ErrorOverlay extends HTMLElement {}
         },
       }),
     );
+
+    let cachedDistHtml: string | null = null;
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         next();
@@ -5366,7 +5816,42 @@ export class ErrorOverlay extends HTMLElement {}
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-      res.sendFile(path.join(distDir, 'index.html'));
+
+      const indexPath = path.join(distDir, 'index.html');
+      try {
+        if (cachedDistHtml === null) {
+          cachedDistHtml = fs.readFileSync(indexPath, 'utf8');
+        }
+        const envBase = (process.env.APP_URL ?? '').trim().replace(/\/+$/, '');
+        const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https')
+          .split(',')[0]
+          .trim();
+        const host = String(req.headers['x-forwarded-host'] ?? req.get('host') ?? '')
+          .split(',')[0]
+          .trim();
+        const origin =
+          envBase && /^https?:\/\//i.test(envBase)
+            ? envBase
+            : host && /^[a-z0-9.-]+(?::\d+)?$/i.test(host)
+              ? `${proto === 'http' ? 'http' : 'https'}://${host}`
+              : '';
+
+        if (origin) {
+          const safeOrigin = origin.replace(/"/g, '&quot;');
+          const ogImageAbs = `${safeOrigin}/og-card.jpg`;
+          const html = cachedDistHtml
+            .replace(/content="\/og-card\.jpg"/g, `content="${ogImageAbs}"`)
+            .replace(
+              '<meta property="og:type" content="website" />',
+              `<meta property="og:type" content="website" />\n    <meta property="og:url" content="${safeOrigin}/" />\n    <link rel="canonical" href="${safeOrigin}/" />`,
+            );
+          res.type('text/html; charset=utf-8').send(html);
+          return;
+        }
+      } catch {
+        // Fallback to raw sendFile below
+      }
+      res.sendFile(indexPath);
     });
   }
 
@@ -5380,6 +5865,47 @@ export class ErrorOverlay extends HTMLElement {}
     setInterval(() => {
       runCatboxKeepAliveIfDue(false);
     }, CATBOX_KEEPALIVE_CHECK_MS).unref();
+
+    // Periodic lightweight RAM & /tmp cache sweep every 10 minutes so public traffic
+    // never causes unbounded memory or tmpfs growth on Cloud Run containers.
+    setInterval(() => {
+      const now = Date.now();
+      pruneRateBucketMap(ttsRateLimitBuckets, TTS_RATE_LIMIT_WINDOW_MS);
+      pruneRateBucketMap(explainRateLimitBuckets, EXPLAIN_RATE_LIMIT_WINDOW_MS);
+      pruneRateBucketMap(translateRateBuckets, TRANSLATE_RATE_LIMIT_WINDOW_MS);
+      pruneRateBucketMap(adminLoginFailures, ADMIN_LOGIN_WINDOW_MS);
+      pruneRateBucketMap(feedbackSubmitBuckets, FEEDBACK_SUBMIT_WINDOW_MS);
+      pruneRateBucketMap(readingNewsRateBuckets, READING_NEWS_RATE_WINDOW_MS);
+      pruneRateBucketMap(readingQuizRateBuckets, READING_NEWS_RATE_WINDOW_MS);
+      pruneRateBucketMap(
+        readingVocabLookupRateBuckets,
+        READING_NEWS_RATE_WINDOW_MS,
+      );
+      for (const [k, v] of readingNewsCache.entries()) {
+        if (v.expiresAt <= now) readingNewsCache.delete(k);
+      }
+      for (const [k, v] of readingArticleCache.entries()) {
+        if (v.expiresAt <= now) readingArticleCache.delete(k);
+      }
+      for (const [k, v] of readingQuizCache.entries()) {
+        if (v.expiresAt <= now) readingQuizCache.delete(k);
+      }
+      for (const [k, v] of readingVocabLookupCache.entries()) {
+        if (v.expiresAt <= now) readingVocabLookupCache.delete(k);
+      }
+      for (const [k, v] of resolvedDriveUrlCache.entries()) {
+        if (v.expiresAt <= now) resolvedDriveUrlCache.delete(k);
+      }
+      while (resolvedDriveUrlCache.size > 60) {
+        const oldest = resolvedDriveUrlCache.keys().next().value;
+        if (oldest === undefined) break;
+        resolvedDriveUrlCache.delete(oldest);
+      }
+      for (const [k, v] of adminSessions.entries()) {
+        if (v.expiresAtMs <= now) adminSessions.delete(k);
+      }
+      pruneAudioCacheIfNeeded();
+    }, 10 * 60 * 1000).unref();
   });
 }
 

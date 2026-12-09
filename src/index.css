@@ -45,9 +45,9 @@ html.dark,
   --m3-surface-container-high: #2d2e37;
   --m3-on-surface: #f4f3ef;
   --m3-on-surface-variant: #b3b1ac;
-  --m3-primary: #ef4444;
-  --m3-primary-hover: #dc2626;
-  --m3-on-primary: #ffffff;
+  --m3-primary: #f87171;
+  --m3-primary-hover: #fca5a5;
+  --m3-on-primary: #1f0708;
   --m3-primary-container: #3a1719;
   --m3-on-primary-container: #fecaca;
   --m3-secondary-container: #262730;
@@ -257,17 +257,17 @@ select:focus-visible {
 
 .utamago-wave-bar {
   transform-origin: bottom center;
-  animation: utamago-wave 760ms ease-in-out infinite;
+  animation: utamago-wave 0.76s ease-in-out infinite;
 }
 
 .utamago-wave-bar-delay-1 {
   transform-origin: bottom center;
-  animation: utamago-wave 640ms ease-in-out 180ms infinite;
+  animation: utamago-wave 0.64s ease-in-out 0.18s infinite;
 }
 
 .utamago-wave-bar-delay-2 {
   transform-origin: bottom center;
-  animation: utamago-wave 820ms ease-in-out 340ms infinite;
+  animation: utamago-wave 0.82s ease-in-out 0.34s infinite;
 }
 
 @keyframes utamago-hit-shake {
@@ -626,28 +626,43 @@ select:focus-visible {
 
 .utamago-mascot-angry {
   transform-origin: center bottom;
-  animation: utamago-mascot-angry 480ms ease-in-out infinite;
+  animation: utamago-mascot-angry 0.48s ease-in-out infinite;
   filter: saturate(1.22) contrast(1.03);
+}
+
+.utamago-mascot-idle:hover,
+.utamago-mascot-happy:hover,
+.utamago-mascot-sleepy:hover,
+.utamago-mascot-gloomy:hover,
+.utamago-mascot-sick:hover,
+.utamago-mascot-angry:hover,
+.utamago-mascot-idle:focus-within,
+.utamago-mascot-happy:focus-within,
+.utamago-mascot-sleepy:focus-within,
+.utamago-mascot-gloomy:focus-within,
+.utamago-mascot-sick:focus-within,
+.utamago-mascot-angry:focus-within {
+  animation-play-state: paused;
 }
 
 .utamago-mascot-hop {
   transform-origin: center bottom;
-  animation: utamago-mascot-hop 420ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  animation: utamago-mascot-hop 280ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
 .utamago-mascot-wave {
   transform-origin: center bottom;
-  animation: utamago-mascot-wave 760ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  animation: utamago-mascot-wave 300ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
 .utamago-mascot-wave-hand {
   transform-origin: 20% 82%;
-  animation: utamago-mascot-wave-hand 780ms ease-in-out 1 forwards;
+  animation: utamago-mascot-wave-hand 300ms ease-in-out 1 forwards;
 }
 
 .utamago-mascot-spin {
   transform-origin: center center;
-  animation: utamago-mascot-spin 580ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  animation: utamago-mascot-spin 300ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
 .utamago-mascot-zzz {
@@ -655,7 +670,7 @@ select:focus-visible {
 }
 
 .utamago-mascot-angry-vein {
-  animation: utamago-mascot-angry-vein 520ms ease-in-out infinite;
+  animation: utamago-mascot-angry-vein 0.52s ease-in-out infinite;
 }
 
 .utamago-mascot-steam {
@@ -675,7 +690,7 @@ select:focus-visible {
 }
 
 .utamago-mascot-heart {
-  animation: utamago-mascot-heart 720ms ease-out 1 forwards;
+  animation: utamago-mascot-heart 300ms ease-out 1 forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
