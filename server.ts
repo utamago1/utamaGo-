@@ -3068,9 +3068,10 @@ async function startServer() {
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob: https:",
-        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
-        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-        "media-src 'self' blob: data:",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://files.catbox.moe https://fonts.googleapis.com https://fonts.gstatic.com",
+        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://drive.google.com",
+        "media-src 'self' blob: data: https:",
+        "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
@@ -5151,10 +5152,10 @@ async function startServer() {
     }
   }
 
-  function loadReadingBatchFromDisk(): ReadingBatchStore | null {
+  function parseReadingBatchFile(filePath: string): ReadingBatchStore | null {
     try {
-      if (!fs.existsSync(READING_BATCH_FILE_PATH)) return null;
-      const raw = fs.readFileSync(READING_BATCH_FILE_PATH, 'utf8');
+      if (!fs.existsSync(filePath)) return null;
+      const raw = fs.readFileSync(filePath, 'utf8');
       const parsed = JSON.parse(raw) as Partial<ReadingBatchStore>;
       if (
         parsed.version !== READING_BATCH_VERSION ||
@@ -5171,6 +5172,22 @@ async function startServer() {
     } catch {
       return null;
     }
+  }
+
+  function loadReadingBatchFromDisk(): ReadingBatchStore | null {
+    const primary = parseReadingBatchFile(READING_BATCH_FILE_PATH);
+    if (primary) return primary;
+
+    // Fallback to bundled seed snapshot so cold starts serve reading articles immediately
+    const seedCandidates = [
+      path.resolve(process.cwd(), 'public', 'data', 'reading-batch-seed.json'),
+      path.resolve(process.cwd(), 'dist', 'data', 'reading-batch-seed.json'),
+    ];
+    for (const candidate of seedCandidates) {
+      const seed = parseReadingBatchFile(candidate);
+      if (seed) return seed;
+    }
+    return null;
   }
 
   function saveReadingBatchToDisk(batch: ReadingBatchStore): void {
@@ -5791,14 +5808,19 @@ async function startServer() {
       });
     }
 
-    try {
-      return await activeReadingBatchPromise;
-    } catch (err) {
-      if (activeReadingBatch) {
-        return activeReadingBatch;
-      }
-      throw err;
+    // Stale-while-revalidate: if we already have a persisted or bundled seed batch,
+    // return it immediately so requests never hang 30-60s waiting for RSS + Gemini.
+    if (activeReadingBatch) {
+      void activeReadingBatchPromise.catch((err) => {
+        console.warn(
+          '[ReadingBatch] Background refresh failed; keeping cached batch:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+      });
+      return activeReadingBatch;
     }
+
+    return await activeReadingBatchPromise;
   }
 
   // Hydrate persisted 3-day batch on startup and auto-refresh every 3 days (checked hourly)

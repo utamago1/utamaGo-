@@ -431,24 +431,82 @@ export function LiveJapaneseNewsReader({
       setIsLoadingBatch(true);
       setBatchError(null);
       try {
-        const res = await fetch(
-          `/api/reading-batch?level=${encodeURIComponent(selectedLevel)}`,
-          { signal },
-        );
-        const data = await parseJsonSafe<
-          ReadingLevelBatchResponse | { error?: string }
-        >(res);
-        if (!res.ok || !data || !('items' in data)) {
+        let resolvedBatch: ReadingLevelBatchResponse | null = null;
+        let apiErrorMessage: string | null = null;
+
+        try {
+          const res = await fetch(
+            `/api/reading-batch?level=${encodeURIComponent(selectedLevel)}`,
+            { signal },
+          );
+          const data = await parseJsonSafe<
+            ReadingLevelBatchResponse | { error?: string }
+          >(res);
+          if (res.ok && data && 'items' in data && Array.isArray(data.items)) {
+            resolvedBatch = data;
+          } else if (data && 'error' in data && data.error) {
+            apiErrorMessage = data.error;
+          }
+        } catch (apiErr) {
+          if ((apiErr as { name?: string })?.name === 'AbortError') throw apiErr;
+        }
+
+        // Seamless fallback to bundled reading snapshot (covers static hosting, offline PWA, and cold starts)
+        if (!resolvedBatch) {
+          try {
+            const seedRes = await fetch('/data/reading-batch-seed.json', {
+              signal,
+            });
+            const seed = await parseJsonSafe<{
+              batchId?: string;
+              generatedAt?: string;
+              nextRefreshAt?: string;
+              cycleDays?: number;
+              articlesPerDay?: number;
+              targetPerLevel?: number;
+              levels?: Partial<Record<JlptLevel, CuratedReadingArticle[]>>;
+            }>(seedRes);
+            const seedItems = seed?.levels?.[selectedLevel];
+            if (seedRes.ok && seed && Array.isArray(seedItems) && seedItems.length > 0) {
+              resolvedBatch = {
+                batchId: seed.batchId ?? 'seed-batch',
+                level: selectedLevel,
+                generatedAt: seed.generatedAt ?? new Date().toISOString(),
+                nextRefreshAt:
+                  seed.nextRefreshAt ??
+                  new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                cycleDays: seed.cycleDays ?? 3,
+                articlesPerDay: seed.articlesPerDay ?? 2,
+                targetPerLevel: seed.targetPerLevel ?? seedItems.length,
+                levelCounts: {
+                  N5: seed.levels?.N5?.length ?? 0,
+                  N4: seed.levels?.N4?.length ?? 0,
+                  N3: seed.levels?.N3?.length ?? 0,
+                  N2: seed.levels?.N2?.length ?? 0,
+                  N1: seed.levels?.N1?.length ?? 0,
+                },
+                items: seedItems,
+              };
+            }
+          } catch (seedErr) {
+            if ((seedErr as { name?: string })?.name === 'AbortError') {
+              throw seedErr;
+            }
+          }
+        }
+
+        if (!resolvedBatch) {
           throw new Error(
-            (data && 'error' in data && data.error) ||
+            apiErrorMessage ||
               t(
                 'Paket bacaan 3 hari sedang disiapkan. Coba muat ulang sebentar lagi.',
                 'The 3-day reading batch is being prepared. Please retry shortly.',
               ),
           );
         }
-        batchCacheRef.current.set(selectedLevel, data);
-        setBatchData(data);
+
+        batchCacheRef.current.set(selectedLevel, resolvedBatch);
+        setBatchData(resolvedBatch);
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
         setBatchError(

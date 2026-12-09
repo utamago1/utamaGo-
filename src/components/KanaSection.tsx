@@ -18,7 +18,6 @@ import {
   type KanaRowSpec,
   type KanaScript,
 } from '../data/kanaCompleteData';
-import { BUNDLED_KANA_STROKES } from '../data/kanaStrokeData';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   countStudiedKanaForScript,
@@ -518,7 +517,7 @@ export function KanaSection({
               </button>
             </div>
 
-            {Boolean(BUNDLED_KANA_STROKES[displayChar(selectedChar)]) && (
+            {Array.from(displayChar(selectedChar)).length === 1 && (
               <div className="mt-4 flex flex-col items-center rounded-2xl border border-outline-variant bg-surface px-3 py-4">
                 <StrokeOrderPlayer
                   character={displayChar(selectedChar)}

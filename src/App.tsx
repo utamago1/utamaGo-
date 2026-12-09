@@ -396,6 +396,95 @@ function isLocalOnlyUid(uid: string | null | undefined): boolean {
   return !uid || uid === PREVIEW_PROFILE.uid || uid === GUEST_PROFILE.uid;
 }
 
+const CACHED_PROFILE_STORAGE_KEY = 'utamago_cached_profile_v1';
+
+function loadCachedAuthProfile(): AuthenticatedUserProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CACHED_PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthenticatedUserProfile>;
+    if (
+      !parsed ||
+      typeof parsed.uid !== 'string' ||
+      !parsed.uid ||
+      isLocalOnlyUid(parsed.uid)
+    ) {
+      return null;
+    }
+    return {
+      uid: parsed.uid,
+      username: typeof parsed.username === 'string' ? parsed.username : 'pelajar',
+      email: '',
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      gender: parsed.gender === 'cewek' ? 'cewek' : 'cowok',
+      selfAssessedLevel:
+        parsed.selfAssessedLevel &&
+        ['N5', 'N4', 'N3', 'N2', 'N1'].includes(parsed.selfAssessedLevel)
+          ? parsed.selfAssessedLevel
+          : 'N5',
+      targetLevel:
+        parsed.targetLevel &&
+        ['N5', 'N4', 'N3', 'N2', 'N1'].includes(parsed.targetLevel)
+          ? parsed.targetLevel
+          : 'N5',
+      dailyMinutes:
+        typeof parsed.dailyMinutes === 'number' && parsed.dailyMinutes > 0
+          ? parsed.dailyMinutes
+          : 20,
+      onboardingCompleted: Boolean(parsed.onboardingCompleted),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedAuthProfile(profile: AuthenticatedUserProfile | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!profile || isLocalOnlyUid(profile.uid)) {
+      window.localStorage.removeItem(CACHED_PROFILE_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(
+      CACHED_PROFILE_STORAGE_KEY,
+      JSON.stringify({
+        uid: profile.uid,
+        username: profile.username,
+        name: profile.name,
+        gender: profile.gender,
+        selfAssessedLevel: profile.selfAssessedLevel,
+        targetLevel: profile.targetLevel,
+        dailyMinutes: profile.dailyMinutes,
+        onboardingCompleted: profile.onboardingCompleted,
+      }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function resolveInitialInstantProfile(
+  autostart: boolean,
+): AuthenticatedUserProfile | null {
+  if (autostart) return PREVIEW_PROFILE;
+  const cached = loadCachedAuthProfile();
+  if (cached) return cached;
+  const localBeginner = loadBeginnerProgress();
+  if (localBeginner.onboardingCompleted) {
+    return {
+      ...GUEST_PROFILE,
+      selfAssessedLevel: localBeginner.level,
+      targetLevel: localBeginner.level,
+      dailyMinutes:
+        DAILY_TARGET_OPTIONS.find(
+          (opt) => opt.value === localBeginner.targetHarian,
+        )?.estMinutes ?? 15,
+    };
+  }
+  return null;
+}
+
 export default function App() {
   useGlobalModalFocusTrap();
   const { themeMode, isDark, setThemeMode, toggleDarkLight } = useThemeMode();
@@ -512,12 +601,16 @@ export default function App() {
     };
   }, [beginnerProgress.level]);
 
-  const [authReady, setAuthReady] = useState(() => autostartMode);
-  const [needsAuth, setNeedsAuth] = useState(() => !autostartMode);
+  const initialInstantProfile = useMemo(
+    () => resolveInitialInstantProfile(autostartMode),
+    [autostartMode],
+  );
+  const [authReady, setAuthReady] = useState(() =>
+    Boolean(initialInstantProfile),
+  );
+  const [needsAuth, setNeedsAuth] = useState(() => !initialInstantProfile);
   const [authProfile, setAuthProfile] =
-    useState<AuthenticatedUserProfile | null>(() =>
-      autostartMode ? PREVIEW_PROFILE : null,
-    );
+    useState<AuthenticatedUserProfile | null>(() => initialInstantProfile);
 
   const initialUrlStateRef = useRef<{
     tab: StoredAppTab;
@@ -525,7 +618,7 @@ export default function App() {
   } | null>(null);
 
   const [appState, setAppState] = useState<UtamagoAppStateV2>(() => {
-    const loaded = loadUnifiedAppState();
+    const loaded = loadUnifiedAppState(initialInstantProfile?.uid ?? null);
     const resolved = resolveInitialRoute(loaded.lastTab);
     initialUrlStateRef.current = resolved;
     return {
@@ -622,7 +715,7 @@ export default function App() {
   } | null>(null);
 
   const activeUserIdRef = useRef<string | null>(
-    autostartMode ? PREVIEW_PROFILE.uid : null,
+    initialInstantProfile?.uid ?? null,
   );
   const loadedUserIdRef = useRef<string | null>(null);
 
@@ -689,6 +782,9 @@ export default function App() {
     (profile: AuthenticatedUserProfile) => {
       const previousUid = activeUserIdRef.current;
       activeUserIdRef.current = profile.uid;
+      if (!isLocalOnlyUid(profile.uid)) {
+        saveCachedAuthProfile(profile);
+      }
       setAuthProfile(profile);
       setNeedsAuth(false);
       setAuthReady(true);
@@ -851,11 +947,19 @@ export default function App() {
 
   // Listen to Firebase Auth state and hydrate user profile from Firestore
   useEffect(() => {
-    return initAccountAuth(
+    // Safety timeout so brand-new visitors never stall on "Memeriksa sesi akun..." if network is slow
+    const fallbackTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 900);
+
+    const unsubscribe = initAccountAuth(
       (profile) => {
+        window.clearTimeout(fallbackTimer);
         applyAuthenticatedProfile(profile);
       },
       () => {
+        window.clearTimeout(fallbackTimer);
+        saveCachedAuthProfile(null);
         if (autostartMode) {
           activeUserIdRef.current = PREVIEW_PROFILE.uid;
           setAuthProfile((prev) => prev ?? PREVIEW_PROFILE);
@@ -884,6 +988,11 @@ export default function App() {
         setAuthReady(true);
       },
     );
+
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, [applyAuthenticatedProfile, autostartMode]);
 
   // Prevent copying text, saving files, or opening context menu outside editable fields

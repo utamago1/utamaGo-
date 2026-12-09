@@ -294,7 +294,6 @@ export async function loadCharacterStrokeData(
         // Try next mirror
       }
     }
-    memoryCache.set(ch, null);
     return null;
   })();
 
