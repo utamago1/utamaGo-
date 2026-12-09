@@ -11,7 +11,7 @@ import {
   type BetaFeedbackScreen,
   type BetaFeedbackStatus,
 } from './betaFeedback';
-import { auth, db } from './firebaseClient';
+import { auth, db, getFirebaseAuthHeaders } from './firebaseClient';
 
 export const FIREBASE_ADMIN_TOKEN = '__firebase_admin__';
 
@@ -260,9 +260,13 @@ export async function setupAdminInboxPassword(
   password: string,
   confirmPassword: string,
 ): Promise<{ token: string; expiresAtMs: number }> {
+  const authHeaders = await getFirebaseAuthHeaders();
   const res = await fetch('/api/admin/setup', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders,
+    },
     body: JSON.stringify({ password, confirmPassword }),
   });
   const { okJson, data } = await parseJsonSafe(res);

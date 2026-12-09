@@ -13,6 +13,9 @@
   --m3-primary: #b91c1c;
   --m3-primary-hover: #991b1b;
   --m3-on-primary: #ffffff;
+  --m3-primary-solid: #b91c1c;
+  --m3-primary-solid-hover: #991b1b;
+  --m3-on-primary-solid: #ffffff;
   --m3-primary-container: #fef2f2;
   --m3-on-primary-container: #7f1d1d;
   --m3-secondary-container: #f0eee8;
@@ -31,23 +34,27 @@
   --m3-outline: #d6d3cb;
   --m3-outline-variant: #e8e5de;
   --m3-paper-art: #f6f5f0;
-  --m3-elevation-1: 0 1px 2px 0 rgb(24 24 26 / 0.03);
-  --m3-elevation-2: 0 6px 20px -6px rgb(24 24 26 / 0.06), 0 1px 3px 0 rgb(24 24 26 / 0.03);
+  --m3-elevation-1: 0 1px 2px 0 rgb(24 24 26 / 0.04), 0 1px 3px 0 rgb(24 24 26 / 0.02);
+  --m3-elevation-2: 0 10px 28px -10px rgb(24 24 26 / 0.09), 0 2px 6px -2px rgb(24 24 26 / 0.04);
+  --m3-hero-sheen: linear-gradient(145deg, #ffffff 0%, #fcfaf6 60%, #faf3ee 100%);
 }
 
 html.dark,
 .dark {
   color-scheme: dark;
-  --m3-surface: #0f1012;
-  --m3-surface-dim: #0a0b0d;
-  --m3-surface-container-low: #18191e;
-  --m3-surface-container: #22232a;
-  --m3-surface-container-high: #2d2e37;
+  --m3-surface: #0e0f12;
+  --m3-surface-dim: #090a0c;
+  --m3-surface-container-low: #17181d;
+  --m3-surface-container: #202229;
+  --m3-surface-container-high: #2b2d36;
   --m3-on-surface: #f4f3ef;
   --m3-on-surface-variant: #b3b1ac;
   --m3-primary: #f87171;
   --m3-primary-hover: #fca5a5;
   --m3-on-primary: #1f0708;
+  --m3-primary-solid: #dc2626;
+  --m3-primary-solid-hover: #ef4444;
+  --m3-on-primary-solid: #ffffff;
   --m3-primary-container: #3a1719;
   --m3-on-primary-container: #fecaca;
   --m3-secondary-container: #262730;
@@ -64,10 +71,11 @@ html.dark,
   --m3-error-container: #3f1518;
   --m3-on-error-container: #fecaca;
   --m3-outline: #4c4e59;
-  --m3-outline-variant: #343540;
+  --m3-outline-variant: #2f313c;
   --m3-paper-art: #eae7df;
-  --m3-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.38);
-  --m3-elevation-2: 0 8px 24px -6px rgb(0 0 0 / 0.52), 0 1px 3px 0 rgb(0 0 0 / 0.36);
+  --m3-elevation-1: 0 1px 2px 0 rgb(0 0 0 / 0.42);
+  --m3-elevation-2: 0 12px 32px -10px rgb(0 0 0 / 0.58), 0 2px 6px -1px rgb(0 0 0 / 0.36);
+  --m3-hero-sheen: linear-gradient(145deg, #1b1c22 0%, #17181d 60%, #221618 100%);
 }
 
 @theme {
@@ -87,6 +95,9 @@ html.dark,
   --color-primary: var(--m3-primary);
   --color-primary-hover: var(--m3-primary-hover);
   --color-on-primary: var(--m3-on-primary);
+  --color-primary-solid: var(--m3-primary-solid);
+  --color-primary-solid-hover: var(--m3-primary-solid-hover);
+  --color-on-primary-solid: var(--m3-on-primary-solid);
   --color-primary-container: var(--m3-primary-container);
   --color-on-primary-container: var(--m3-on-primary-container);
   --color-secondary-container: var(--m3-secondary-container);
@@ -129,20 +140,41 @@ html.dark,
     color: var(--m3-on-surface);
     background-color: var(--m3-surface);
     -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   input,
   textarea,
-  select {
+  select,
+  [contenteditable="true"] {
     -webkit-user-select: text;
     user-select: text;
+    -webkit-touch-callout: default;
   }
 
   img,
+  svg,
   audio {
     -webkit-user-drag: none;
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  @media print {
+    body > * {
+      display: none !important;
+    }
+    body::after {
+      content: "Konten UtamaGo! dilindungi dan tidak tersedia untuk dicetak.";
+      display: block;
+      padding: 2rem;
+      text-align: center;
+      font-weight: 700;
+      color: #18181a;
+    }
   }
 
   ruby {
@@ -244,6 +276,15 @@ select:focus-visible {
 
 .m3-tactile:active:not(:disabled) {
   transform: scale(0.97);
+}
+
+.utamago-hero-surface {
+  background-image: var(--m3-hero-sheen);
+  box-shadow: var(--m3-elevation-2);
+}
+
+.utamago-elevated-card {
+  box-shadow: var(--m3-elevation-1);
 }
 
 @keyframes utamago-wave {

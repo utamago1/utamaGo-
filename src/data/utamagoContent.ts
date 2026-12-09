@@ -182,7 +182,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     available: true,
     illustrationPath: '/src/assets/images/stage_egg_n5_1795072569641.webp',
     illustrationAlt: 'Ilustrasi tahap EGG JLPT N5 — telur dengan hachimaki',
-    focus: 'Deck Anki Kosakata JLPT N5 (654 kartu), Materi & Anki Bunpou N5 (72 pola dalam 12 bab TRY! JLPT N5) sudah tersedia gratis di aplikasi.',
+    focus: 'Deck Anki Kosakata JLPT N5 (654 kartu) serta Materi & Anki Bunpou N5 (72 pola inti dalam 12 bab) sudah tersedia gratis di aplikasi.',
     milestones: ['654 kartu Anki Kosakata N5', '72 pola Bunpou N5 (Materi & Anki)', '2 contoh kalimat & arti Indonesia'],
   },
   {
@@ -192,7 +192,7 @@ export const ROADMAP_STAGES: RoadmapStage[] = [
     available: true,
     illustrationPath: '/src/assets/images/stage_hatch_n4_1795072570966.webp',
     illustrationAlt: 'Ilustrasi tahap HATCH JLPT N4 — anak ayam menetas dari cangkang',
-    focus: 'Deck Anki Kosakata JLPT N4 (567 kartu), Materi & Anki Bunpou N4 (99 pola dalam 40 bab Shin Kanzen Master), dan tantangan level N4 tersedia gratis.',
+    focus: 'Deck Anki Kosakata JLPT N4 (567 kartu), Materi & Anki Bunpou N4 (99 pola inti dalam 40 bab), dan tantangan level N4 tersedia gratis.',
     milestones: ['567 kartu Anki Kosakata N4', '99 pola Bunpou N4 (Materi & Anki)', 'Tantangan level Bab 2'],
   },
   {

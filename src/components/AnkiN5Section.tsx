@@ -1285,26 +1285,85 @@ export function AnkiN5Section({
 
   return (
     <div className="w-full min-w-0 space-y-4 sm:space-y-5">
-      {/* Header Anki ringkas: judul + kategori Kosakata/Bunpou */}
+      {/* Compact 2-Row Anki Workspace Header: Title + Mode Switcher, then Unified Deck Bar */}
       <header className="w-full min-w-0 space-y-3">
-        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
           <div className="min-w-0">
             <h2 className="flex items-center gap-1 font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
               <span>{t('Kartu Hafalan', 'Flashcards')}</span>
               <TermInfoButton term="anki" />
             </h2>
-            <p className="mt-0.5 text-xs font-normal text-on-surface-variant sm:text-sm">
-              {t(
-                'Ketuk kartu untuk melihat arti, lalu pilih seberapa ingat kamu agar otomatis muncul lagi saat waktunya diulang.',
-                'Tap a card to reveal the answer, then rate how well you remembered it to schedule automatic reviews.',
-              )}
-            </p>
           </div>
 
+          {isSelectedLevelUnlocked && (
+            <div
+              role="tablist"
+              aria-label="Sub-menu Mode Anki"
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-outline-variant bg-surface-container-low p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'study'}
+                onClick={() => {
+                  vibrateTap();
+                  setMode('study');
+                }}
+                className={`m3-tactile inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition-colors ${
+                  mode === 'study'
+                    ? 'bg-surface-container font-bold text-on-surface shadow-2xs'
+                    : 'font-medium text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('Mulai', 'Study')}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'browse'}
+                onClick={() => {
+                  vibrateTap();
+                  setMode('browse');
+                }}
+                className={`m3-tactile inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition-colors ${
+                  mode === 'browse'
+                    ? 'bg-surface-container font-bold text-on-surface shadow-2xs'
+                    : 'font-medium text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t('Daftar', 'Cards')}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'options'}
+                onClick={() => {
+                  vibrateTap();
+                  setMode('options');
+                }}
+                className={`m3-tactile inline-flex min-h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
+                  mode === 'options'
+                    ? 'bg-surface-container font-bold text-on-surface shadow-2xs'
+                    : 'font-medium text-on-surface-variant hover:text-on-surface'
+                }`}
+                aria-label={t('Pengaturan Hafalan', 'Deck Options')}
+                title={t('Pengaturan Hafalan', 'Deck Options')}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('Atur', 'Options')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Unified Deck Selector Row: Category + Level side by side */}
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
           <div
             role="tablist"
             aria-label={t('Pilih Kategori Kartu Hafalan', 'Select Flashcard Category')}
-            className="grid w-full grid-cols-[repeat(2,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
+            className="grid w-full shrink-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1 sm:inline-flex sm:w-auto"
           >
             <button
               type="button"
@@ -1314,7 +1373,7 @@ export function AnkiN5Section({
                 vibrateTap();
                 setDeckCategory('kosakata');
               }}
-              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[116px] ${
+              className={`m3-tactile min-h-[40px] min-w-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-w-[104px] sm:text-[13px] ${
                 deckCategory === 'kosakata'
                   ? 'bg-surface-container-low text-on-surface shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -1331,7 +1390,7 @@ export function AnkiN5Section({
                 vibrateTap();
                 setDeckCategory('bunpou');
               }}
-              className={`m3-tactile min-h-[44px] min-w-0 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors sm:min-w-[116px] ${
+              className={`m3-tactile min-h-[40px] min-w-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors sm:min-w-[104px] sm:text-[13px] ${
                 deckCategory === 'bunpou'
                   ? 'bg-surface-container-low text-on-surface shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
@@ -1340,120 +1399,46 @@ export function AnkiN5Section({
               {t('Bunpou', 'Grammar')}
             </button>
           </div>
-        </div>
 
-        {/* Slim 1-row Level Bar seragam untuk Kosakata dan Bunpou (semua N5–N1 bebas dibuka) */}
-        <div
-          role="tablist"
-          aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
-          className="grid w-full min-w-0 grid-cols-[repeat(5,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1"
-        >
-          {JLPT_LEVELS_ASC.map((lvl) => {
-            const isSelected = activeJlptLevel === lvl;
-            return (
-              <button
-                key={lvl}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => {
-                  vibrateTap();
-                  if (deckCategory === 'kosakata') {
-                    setSelectedKosakataLevel(lvl);
-                  } else {
-                    setSelectedBunpouLevel(lvl);
-                    setBunpouGroup('Semua');
-                    setBunpouLesson('all');
-                  }
-                }}
-                className={`m3-tactile inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 font-mono text-xs font-bold transition-colors sm:text-[13px] ${
-                  isSelected
-                    ? 'bg-surface-container-low text-primary shadow-xs'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <span>{lvl}</span>
-              </button>
-            );
-          })}
+          <div
+            role="tablist"
+            aria-label={`Pilih Level JLPT untuk ${deckCategory === 'kosakata' ? 'Kosakata' : 'Bunpou'}`}
+            className="grid w-full min-w-0 flex-1 grid-cols-[repeat(5,minmax(0,1fr))] gap-1 rounded-xl bg-surface-container p-1"
+          >
+            {JLPT_LEVELS_ASC.map((lvl) => {
+              const isSelected = activeJlptLevel === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    vibrateTap();
+                    if (deckCategory === 'kosakata') {
+                      setSelectedKosakataLevel(lvl);
+                    } else {
+                      setSelectedBunpouLevel(lvl);
+                      setBunpouGroup('Semua');
+                      setBunpouLesson('all');
+                    }
+                  }}
+                  className={`m3-tactile inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 font-mono text-xs font-bold transition-colors sm:text-[13px] ${
+                    isSelected
+                      ? 'bg-surface-container-low text-primary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span>{lvl}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
       {isSelectedLevelUnlocked && (
         <div className="w-full min-w-0 space-y-4">
-          <div
-            role="tablist"
-            aria-label="Sub-menu Mode Anki"
-            className="grid w-full grid-cols-[repeat(3,minmax(0,1fr))] border-b border-outline-variant"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'study'}
-              onClick={() => {
-                vibrateTap();
-                setMode('study');
-              }}
-              className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
-                mode === 'study'
-                  ? 'font-bold text-on-surface'
-                  : 'font-medium text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              <span>{t('Mulai', 'Study')}</span>
-              {mode === 'study' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2 bottom-0 left-2 h-0.5 bg-primary"
-                />
-              )}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'browse'}
-              onClick={() => {
-                vibrateTap();
-                setMode('browse');
-              }}
-              className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
-                mode === 'browse'
-                  ? 'font-bold text-on-surface'
-                  : 'font-medium text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              <span>{t('Daftar Kartu', 'Card List')}</span>
-              {mode === 'browse' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2 bottom-0 left-2 h-0.5 bg-primary"
-                />
-              )}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'options'}
-              onClick={() => {
-                vibrateTap();
-                setMode('options');
-              }}
-              className={`relative min-h-[44px] min-w-0 whitespace-nowrap px-1 pb-2.5 text-center text-[13px] sm:text-sm ${
-                mode === 'options'
-                  ? 'font-bold text-on-surface'
-                  : 'font-medium text-on-surface-variant hover:text-on-surface'
-              }`}
-            >
-              <span>{t('Pengaturan', 'Options')}</span>
-              {mode === 'options' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-2 bottom-0 left-2 h-0.5 bg-primary"
-                />
-              )}
-            </button>
-          </div>
-
           {cardActionNotice && (
             <div
               role="status"
@@ -1478,29 +1463,47 @@ export function AnkiN5Section({
 
           {mode === 'study' && (
             <div className="mx-auto w-full max-w-2xl min-w-0 space-y-5">
-              <section className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-5 shadow-xs sm:p-7">
-                {/* 1. Ringkasan Siap Belajar + Aksi Utama langsung di atas */}
-                <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <section className="utamago-hero-surface w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-7">
+                {/* 1. Hero Focus Summary: Clear focal number + queue status */}
+                <div className="flex min-w-0 items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-primary">
-                      {activeDeckLabel} · Baru hari ini{' '}
-                      <span className="font-mono tabular-nums">
-                        {deckStats.newStudiedTodayCount}/
-                        {deckSettings.dailyNewLimit}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-on-surface-variant">
+                      <span className="font-bold text-primary">
+                        {activeDeckLabel}
                       </span>
-                    </p>
-                    <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface sm:text-2xl">
-                      {readyCountForScope === 0 && studyScope === 'due'
-                        ? deckStats.waitingLearningCount > 0
-                          ? 'Menunggu Giliran Ulang'
-                          : 'Target Hari Ini Selesai'
-                        : `${readyCountForScope} Kartu Siap Dilatih`}
-                    </h3>
-                    <p className="mt-1 text-xs text-on-surface-variant">
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {t('Baru hari ini', 'New today')}{' '}
+                        <span className="font-mono font-semibold tabular-nums text-on-surface">
+                          {deckStats.newStudiedTodayCount}/
+                          {deckSettings.dailyNewLimit}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="mt-2 flex items-baseline gap-2.5">
+                      {!(readyCountForScope === 0 && studyScope === 'due') && (
+                        <span className="font-mono text-3xl font-extrabold tracking-tight tabular-nums text-on-surface sm:text-4xl">
+                          {readyCountForScope}
+                        </span>
+                      )}
+                      <h3 className="font-display text-lg font-extrabold tracking-tight text-on-surface sm:text-xl">
+                        {readyCountForScope === 0 && studyScope === 'due'
+                          ? deckStats.waitingLearningCount > 0
+                            ? 'Menunggu Giliran Ulang'
+                            : 'Target Hari Ini Selesai'
+                          : t('Kartu Siap Dilatih', 'Cards Ready to Study')}
+                      </h3>
+                    </div>
+
+                    <p className="mt-1.5 text-xs leading-relaxed text-on-surface-variant">
                       {studyScope === 'due'
                         ? modeMahir
                           ? `Ulang ${filteredQueueResult.dueRelearningCards.length} · Belajar ${filteredQueueResult.dueLearningCards.length} · Review ${filteredQueueResult.dueReviewCards.length} · Baru ${filteredQueueResult.availableNewCards.length}`
-                          : 'Ulang kartu jatuh tempo dulu, lalu tambah kartu baru.'
+                          : t(
+                              'Ketuk kartu untuk melihat arti, lalu nilai ingatanmu agar jadwal ulang diatur otomatis.',
+                              'Tap a card to reveal its meaning, then rate recall for automatic spaced repetition.',
+                            )
                         : studyScope === 'favorites'
                           ? 'Latih kartu yang kamu simpan di Favorit.'
                           : 'Latih seluruh kartu di deck ini tanpa batas harian.'}
@@ -1647,7 +1650,7 @@ export function AnkiN5Section({
                         onClick={() =>
                           handleOpenStudyPopup('all', { forceNew: true })
                         }
-                        className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
+                        className="m3-tactile inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary-solid px-5 py-3 text-sm font-bold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover"
                       >
                         <Play
                           className="h-4 w-4 fill-current"
@@ -1662,7 +1665,7 @@ export function AnkiN5Section({
                         type="button"
                         onClick={() => handleOpenStudyPopup()}
                         disabled={readyCountForScope === 0}
-                        className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-[15px] font-bold text-on-primary shadow-xs hover:bg-primary-hover disabled:opacity-50"
+                        className="m3-tactile inline-flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary-solid px-5 py-3 text-[15px] font-bold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover disabled:opacity-50"
                       >
                         <Play
                           className="h-4 w-4 fill-current"
@@ -2790,7 +2793,7 @@ export function AnkiN5Section({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low shadow-2xl"
+              className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-low shadow-2xl"
             >
               {/* Modal Header */}
               <div className="shrink-0 border-b border-outline-variant">
@@ -3008,12 +3011,12 @@ export function AnkiN5Section({
                     Ingat →
                   </motion.span>
 
-                  <div className="py-4 text-center">
+                  <div className="rounded-2xl bg-surface/80 px-4 py-7 text-center dark:bg-surface/55 sm:px-6 sm:py-9">
                     <p
-                      className={`font-display font-extrabold tracking-tight text-on-surface ${
+                      className={`font-kanji font-extrabold tracking-tight text-on-surface ${
                         activeCard.cardKind === 'bunpou'
                           ? 'text-2xl leading-snug sm:text-3xl'
-                          : 'text-4xl sm:text-5xl'
+                          : 'text-5xl leading-tight sm:text-6xl'
                       }`}
                     >
                       {activeCard.word}
@@ -3239,7 +3242,7 @@ export function AnkiN5Section({
                         vibrateMedium();
                         setIsFlipped(true);
                       }}
-                      className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-on-primary hover:bg-primary-hover"
+                      className="m3-tactile inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-primary-solid px-5 py-3 text-sm font-bold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover"
                     >
                       <RotateCw className="h-4 w-4" aria-hidden="true" />
                       <span>{t('Lihat Jawaban', 'Show Answer')}</span>
@@ -3257,7 +3260,7 @@ export function AnkiN5Section({
                       <button
                         type="button"
                         onClick={() => handleRateCard('again')}
-                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-primary-container px-1.5 py-2 text-on-primary-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border border-primary/25 bg-primary-container px-1.5 py-2 text-on-primary-container transition-colors hover:border-primary/50"
                       >
                         <span className="text-xs font-bold">
                           <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
@@ -3272,7 +3275,7 @@ export function AnkiN5Section({
                       <button
                         type="button"
                         onClick={() => handleRateCard('hard')}
-                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-warning-container px-1.5 py-2 text-on-warning-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border border-warning/25 bg-warning-container px-1.5 py-2 text-on-warning-container transition-colors hover:border-warning/50"
                       >
                         <span className="text-xs font-bold">
                           <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
@@ -3287,7 +3290,7 @@ export function AnkiN5Section({
                       <button
                         type="button"
                         onClick={() => handleRateCard('good')}
-                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-success-container px-1.5 py-2 text-on-success-container hover:opacity-90"
+                        className="m3-tactile flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border border-success/25 bg-success-container px-1.5 py-2 text-on-success-container transition-colors hover:border-success/50"
                       >
                         <span className="text-xs font-bold">
                           <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">
@@ -3302,7 +3305,7 @@ export function AnkiN5Section({
                       <button
                         type="button"
                         onClick={() => handleRateCard('easy')}
-                        className="m3-tactile flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-xl bg-inverse-surface px-1.5 py-2 text-inverse-on-surface hover:opacity-90"
+                        className="m3-tactile flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border border-inverse-surface bg-inverse-surface px-1.5 py-2 text-inverse-on-surface transition-opacity hover:opacity-90"
                       >
                         <span className="text-xs font-bold">
                           <span className="mr-1 hidden font-mono text-[11px] opacity-75 lg:inline">

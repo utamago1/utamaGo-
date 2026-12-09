@@ -146,7 +146,7 @@ export function MobileTopAppBar({
     allTabs.find((item) => item.id === activeTab) ?? BASE_TAB_ITEMS[0];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface pt-safe pl-safe pr-safe lg:hidden">
+    <header className="sticky top-0 z-40 border-b border-outline-variant/85 bg-surface/92 backdrop-blur-md pt-safe pl-safe pr-safe lg:hidden">
       <div className="flex h-13 items-center justify-between gap-2 px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
@@ -251,7 +251,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={t('Navigasi Utama Aplikasi', 'Main App Navigation')}
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-outline-variant bg-surface-container-low pb-safe pl-safe pr-safe lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-outline-variant/85 bg-surface-container-low/95 backdrop-blur-md pb-safe pl-safe pr-safe lg:hidden"
     >
       <div
         className={`grid h-14 items-stretch px-1 ${
@@ -460,8 +460,8 @@ export function DesktopNavigationRail({
                 aria-current={isActive ? 'page' : undefined}
                 className={`m3-tactile flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-sm whitespace-nowrap transition-colors ${
                   isActive
-                    ? 'bg-surface-container font-bold text-on-surface'
-                    : 'font-medium text-on-surface-variant hover:bg-surface-container/60 hover:text-on-surface'
+                    ? 'bg-primary-container/65 font-bold text-on-surface ring-1 ring-primary/15 dark:bg-primary-container/45'
+                    : 'font-medium text-on-surface-variant hover:bg-surface-container/70 hover:text-on-surface'
                 }`}
               >
                 <span className="flex items-center gap-3">

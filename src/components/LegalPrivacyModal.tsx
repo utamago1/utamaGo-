@@ -260,26 +260,35 @@ export function LegalPrivacyModal({
 
               <section className="space-y-2">
                 <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('2. Penggunaan & Perlindungan Data', '2. How We Use & Protect Data')}
+                  {t('2. Dasar Pemrosesan, Penggunaan & Perlindungan Data', '2. Legal Basis, Usage & Data Protection')}
                 </h3>
                 <p className="text-[13px]">
                   {t(
-                    'Data digunakan semata-mata untuk menyediakan layanan belajar bahasa Jepang di UtamaGo!, menjaga sinkronisasi progres lintas perangkat, pemulihan kata sandi, serta menindaklanjuti laporan bug. Kami TIDAK menjual data pribadi, TIDAK menayangkan iklan pelacakan pihak ketiga, dan seluruh koneksi dienkripsi melalui HTTPS/TLS.',
-                    'Data is used solely to provide Japanese learning features in UtamaGo!, sync study progress across devices, support password recovery, and resolve bug reports. We DO NOT sell personal data, DO NOT run third-party ad tracking, and all traffic is encrypted over HTTPS/TLS.',
+                    'Sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), pemrosesan data dilakukan berdasarkan persetujuan eksplisit kamu saat mendaftar akun atau memakai fitur terkait. Data digunakan semata-mata untuk menyediakan layanan belajar bahasa Jepang di UtamaGo!, menjaga sinkronisasi progres lintas perangkat, pemulihan kata sandi, keamanan pembatasan trafik, serta menindaklanjuti laporan bug. Kami TIDAK menjual data pribadi, TIDAK menayangkan iklan pelacakan pihak ketiga, dan seluruh koneksi dienkripsi melalui HTTPS/TLS.',
+                    'Under Indonesia Law No. 27 of 2022 on Personal Data Protection (UU PDP), personal data is processed based on your explicit consent when registering or using related features. Data is used solely to deliver Japanese learning features, sync progress across devices, recover passwords, protect service stability, and resolve bug reports. We DO NOT sell personal data, DO NOT run third-party ad tracking, and all connections use HTTPS/TLS encryption.',
                   )}
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('3. Layanan Pihak Ketiga & Sumber Materi', '3. Third-Party Services & Resources')}
+                  {t('3. Layanan Pihak Ketiga & Transfer Data Lintas Negara', '3. Third-Party Services & Cross-Border Transfer')}
                 </h3>
                 <ul className="space-y-1.5 pl-4 text-[13px] list-disc">
                   <li>
-                    <strong className="text-on-surface">Google Firebase:</strong>{' '}
+                    <strong className="text-on-surface">Google Firebase &amp; Hosting Cloud:</strong>{' '}
                     {t(
-                      'Digunakan untuk autentikasi akun (Authentication) dan penyimpanan progres cloud (Cloud Firestore) dengan aturan akses khusus pemilik akun.',
-                      'Used for secure account authentication and owner-scoped cloud progress storage (Cloud Firestore).',
+                      'Autentikasi akun (Firebase Authentication), penyimpanan progres cloud (Cloud Firestore dengan aturan akses khusus pemilik akun), dan hosting web (Vercel/Google Cloud) dapat memproses data di server luar wilayah Indonesia dengan standar enkripsi dan keamanan internasional.',
+                      'Account authentication (Firebase Authentication), owner-scoped cloud progress storage (Cloud Firestore), and web hosting (Vercel/Google Cloud) may process data on servers outside Indonesia under international security and encryption standards.',
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Google Gemini API & Google Translate:', 'Google Gemini API & Google Translate:')}
+                    </strong>{' '}
+                    {t(
+                      'Saat pengguna login memakai fitur Pembahasan AI Try Out, pembuat kuis bacaan Dokkai, atau kamus konteks, teks soal/kata dikirim ke Google Gemini API atau Google Translate tanpa menyertakan email/nama akun. Alamat IP pengguna juga diproses sementara di memori server untuk mencegah spam dan menjaga kuota harian (rate limiting), dan tidak disimpan permanen.',
+                      'When signed-in users request AI Try Out explanations, Dokkai comprehension quizzes, or contextual lookups, question/word text is sent to Google Gemini API or Google Translate without your email or display name. IP addresses are processed transiently in server memory solely for abuse prevention and rate limiting, never stored permanently.',
                     )}
                   </li>
                   <li>
@@ -287,8 +296,8 @@ export function LegalPrivacyModal({
                       {t('Suara Pelafalan & Audio Try Out:', 'Pronunciation Audio & Try Out Audio:')}
                     </strong>{' '}
                     {t(
-                      'Teks singkat bahasa Jepang diproses melalui layanan suara pelafalan (TTS) atau suara bawaan perangkat tanpa menyertakan identitas pribadi, dan hasilnya disimpan sementara di cache perangkat. Audio Choukai Try Out dimuat dari server audio eksternal.',
-                      'Short Japanese study phrases are processed via speech synthesis without personal identifiers and cached locally. Full-length Try Out Choukai audio is streamed from external audio hosting.',
+                      'Pelafalan kata Jepang memakai suara bawaan perangkat (Web Speech API). Audio Choukai Try Out berdurasi penuh dimuat dari server audio eksternal.',
+                      'Japanese pronunciation uses your device built-in speech engine (Web Speech API). Full-length Try Out Choukai audio streams from external audio hosting.',
                     )}
                   </li>
                   <li>
@@ -305,8 +314,8 @@ export function LegalPrivacyModal({
                       {t('Tautan Eksternal UtamaGo!:', 'External UtamaGo! Links:')}
                     </strong>{' '}
                     {t(
-                      'Tautan opsional ke UtamaGo! CV, UtamaGo! KK, dan Instagram pengajar dibuka di luar aplikasi dan tunduk pada kebijakan layanan masing-masing.',
-                      'Optional links to UtamaGo! CV, UtamaGo! KK, and teacher Instagram profiles open externally and follow their own privacy policies.',
+                      'Tautan opsional ke UtamaGo! CV, UtamaGo! KK, sumber berita Jepang, dan Instagram pengajar dibuka di luar aplikasi dan tunduk pada kebijakan layanan masing-masing.',
+                      'Optional links to UtamaGo! CV, UtamaGo! KK, Japanese news publishers, and teacher Instagram profiles open externally under their respective privacy policies.',
                     )}
                   </li>
                 </ul>
@@ -314,14 +323,28 @@ export function LegalPrivacyModal({
 
               <section className="space-y-2">
                 <h3 className="font-display text-base font-bold text-on-surface">
-                  {t('4. Hak Pengguna & Penghapusan Data', '4. Your Rights & Data Deletion')}
+                  {t('4. Masa Simpan (Retensi) & Hak Subjek Data', '4. Data Retention & Your Rights')}
                 </h3>
-                <p className="text-[13px]">
-                  {t(
-                    'Kamu berhak menghapus akun beserta seluruh data belajar secara permanen kapan saja langsung dari menu Profil / Pengaturan → Hapus Akun Permanen, atau menghubungi kami melalui email di bawah ini.',
-                    'You may permanently delete your account and all associated study data at any time directly via Profile / Settings → Permanently Delete Account, or by contacting us via email below.',
-                  )}
-                </p>
+                <ul className="space-y-1.5 pl-4 text-[13px] list-disc">
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Retensi Data:', 'Retention Period:')}
+                    </strong>{' '}
+                    {t(
+                      'Data akun dan progres belajar disimpan selama akun aktif. Laporan bug beserta lampiran screenshot disimpan maksimal 90 hari untuk keperluan perbaikan lalu dihapus. Penghapusan akun melalui aplikasi menghapus data cloud segera (retensi 0 hari).',
+                      'Account and study progress data are kept while your account remains active. Bug reports and optional screenshots are retained for up to 90 days for troubleshooting and then purged. In-app account deletion removes cloud data immediately (0-day retention).',
+                    )}
+                  </li>
+                  <li>
+                    <strong className="text-on-surface">
+                      {t('Hak Akses, Koreksi, Portabilitas & Penghapusan:', 'Access, Correction, Portability & Deletion:')}
+                    </strong>{' '}
+                    {t(
+                      'Kamu berhak mengakses dan memperbarui profil, mengunduh salinan progres belajar (portabilitas data) lewat Pengaturan → Unduh Cadangan (.json), serta menghapus akun beserta seluruh data secara permanen kapan saja melalui Profil / Pengaturan → Hapus Akun Permanen atau menghubungi email di bawah ini.',
+                      'You have the right to access and update your profile, export a portable copy of your study data via Settings → Export Backup (.json), and permanently delete your account and all data anytime via Profile / Settings → Permanently Delete Account or by emailing us below.',
+                    )}
+                  </li>
+                </ul>
               </section>
 
               <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 text-xs">

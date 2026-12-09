@@ -442,11 +442,11 @@ export function HomeGreetingCard({
             <div
               aria-live="polite"
               aria-atomic="true"
-              className="relative rounded-xl bg-surface-container px-3 py-1.5 sm:py-2"
+              className="relative rounded-xl border border-outline-variant/75 bg-surface/85 px-3 py-1.5 sm:py-2 dark:bg-surface-container/85"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-3 -left-[5px] z-10 h-2.5 w-2.5 rotate-45 bg-surface-container"
+                className="pointer-events-none absolute top-3 -left-[5px] z-10 h-2.5 w-2.5 rotate-45 border-b border-l border-outline-variant/75 bg-surface/85 dark:bg-surface-container/85"
               />
               <p className="font-sans text-[13px] font-normal leading-snug text-on-surface break-words sm:text-sm">
                 {lang === 'en' ? ENGLISH_MASCOT_LINES[activeExpression] : bubbleLine}
@@ -457,11 +457,11 @@ export function HomeGreetingCard({
       </div>
 
       {/* Slim editorial XP bar */}
-      <div className="mt-3 space-y-1">
+      <div className="mt-3.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
           <span>
             {t('Menuju Level', 'To Level')}{' '}
-            <span className="font-mono tabular-nums">
+            <span className="font-mono font-semibold tabular-nums text-on-surface">
               {levelProgress.level + 1}
             </span>
           </span>
@@ -470,7 +470,7 @@ export function HomeGreetingCard({
           </span>
         </div>
         <div
-          className="h-1 w-full overflow-hidden rounded-full bg-surface-container-high"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
           role="progressbar"
           aria-valuenow={levelProgress.progressPercent}
           aria-valuemin={0}
@@ -481,7 +481,7 @@ export function HomeGreetingCard({
           )}
         >
           <div
-            className="h-full rounded-full bg-primary transition-[width] duration-200"
+            className="h-full rounded-full bg-primary transition-[width] duration-300"
             style={{ width: `${levelProgress.progressPercent}%` }}
           />
         </div>

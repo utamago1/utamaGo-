@@ -59,9 +59,15 @@ export default defineConfig(() => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
-          // Keep index.html out of CacheFirst precache so refreshing online always loads the latest release
-          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
-          navigateFallback: null,
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/data\//,
+            /^\/assets\//,
+            /^\/privacy-policy/,
+            /^\/delete-account/,
+          ],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
             {

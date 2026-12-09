@@ -285,11 +285,11 @@ export function AdminLoginModal({
     }
 
     if (isFirstRunSetup) {
-      if (trimmed.length < 4) {
+      if (trimmed.length < 10) {
         setErrorMessage(
           t(
-            'Password admin minimal 4 karakter.',
-            'Admin password must be at least 4 characters.',
+            'Password admin minimal 10 karakter.',
+            'Admin password must be at least 10 characters.',
           ),
         );
         return;

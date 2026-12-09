@@ -481,7 +481,7 @@ export function HomeScreen({
                   onStartDailyDrill(5, 0);
                 }
               }}
-              className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary hover:bg-primary-hover sm:w-auto"
+              className="m3-tactile mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary-solid px-4 py-2.5 text-sm font-bold text-on-primary-solid shadow-xs hover:bg-primary-solid-hover sm:w-auto"
             >
               <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
               <span>{t('Mulai 5 menit', 'Start 5 minutes')}</span>
@@ -489,10 +489,10 @@ export function HomeScreen({
           </section>
         )}
 
-        {/* BLOK 1: Sapaan Maskot & Aksi Utama Terpadu (1 kartu tenang tanpa bingkai ganda) */}
+        {/* BLOK 1: Hero Fokus Hari Ini (Single dominant focal anchor) */}
         <section
           aria-label={t('Aksi Utama Hari Ini', "Today's Main Action")}
-          className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6"
+          className="utamago-hero-surface w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-6"
         >
           <HomeGreetingCard
             embedded
@@ -520,12 +520,12 @@ export function HomeScreen({
               </p>
             </div>
 
-            <h2 className="mt-1 font-display text-xl font-extrabold leading-snug tracking-tight text-on-surface sm:text-[22px]">
+            <h2 className="mt-1.5 font-display text-xl font-extrabold leading-snug tracking-tight text-on-surface sm:text-2xl">
               {chapterRecommendation
                 ? chapterRecommendation.ctaLabel.replace(/^Lanjutkan:\s*/i, '')
                 : continueLearning.title}
             </h2>
-            <p className="mt-0.5 text-xs text-on-surface-variant sm:hidden">
+            <p className="mt-1 text-xs text-on-surface-variant sm:hidden">
               {chapterRecommendation
                 ? t('Kanji → Kosakata → Bunpou → Kuis', 'Kanji → Vocab → Grammar → Quiz')
                 : continueLearning.subtitle}
@@ -541,7 +541,7 @@ export function HomeScreen({
                   onNavigate('learn');
                 }
               }}
-              className="m3-tactile mt-4 flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-5 py-3 text-[15px] font-bold text-on-primary shadow-xs hover:bg-primary-hover"
+              className="m3-tactile mt-4 flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary-solid px-5 py-3 text-[15px] font-bold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover"
             >
               <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
               <span className="truncate">
@@ -610,16 +610,34 @@ export function HomeScreen({
         {/* BLOK 2: Target Hari Ini & Streak (Daftar hairline bersih tanpa kotak bersarang) */}
         <section
           aria-label="Checklist hari ini dan streak"
-          className="w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
+          className="utamago-elevated-card w-full min-w-0 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
         >
-          <div className="flex items-center justify-between gap-2 pb-2">
+          <div className="flex items-center justify-between gap-2 pb-2.5">
             <h2 className="font-display text-sm font-bold text-on-surface">
               {t('Target Hari Ini', "Today's Goal")}
             </h2>
             <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
-              <span className="text-on-surface">{dailyGoalsDoneCount}/3</span>{' '}
+              <span className={dailyGoalsDoneCount === 3 ? 'text-success' : 'text-on-surface'}>
+                {dailyGoalsDoneCount}/3
+              </span>{' '}
               {t('selesai', 'done')}
             </span>
+          </div>
+
+          <div
+            className="mb-3 grid grid-cols-3 gap-1.5"
+            aria-hidden="true"
+          >
+            {[0, 1, 2].map((idx) => (
+              <span
+                key={idx}
+                className={`h-1.5 rounded-full transition-colors ${
+                  idx < dailyGoalsDoneCount
+                    ? 'bg-success'
+                    : 'bg-surface-container-high'
+                }`}
+              />
+            ))}
           </div>
 
           <div
@@ -774,7 +792,7 @@ export function HomeScreen({
 
       {/* Kolom Kanan: 4 Latihan & Alat Inti + 1 Panel Lipat Alat Lainnya & Evaluasi */}
       <div className="min-w-0 space-y-6 lg:col-span-5">
-        {/* BLOK 3: 4 Akses Inti (Tenang & Fungsional untuk Semua Level N5–N1) */}
+        {/* BLOK 3: 4 Akses Inti (Kartu taktil terpisah dengan tonal icon well yang tenang) */}
         <section
           aria-label={t('Latihan dan Alat Inti', 'Core Study Tools')}
           className="w-full min-w-0 space-y-2.5"
@@ -783,18 +801,20 @@ export function HomeScreen({
             {t('Latihan & Alat Inti', 'Core Practice & Tools')}
           </h2>
 
-          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => {
                 vibrateTap();
                 onOpenParticleConjugation?.(targetLevel);
               }}
-              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-r border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile utamago-elevated-card group flex min-h-[112px] w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/35"
             >
-              <RefreshCw className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary-container text-primary transition-transform group-hover:scale-105">
+                <RefreshCw className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
+                <p className="font-display text-sm font-bold leading-snug text-on-surface">
                   {t('Partikel & Konjugasi', 'Particles & Verbs')}
                 </p>
                 <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
@@ -813,11 +833,13 @@ export function HomeScreen({
                   onNavigate('learn');
                 }
               }}
-              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-b border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile utamago-elevated-card group flex min-h-[112px] w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-all hover:-translate-y-0.5 hover:border-sky-500/40"
             >
-              <BookOpen className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 text-sky-700 transition-transform group-hover:scale-105 dark:bg-sky-400/15 dark:text-sky-300">
+                <BookOpen className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
+                <p className="font-display text-sm font-bold leading-snug text-on-surface">
                   {t('Bacaan & Berita', 'Reading & News')}
                 </p>
                 <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
@@ -832,11 +854,13 @@ export function HomeScreen({
                 vibrateTap();
                 onOpenDictionary();
               }}
-              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between border-r border-outline-variant p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile utamago-elevated-card group flex min-h-[112px] w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-all hover:-translate-y-0.5 hover:border-success/40"
             >
-              <Search className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-success-container text-success transition-transform group-hover:scale-105">
+                <Search className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
+                <p className="font-display text-sm font-bold leading-snug text-on-surface">
                   {t('Kamus N5–N1', 'Dictionary')}
                 </p>
                 <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
@@ -851,11 +875,13 @@ export function HomeScreen({
                 vibrateTap();
                 onOpenChallenges();
               }}
-              className="m3-tactile flex min-h-[104px] w-full min-w-0 flex-col justify-between p-4 text-left transition-colors hover:bg-surface"
+              className="m3-tactile utamago-elevated-card group flex min-h-[112px] w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-left transition-all hover:-translate-y-0.5 hover:border-warning/40"
             >
-              <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-warning-container text-warning transition-transform group-hover:scale-105">
+                <Trophy className="h-4.5 w-4.5" aria-hidden="true" />
+              </span>
               <div className="mt-3 min-w-0">
-                <p className="font-display text-sm font-semibold leading-snug text-on-surface">
+                <p className="font-display text-sm font-bold leading-snug text-on-surface">
                   {t('Arena Tantangan', 'Challenge Arena')}
                 </p>
                 <p className="mt-0.5 text-xs font-normal leading-snug text-on-surface-variant">
@@ -880,16 +906,16 @@ export function HomeScreen({
           }
         />
 
-        {/* BLOK 4: Alat Bantu Praktis (Langsung terlihat & terpisah jelas dari Evaluasi JLPT) */}
+        {/* BLOK 4: Alat Bantu Praktis (Secara visual lebih tenang dari Latihan Inti) */}
         <section
           aria-label={t('Alat Bantu Praktis', 'Practical Study Tools')}
-          className="w-full min-w-0 space-y-2.5"
+          className="w-full min-w-0 space-y-2"
         >
-          <h2 className="px-0.5 font-display text-sm font-bold text-on-surface">
+          <h2 className="px-0.5 font-display text-xs font-bold tracking-wide text-on-surface-variant">
             {t('Alat Bantu Praktis', 'Practical Study Tools')}
           </h2>
 
-          <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
+          <div className="divide-y divide-outline-variant/80 overflow-hidden rounded-2xl border border-outline-variant/80 bg-surface-container/45">
             {onOpenWritingStudio && (
               <button
                 type="button"
@@ -897,11 +923,11 @@ export function HomeScreen({
                   vibrateTap();
                   onOpenWritingStudio();
                 }}
-                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                className="m3-tactile group flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-container-low sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <PenTool
-                    className="h-4 w-4 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
@@ -926,11 +952,11 @@ export function HomeScreen({
                 vibrateTap();
                 setShowDifficultView(true);
               }}
-              className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+              className="m3-tactile group flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-container-low sm:px-5"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <Bookmark
-                  className="h-4 w-4 shrink-0 text-primary"
+                  className="h-4 w-4 shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
                   aria-hidden="true"
                 />
                 <div className="min-w-0">
@@ -964,11 +990,11 @@ export function HomeScreen({
                   vibrateTap();
                   onOpenWorkInterview();
                 }}
-                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                className="m3-tactile group flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-container-low sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Briefcase
-                    className="h-4 w-4 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
@@ -997,11 +1023,11 @@ export function HomeScreen({
                   vibrateTap();
                   onOpenNumberHelper();
                 }}
-                className="m3-tactile group flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-surface sm:px-5"
+                className="m3-tactile group flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-container-low sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Coins
-                    className="h-4 w-4 shrink-0 text-primary"
+                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">

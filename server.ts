@@ -8,6 +8,13 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import {
+  AiDailyQuotaManager,
+  extractBearerToken,
+  verifyFirebaseIdToken,
+  type AiQuotaCheckResult,
+  type VerifiedFirebaseUser,
+} from './src/utils/aiQuotaGuard';
+import {
   sanitizeAiSlopText,
   sanitizeTryOutExplanation,
 } from './src/utils/antiSlopFilter';
@@ -54,6 +61,90 @@ import {
 } from './src/utils/readingBatchPlanner';
 
 dotenv.config();
+
+function resolveFirebaseProjectId(): string {
+  const fromEnv = process.env.FIREBASE_PROJECT_ID?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
+        projectId?: unknown;
+      };
+      if (typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+        return parsed.projectId.trim();
+      }
+    }
+  } catch {
+    // Ignore config read failure and fail closed when verifying tokens
+  }
+  return '';
+}
+
+function parsePositiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+const FIREBASE_PROJECT_ID = resolveFirebaseProjectId();
+const ADMIN_OWNER_EMAIL = (
+  process.env.ADMIN_OWNER_EMAIL?.trim() || 'utamaryan1@gmail.com'
+).toLowerCase();
+const GEMINI_TTS_ENABLED = process.env.ENABLE_GEMINI_TTS?.trim().toLowerCase() === 'true';
+const GEMINI_UI_TRANSLATE_ENABLED =
+  process.env.ENABLE_GEMINI_UI_TRANSLATE?.trim().toLowerCase() === 'true';
+
+const aiDailyQuota = new AiDailyQuotaManager({
+  globalDailyCap: parsePositiveIntEnv('GEMINI_DAILY_GLOBAL_CAP', 300),
+  perUserDailyCaps: {
+    tryout_explain: parsePositiveIntEnv('GEMINI_DAILY_USER_EXPLAIN_CAP', 15),
+    reading_quiz: parsePositiveIntEnv('GEMINI_DAILY_USER_QUIZ_CAP', 10),
+    reading_lookup: parsePositiveIntEnv('GEMINI_DAILY_USER_LOOKUP_CAP', 25),
+    tts: parsePositiveIntEnv('GEMINI_DAILY_USER_TTS_CAP', 20),
+    reading_batch: 15,
+  },
+});
+
+async function authenticateAiRequest(
+  req: Request,
+): Promise<VerifiedFirebaseUser | null> {
+  const token = extractBearerToken(req.headers.authorization);
+  if (!token || !FIREBASE_PROJECT_ID) return null;
+  return verifyFirebaseIdToken(token, FIREBASE_PROJECT_ID);
+}
+
+function sendAiAuthRequired(res: Response, lang: 'id' | 'en' = 'id'): void {
+  res.status(401).json({
+    code: 'AUTH_REQUIRED',
+    error:
+      lang === 'en'
+        ? 'Please sign in to your UtamaGo! account to use AI study features (free with daily per-account quota).'
+        : 'Masuk ke akun UtamaGo! terlebih dahulu untuk memakai fitur AI (gratis dengan kuota harian per akun).',
+  });
+}
+
+function sendAiQuotaExceeded(
+  res: Response,
+  quota: AiQuotaCheckResult,
+  lang: 'id' | 'en' = 'id',
+): void {
+  res.setHeader('Retry-After', String(quota.retryAfterSeconds));
+  res.setHeader('X-AI-Quota-Remaining', '0');
+  const isGlobal = quota.reason === 'GLOBAL_DAILY_LIMIT';
+  res.status(429).json({
+    code: 'DAILY_QUOTA_EXCEEDED',
+    retryAfterSeconds: quota.retryAfterSeconds,
+    error: isGlobal
+      ? lang === 'en'
+        ? 'Daily shared AI safety quota has been reached for today. It resets automatically at 00:00 UTC.'
+        : 'Batas aman kuota AI harian server untuk hari ini sudah tercapai. Kuota akan otomatis direset pukul 07.00 WIB (00:00 UTC).'
+      : lang === 'en'
+        ? `Your daily AI quota for this feature (${quota.userLimit}/day) has been reached. It resets at 00:00 UTC.`
+        : `Kuota harian akunmu untuk fitur AI ini (${quota.userLimit}×/hari) sudah habis. Kuota akan reset otomatis pukul 07.00 WIB (00:00 UTC).`,
+  });
+}
 
 type TtsVoiceStyle = 'auto' | 'female' | 'male';
 
@@ -181,10 +272,8 @@ function getGeminiTtsClient(): GoogleGenAI | null {
 }
 
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
+  const ip = typeof req.ip === 'string' ? req.ip.trim() : '';
+  if (ip) return ip;
   return req.socket.remoteAddress || 'unknown';
 }
 
@@ -266,6 +355,20 @@ function resolveTtsVoiceConfig(rawStyle: unknown): {
 }
 
 async function handleJapaneseTts(req: Request, res: Response): Promise<void> {
+  if (!GEMINI_TTS_ENABLED) {
+    res.status(503).json({
+      error:
+        'Server Gemini TTS dinonaktifkan untuk menghemat kuota. Gunakan suara bawaan browser.',
+    });
+    return;
+  }
+
+  const user = await authenticateAiRequest(req);
+  if (!user) {
+    sendAiAuthRequired(res, 'id');
+    return;
+  }
+
   const body = req.body as { text?: unknown; voiceStyle?: unknown } | undefined;
   const rawText = typeof body?.text === 'string' ? body.text.trim() : '';
 
@@ -299,6 +402,13 @@ async function handleJapaneseTts(req: Request, res: Response): Promise<void> {
     res.status(429).json({ error: 'Too many TTS requests. Please wait a moment.' });
     return;
   }
+
+  const quota = aiDailyQuota.consume(user.uid, 'tts');
+  if (!quota.allowed) {
+    sendAiQuotaExceeded(res, quota, 'id');
+    return;
+  }
+  res.setHeader('X-AI-Quota-Remaining', String(quota.userRemaining));
 
   const ai = getGeminiTtsClient();
   if (!ai) {
@@ -395,6 +505,20 @@ async function handleJapaneseTts(req: Request, res: Response): Promise<void> {
  * simultaneously populating the shared WAV cache for 0ms replays.
  */
 async function handleJapaneseTtsStream(req: Request, res: Response): Promise<void> {
+  if (!GEMINI_TTS_ENABLED) {
+    res.status(503).json({
+      error:
+        'Server Gemini TTS dinonaktifkan untuk menghemat kuota. Gunakan suara bawaan browser.',
+    });
+    return;
+  }
+
+  const user = await authenticateAiRequest(req);
+  if (!user) {
+    sendAiAuthRequired(res, 'id');
+    return;
+  }
+
   const body = req.body as { text?: unknown; voiceStyle?: unknown } | undefined;
   const rawText = typeof body?.text === 'string' ? body.text.trim() : '';
 
@@ -428,6 +552,13 @@ async function handleJapaneseTtsStream(req: Request, res: Response): Promise<voi
     res.status(429).json({ error: 'Too many TTS requests. Please wait a moment.' });
     return;
   }
+
+  const quota = aiDailyQuota.consume(user.uid, 'tts');
+  if (!quota.allowed) {
+    sendAiQuotaExceeded(res, quota, 'id');
+    return;
+  }
+  res.setHeader('X-AI-Quota-Remaining', String(quota.userRemaining));
 
   const ai = getGeminiTtsClient();
   if (!ai) {
@@ -711,6 +842,12 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
     )
     .digest('hex');
 
+  const user = await authenticateAiRequest(req);
+  if (!user) {
+    sendAiAuthRequired(res, lang);
+    return;
+  }
+
   const cached = explainCache.get(cacheFingerprint);
   if (cached) {
     explainCache.delete(cacheFingerprint);
@@ -736,6 +873,13 @@ async function handleTryOutExplain(req: Request, res: Response): Promise<void> {
     });
     return;
   }
+
+  const quota = aiDailyQuota.consume(user.uid, 'tryout_explain');
+  if (!quota.allowed) {
+    sendAiQuotaExceeded(res, quota, lang);
+    return;
+  }
+  res.setHeader('X-AI-Quota-Remaining', String(quota.userRemaining));
 
   const structuredPayload = {
     level: levelLabel,
@@ -1129,13 +1273,24 @@ async function handleTranslateBatch(req: Request, res: Response): Promise<void> 
 
   try {
     if (missingTexts.length > 0) {
-      // Reserve gemini-4-hydrogen (20/day free tier) for reasoning tasks; use lite model for UI translation when not in cooldown
-      const ai = getGeminiExplainClient();
+      // Save Gemini API quota/cost: UI translation defaults to zero-cost GTX unless explicitly opted in + authenticated
+      const authedUser = GEMINI_UI_TRANSLATE_ENABLED
+        ? await authenticateAiRequest(req)
+        : null;
+      const ai =
+        GEMINI_UI_TRANSLATE_ENABLED && authedUser
+          ? getGeminiExplainClient()
+          : null;
       const availableTranslateModels = ai
         ? getAvailableTextModels(['gemini-3.1-flash-lite'])
         : [];
 
-      if (ai && availableTranslateModels.length > 0) {
+      if (
+        ai &&
+        authedUser &&
+        availableTranslateModels.length > 0 &&
+        aiDailyQuota.consume(authedUser.uid, 'reading_lookup').allowed
+      ) {
         const model = availableTranslateModels[0];
         const promptContent = `Translate each Indonesian string in this JSON array to English following all rules:\n${JSON.stringify(missingTexts)}`;
         const schemaConfig = {
@@ -2887,14 +3042,98 @@ function handleLocalOrPracticeChoukaiAudio(
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   const port = Number.parseInt(process.env.PORT ?? '3000', 10) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
 
-  app.use((_req, res, next) => {
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=()');
+    if (isProd || req.headers['x-forwarded-proto'] === 'https') {
+      res.setHeader(
+        'Strict-Transport-Security',
+        'max-age=31536000; includeSubDomains',
+      );
+    }
+    const scriptSrc = isProd
+      ? "script-src 'self' https://apis.google.com https://www.gstatic.com"
+      : "script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com";
+    res.setHeader(
+      'Content-Security-Policy',
+      [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob: https:",
+        "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
+        "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+        "media-src 'self' blob: data:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; '),
+    );
+    next();
+  });
+
+  // Anti-cloner, anti-scraper & anti-hotlink guard for datasets and static assets
+  const BLOCKED_SCRAPER_UA_PATTERN =
+    /\b(httrack|sitesucker|webcopier|offline explorer|teleport pro|scrapy|wget|curl|python-requests|python-urllib|go-http-client|libwww-perl|ahrefsbot|semrushbot|mj12bot|dotbot)\b/i;
+
+  app.use((req, res, next) => {
+    const reqPath = req.path || '';
+    const ua = String(req.headers['user-agent'] ?? '');
+
+    // Block source map probes or direct /src probes in production
+    if (
+      reqPath.endsWith('.map') ||
+      (isProd && reqPath.startsWith('/src/') && !reqPath.startsWith('/src/assets/'))
+    ) {
+      res.status(404).end();
+      return;
+    }
+
+    // Block automated site-cloners & scrapers (preserve /api/health & legitimate browsers/search previews)
+    if (reqPath !== '/api/health' && BLOCKED_SCRAPER_UA_PATTERN.test(ua)) {
+      res.status(403).json({
+        error: 'Akses otomatis tidak diizinkan oleh UtamaGo!.',
+      });
+      return;
+    }
+
+    const isProtectedDataset =
+      reqPath.startsWith('/data/') || reqPath.startsWith('/assets/aistudio/');
+    const isProtectedMedia =
+      reqPath.startsWith('/assets/mascot/') ||
+      reqPath.startsWith('/assets/mascots/') ||
+      reqPath.startsWith('/assets/tryout/') ||
+      reqPath.startsWith('/assets/founders/');
+
+    if (isProtectedDataset || isProtectedMedia) {
+      const fetchSite = String(req.headers['sec-fetch-site'] ?? '').toLowerCase();
+      const fetchMode = String(req.headers['sec-fetch-mode'] ?? '').toLowerCase();
+
+      // Prevent cross-site hotlinking and direct URL-bar downloads of raw study datasets
+      if (fetchSite === 'cross-site') {
+        res.status(403).json({ error: 'Hotlinking lintas situs tidak diizinkan.' });
+        return;
+      }
+      if (isProtectedDataset && fetchMode === 'navigate') {
+        res.status(403).type('text/plain; charset=utf-8').send(
+          'Akses langsung ke file data mentah UtamaGo! tidak diizinkan.',
+        );
+        return;
+      }
+
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      if (isProtectedDataset) {
+        res.setHeader('X-Robots-Tag', 'noindex, noarchive');
+      }
+    }
+
     next();
   });
 
@@ -3312,12 +3551,49 @@ async function startServer() {
     });
   });
 
-  app.post('/api/admin/setup', express.json({ limit: '8kb' }), (req, res) => {
+  app.post('/api/admin/setup', express.json({ limit: '8kb' }), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (getAdminAuthMode() !== 'unclaimed') {
       res.status(409).json({
         error:
           'Password admin sudah dikonfigurasi. Silakan masuk menggunakan password admin.',
+      });
+      return;
+    }
+
+    const clientIp = getClientIp(req);
+    if (
+      !checkRateBucket(
+        adminLoginFailures,
+        clientIp,
+        ADMIN_LOGIN_WINDOW_MS,
+        ADMIN_LOGIN_MAX_FAILURES,
+        false,
+      )
+    ) {
+      res.status(429).json({
+        error: 'Terlalu banyak percobaan pengaturan admin. Tunggu beberapa menit lalu coba lagi.',
+      });
+      return;
+    }
+
+    const ownerUser = await authenticateAiRequest(req);
+    const isVerifiedOwner = Boolean(
+      ownerUser &&
+        ownerUser.emailVerified &&
+        ownerUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL,
+    );
+    if (!isVerifiedOwner) {
+      checkRateBucket(
+        adminLoginFailures,
+        clientIp,
+        ADMIN_LOGIN_WINDOW_MS,
+        ADMIN_LOGIN_MAX_FAILURES,
+        true,
+      );
+      res.status(403).json({
+        error:
+          'Masuk dengan akun Google Admin terverifikasi terlebih dahulu sebelum mengatur password server.',
       });
       return;
     }
@@ -3330,9 +3606,9 @@ async function startServer() {
         ? body.confirmPassword.trim()
         : password;
 
-    if (password.length < 4 || password.length > 128) {
+    if (password.length < 10 || password.length > 128) {
       res.status(400).json({
-        error: 'Password admin harus antara 4 hingga 128 karakter.',
+        error: 'Password admin harus antara 10 hingga 128 karakter.',
       });
       return;
     }
@@ -3353,6 +3629,7 @@ async function startServer() {
       claimedAdminCredential = credential;
     }
 
+    adminLoginFailures.delete(clientIp);
     const session = issueAdminSession();
     res.status(201).json({
       ok: true,
@@ -4187,9 +4464,16 @@ async function startServer() {
     ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
+    const user = await authenticateAiRequest(req);
+    if (!user) {
+      sendAiAuthRequired(res, lang);
+      return;
+    }
+
     const cacheKey = `v2::${articleId}::${level}::${lang}`;
     const cached = readingQuizCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader('X-Quiz-Cache', 'HIT');
       res.status(200).json(cached.payload);
       return;
     }
@@ -4204,6 +4488,13 @@ async function startServer() {
       });
       return;
     }
+
+    const quota = aiDailyQuota.consume(user.uid, 'reading_quiz');
+    if (!quota.allowed) {
+      sendAiQuotaExceeded(res, quota, lang);
+      return;
+    }
+    res.setHeader('X-AI-Quota-Remaining', String(quota.userRemaining));
 
     const trimmedArticle = bodyText.slice(0, 5200);
     const outputLangInstruction =
@@ -4595,7 +4886,13 @@ async function startServer() {
       };
 
       const ai = getGeminiExplainClient();
-      if (ai) {
+      const authedUser = ai ? await authenticateAiRequest(req) : null;
+      const canUseGeminiLookup = Boolean(
+        ai &&
+          authedUser &&
+          aiDailyQuota.consume(authedUser.uid, 'reading_lookup').allowed,
+      );
+      if (ai && canUseGeminiLookup) {
         try {
           const prompt = [
             `Berikan arti singkat dan akurat untuk kosakata bahasa Jepang berikut${
@@ -5026,6 +5323,7 @@ async function startServer() {
 
     const ai = getGeminiExplainClient();
     if (!ai || pool.length === 0) return map;
+    if (!aiDailyQuota.consume(null, 'reading_batch').allowed) return map;
 
     const summaries = pool.map((item) => {
       const metrics = analyzeJapaneseReadability(item.plainBody);
@@ -5402,9 +5700,10 @@ async function startServer() {
       }
 
       for (const [targetLevel, levelPlans] of plansByTarget.entries()) {
-        const adaptedMap = ai
-          ? await adaptBatchForLevel(ai, levelPlans, targetLevel)
-          : new Map<string, CuratedReadingArticle>();
+        const adaptedMap =
+          ai && aiDailyQuota.consume(null, 'reading_batch').allowed
+            ? await adaptBatchForLevel(ai, levelPlans, targetLevel)
+            : new Map<string, CuratedReadingArticle>();
 
         for (const plan of levelPlans) {
           if (levels[targetLevel].length >= READING_TARGET_PER_LEVEL) break;
@@ -5617,25 +5916,30 @@ async function startServer() {
               <li><strong>Laporan Bug &amp; Masukan (Opsional):</strong> Kategori laporan, isi pesan, dan konteks halaman aktif yang hanya dikirim apabila pengguna secara sukarela mengisi formulir Lapor Bug &amp; Saran.</li>
             </ul>
 
-            <h2>2. Tujuan Penggunaan Data</h2>
+            <h2>2. Dasar Pemrosesan &amp; Tujuan Penggunaan Data</h2>
+            <p>Sesuai <strong>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP)</strong>, data diproses berdasarkan persetujuan eksplisit pengguna saat mendaftar akun atau menggunakan fitur terkait, untuk tujuan:</p>
             <ul>
               <li>Menyediakan autentikasi akun (masuk, daftar, dan reset kata sandi).</li>
               <li>Menyinkronkan progres belajar, materi tersimpan, dan Kartu Hafalan lintas perangkat.</li>
               <li>Menyimpan preferensi tampilan (bahasa ID/EN, tema terang/gelap, Mode Mahir, kecepatan suara Jepang).</li>
-              <li>Menanggapi laporan kesalahan materi atau bug teknis dari pengguna.</li>
+              <li>Menjaga keamanan layanan (pembatasan trafik / rate limiting) dan menanggapi laporan kesalahan materi atau bug teknis.</li>
             </ul>
 
-            <h2>3. Keamanan Data, Layanan Pihak Ketiga &amp; Sumber Materi</h2>
+            <h2>3. Keamanan Data, Layanan Pihak Ketiga &amp; Transfer Lintas Negara</h2>
             <p>UtamaGo! <strong>tidak menjual data pribadi</strong> pengguna kepada pihak mana pun dan <strong>tidak memasang pelacak iklan pihak ketiga</strong>. Seluruh pengiriman data dienkripsi menggunakan HTTPS/TLS.</p>
             <ul>
-              <li><strong>Google Firebase:</strong> Digunakan untuk autentikasi akun (Authentication) dan penyimpanan progres cloud (Cloud Firestore) dengan aturan akses berbasis pemilik akun (owner-only security rules).</li>
-              <li><strong>Suara Pelafalan (TTS) &amp; Audio Try Out:</strong> Frasa singkat bahasa Jepang diproses untuk suara pelafalan tanpa data pribadi dan di-cache secara lokal. Audio Choukai Try Out berdurasi penuh dimuat dari server audio eksternal.</li>
+              <li><strong>Google Firebase &amp; Hosting Cloud:</strong> Autentikasi akun (Authentication), penyimpanan progres cloud (Cloud Firestore dengan aturan akses khusus pemilik), dan hosting web (Vercel/Google Cloud) dapat memproses data di server luar wilayah Indonesia dengan standar keamanan internasional.</li>
+              <li><strong>Google Gemini API &amp; Google Translate:</strong> Teks soal/kosakata yang dikirim dari fitur Pembahasan AI Try Out, kuis bacaan Dokkai, atau kamus konteks diproses tanpa menyertakan email atau nama akun. Alamat IP diproses sementara di memori server untuk keamanan dan rate limiting, tidak disimpan permanen.</li>
+              <li><strong>Suara Pelafalan &amp; Audio Try Out:</strong> Pelafalan kata Jepang memakai suara bawaan perangkat (Web Speech API). Audio Choukai Try Out berdurasi penuh dimuat dari server audio eksternal.</li>
               <li><strong>Data Urutan Goresan Kanji (KanjiVG):</strong> Animasi kakijun Kanji memuat data grafik SVG terbuka dari KanjiVG (CC BY-SA 3.0) dan menyimpannya di cache perangkat tanpa mengirim data pengguna.</li>
-              <li><strong>Tautan Aplikasi Lain:</strong> Tautan opsional ke UtamaGo! CV, UtamaGo! KK, dan Instagram pengajar dibuka di luar aplikasi dan mengikuti kebijakan privasi masing-masing layanan.</li>
+              <li><strong>Tautan Eksternal:</strong> Tautan opsional ke UtamaGo! CV, UtamaGo! KK, sumber berita Jepang, dan Instagram pengajar dibuka di luar aplikasi dan mengikuti kebijakan privasi masing-masing layanan.</li>
             </ul>
 
-            <h2>4. Hak Pengguna &amp; Penghapusan Akun</h2>
-            <p>Kamu dapat menghapus akun beserta seluruh data belajar secara permanen kapan saja langsung dari dalam aplikasi melalui <strong>Profil / Pengaturan &rarr; Hapus Akun Permanen</strong>, atau mengikuti panduan di halaman <a href="/delete-account">/delete-account</a>. Data yang dihapus melalui fitur aplikasi akan dihapus segera (retensi 0 hari).</p>
+            <h2>4. Masa Simpan (Retensi) &amp; Hak Subjek Data</h2>
+            <ul>
+              <li><strong>Retensi Data:</strong> Data akun dan progres belajar disimpan selama akun aktif. Laporan bug dan lampiran screenshot disimpan maksimal 90 hari untuk perbaikan lalu dihapus. Data yang dihapus melalui fitur hapus akun di aplikasi akan dihapus segera (retensi 0 hari).</li>
+              <li><strong>Hak Pengguna:</strong> Kamu berhak mengakses dan memperbarui data profil, mengunduh salinan cadangan progres (portabilitas data) melalui <strong>Pengaturan &rarr; Unduh Cadangan (.json)</strong>, serta menghapus akun beserta seluruh data belajar secara permanen kapan saja melalui <strong>Profil / Pengaturan &rarr; Hapus Akun Permanen</strong> atau mengikuti panduan di <a href="/delete-account">/delete-account</a>.</li>
+            </ul>
 
             <div class="callout">
               <p><strong>Disclaimer Non-Afiliasi JLPT:</strong> UtamaGo! adalah aplikasi belajar mandiri independen dan bukan penyelenggara resmi ujian JLPT. UtamaGo! tidak berafiliasi dengan The Japan Foundation maupun Japan Educational Exchanges and Services (JEES). Materi Bahasa Kerja, Konverter Angka/Yen (kurs estimasi), dan skor Try Out hanya untuk latihan mandiri.</p>

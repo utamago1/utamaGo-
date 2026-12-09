@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ChevronRight,
+  Download,
   Globe,
   Loader2,
   Monitor,
@@ -9,14 +10,22 @@ import {
   Sun,
   Trash2,
   Type,
+  Upload,
   Volume2,
   X,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { ThemeMode } from '../hooks/useThemeMode';
 import { useLanguage, type AppLanguage } from '../i18n/LanguageContext';
+import { auth } from '../services/firebaseClient';
 import { APP_VERSION, type LegalModalTab } from '../utils/appLegal';
-import { vibrateTap } from '../utils/haptics';
+import {
+  BACKUP_MAX_FILE_BYTES,
+  downloadStudyBackupFile,
+  parseStudyBackupJson,
+  restoreStudyBackupToStorage,
+} from '../utils/backupExport';
+import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import {
   formatSpeechRateLabel,
   isDeviceSpeechSynthesisSupported,
@@ -101,6 +110,11 @@ export function SettingsModal({
   const { lang, setLang, t } = useLanguage();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
   const [speechPrefs, setSpeechPrefs] = useState<SpeechPreferences>(() =>
     loadSpeechPreferences(),
   );
@@ -160,6 +174,87 @@ export function SettingsModal({
     onResetAllProgress();
     setConfirmResetOpen(false);
     setResetDone(true);
+  };
+
+  const handleDownloadBackup = () => {
+    vibrateTap();
+    try {
+      const { filename } = downloadStudyBackupFile({
+        userId: auth.currentUser?.uid,
+        appVersion: APP_VERSION,
+      });
+      vibrateSuccess();
+      setBackupNotice({
+        kind: 'success',
+        text: t(
+          `Cadangan tersimpan ke ${filename}. Simpan file ini untuk memulihkan skor Try Out, catatan, dan progres di perangkat lain.`,
+          `Backup downloaded as ${filename}. Keep this file to restore Try Out scores, notes, and progress on another device.`,
+        ),
+      });
+    } catch {
+      vibrateError();
+      setBackupNotice({
+        kind: 'error',
+        text: t(
+          'Gagal membuat file cadangan di browser ini.',
+          'Failed to export backup in this browser.',
+        ),
+      });
+    }
+  };
+
+  const handleImportBackupFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > BACKUP_MAX_FILE_BYTES) {
+      vibrateError();
+      setBackupNotice({
+        kind: 'error',
+        text: t(
+          'Ukuran file terlalu besar (maksimal 5 MB).',
+          'Backup file is too large (max 5 MB).',
+        ),
+      });
+      return;
+    }
+
+    try {
+      const rawText = await file.text();
+      const parsed = parseStudyBackupJson(rawText);
+      if (!parsed.ok) {
+        vibrateError();
+        setBackupNotice({ kind: 'error', text: parsed.error });
+        return;
+      }
+
+      restoreStudyBackupToStorage(
+        window.localStorage,
+        parsed.payload,
+        auth.currentUser?.uid,
+      );
+      vibrateSuccess();
+      setBackupNotice({
+        kind: 'success',
+        text: t(
+          'Cadangan berhasil dipulihkan! Memuat ulang progres belajar...',
+          'Backup restored! Reloading your study progress...',
+        ),
+      });
+      window.setTimeout(() => {
+        window.location.reload();
+      }, 900);
+    } catch {
+      vibrateError();
+      setBackupNotice({
+        kind: 'error',
+        text: t(
+          'Gagal membaca file cadangan. Pastikan file berformat .json UtamaGo!.',
+          'Failed to read backup file. Please choose a valid UtamaGo! .json file.',
+        ),
+      });
+    }
   };
 
   return (
@@ -628,6 +723,52 @@ export function SettingsModal({
             </div>
 
             <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadBackup}
+                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  <Download className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>
+                    {t('Unduh Cadangan (.json)', 'Export Backup (.json)')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    backupFileInputRef.current?.click();
+                  }}
+                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  <Upload className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>
+                    {t('Pulihkan Cadangan', 'Import Backup')}
+                  </span>
+                </button>
+
+                <input
+                  ref={backupFileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => void handleImportBackupFile(e)}
+                />
+              </div>
+
+              {backupNotice && (
+                <p
+                  role={backupNotice.kind === 'error' ? 'alert' : 'status'}
+                  className={`text-xs font-medium ${
+                    backupNotice.kind === 'error' ? 'text-error' : 'text-success'
+                  }`}
+                >
+                  {backupNotice.text}
+                </p>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

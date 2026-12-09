@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /assets/aistudio/
+Sitemap: https://utamago.vercel.app/sitemap.xml
+

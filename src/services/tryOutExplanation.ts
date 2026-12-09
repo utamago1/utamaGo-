@@ -1,6 +1,7 @@
 import { readStoredLanguage, type AppLanguage } from '../i18n/LanguageContext';
 import { sanitizeTryOutExplanation } from '../utils/antiSlopFilter';
 import type { TryOutPacketPartId } from '../utils/tryOutPacket';
+import { getFirebaseAuthHeaders } from './firebaseClient';
 
 export interface TryOutQuestionExplanation {
   focusTag: string;
@@ -163,10 +164,12 @@ export async function fetchTryOutWrongExplanation(
   }
 
   const task = (async (): Promise<TryOutQuestionExplanation> => {
+    const authHeaders = await getFirebaseAuthHeaders();
     const response = await fetch('/api/tryout/explain', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        ...authHeaders,
       },
       body: JSON.stringify({
         lang: effectiveLang,
@@ -197,12 +200,20 @@ export async function fetchTryOutWrongExplanation(
       } catch {
         // Ignore non-JSON error body
       }
+      if (response.status === 401) {
+        throw new Error(
+          serverMsg ||
+            (effectiveLang === 'en'
+              ? 'Please sign in to your UtamaGo! account to view AI question explanations.'
+              : 'Masuk ke akun UtamaGo! terlebih dahulu untuk membuka pembahasan AI.'),
+        );
+      }
       if (response.status === 429) {
         throw new Error(
           serverMsg ||
             (effectiveLang === 'en'
-              ? 'Too many explanation requests. Please wait a moment and try again.'
-              : 'Permintaan pembahasan terlalu cepat. Tunggu sebentar lalu coba lagi.'),
+              ? 'Daily or short-term explanation quota reached. Please try again later.'
+              : 'Kuota pembahasan tercapai. Tunggu sebentar atau coba lagi besok.'),
         );
       }
       throw new Error(

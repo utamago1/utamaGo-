@@ -23,6 +23,7 @@ import {
 import type { JlptLevel } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
 import { saveAnkiCustomCardToFirestore } from '../services/ankiPersistence';
+import { getFirebaseAuthHeaders } from '../services/firebaseClient';
 import {
   createCustomCardRecord,
   findExistingCustomAnkiCard,
@@ -488,9 +489,13 @@ export function LiveJapaneseNewsReader({
       setQuizError(null);
       setStudyPack(null);
       try {
+        const authHeaders = await getFirebaseAuthHeaders();
         const res = await fetch('/api/reading-news/quiz', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...authHeaders,
+          },
           body: JSON.stringify({
             articleId: `${batchData?.batchId ?? 'b'}-${item.id}`,
             title: item.titlePlain,
@@ -706,18 +711,24 @@ export function LiveJapaneseNewsReader({
       const controller = new AbortController();
       lookupAbortRef.current = controller;
 
-      fetch('/api/reading-news/lookup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          word: entry.word,
-          reading: entry.reading,
-          context: contextSentence,
-          level: selectedLevel,
-          lang,
-        }),
-        signal: controller.signal,
-      })
+      void getFirebaseAuthHeaders()
+        .then((authHeaders) =>
+          fetch('/api/reading-news/lookup', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...authHeaders,
+            },
+            body: JSON.stringify({
+              word: entry.word,
+              reading: entry.reading,
+              context: contextSentence,
+              level: selectedLevel,
+              lang,
+            }),
+            signal: controller.signal,
+          }),
+        )
         .then(async (res) => {
           const data = await parseJsonSafe<{
             reading?: string;

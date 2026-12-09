@@ -123,7 +123,22 @@ export function TryOutFormRunner({
   canOpenCertificate = false,
   onOpenCertificate,
 }: TryOutFormRunnerProps) {
-  const [pageIndex, setPageIndex] = useState(0);
+  const pageStorageKey = `utamago_tryout_page_${examCode}_${part.id}`;
+  const [pageIndex, setPageIndex] = useState(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      const saved = Number.parseInt(
+        window.sessionStorage.getItem(pageStorageKey) ?? '',
+        10,
+      );
+      if (Number.isFinite(saved) && saved >= 0 && saved < pages.length) {
+        return saved;
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    return 0;
+  });
   const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsedSeconds);
   const [recapFilter, setRecapFilter] = useState<'all' | 'wrong' | 'flagged'>(
     'all',
@@ -177,6 +192,32 @@ export function TryOutFormRunner({
       onElapsedChangeRef.current(elapsedSeconds);
     }
   }, [elapsedSeconds, isSubmitted]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(pageStorageKey, String(pageIndex));
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, [pageStorageKey, pageIndex]);
+
+  useEffect(() => {
+    if (isSubmitted) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (elapsedRef.current !== lastSyncedElapsedRef.current) {
+        lastSyncedElapsedRef.current = elapsedRef.current;
+        onElapsedChangeRef.current(elapsedRef.current);
+      }
+      if (Object.keys(values).length > 0) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isSubmitted, values]);
 
   useEffect(() => {
     return () => {

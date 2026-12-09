@@ -726,8 +726,8 @@ export function LearnScreen({
   ];
 
   return (
-    <div className="w-full min-w-0 space-y-4 pb-8 font-sans lg:space-y-5 lg:pb-10">
-      {/* Row 1: Editorial Header + Compact Mobile Level Picker + Romaji + Kamus */}
+    <div className="w-full min-w-0 space-y-3.5 pb-8 font-sans lg:space-y-4 lg:pb-10">
+      {/* Row 1: Compact Editorial Header + Mobile Level Picker + Romaji + Kamus */}
       <header className="flex w-full min-w-0 items-center justify-between gap-2">
         <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
           {t('Materi Belajar', 'Study Materials')}
@@ -821,8 +821,8 @@ export function LearnScreen({
         </div>
       </header>
 
-      {/* Category Tabs: flows naturally on mobile to maximize reading area, sticky on desktop */}
-      <div className="relative -mx-4 border-b border-outline-variant bg-surface px-4 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:sticky lg:top-0 lg:z-30 lg:mx-0 lg:px-0">
+      {/* Category Tabs: flows naturally on mobile to maximize reading area, frosted sticky on desktop */}
+      <div className="relative -mx-4 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:sticky lg:top-0 lg:z-30 lg:mx-0 lg:px-0">
         {tabCanScrollLeft && (
           <button
             type="button"
@@ -994,42 +994,49 @@ export function LearnScreen({
           </div>
         )}
 
-        {/* Slim 1-Line Editorial Chapter Path Strip (replaces boxed card) */}
+        {/* Slim 1-Line Editorial Chapter Path Strip */}
         {subTab === 'fondasi' || subTab === 'dokkai' ? null : subTab === 'kanji' && kanjiLevel === 'N0' ? (
-          <p className="border-b border-outline-variant pb-2.5 text-xs text-on-surface-variant">
+          <p className="border-b border-outline-variant pb-2 text-xs text-on-surface-variant">
             <span className="font-mono font-bold text-on-surface">N0</span> · Kanji tambahan di luar JLPT N5–N1
           </p>
         ) : (
           <div
             aria-label="Jalur belajar bab"
-            className="border-b border-outline-variant pb-2.5"
+            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/75 px-3 py-1.5"
           >
             <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
-              <span className="mr-1 shrink-0 font-mono text-xs font-bold tabular-nums text-on-surface-variant">
-                {selectedLevel} Bab {chapterRecommendation.chapterNumber}:
+              <span className="mr-1.5 shrink-0 font-mono text-xs font-bold tabular-nums text-on-surface">
+                {selectedLevel} Bab {chapterRecommendation.chapterNumber}
               </span>
               {pathSteps.map((step, index) => {
                 const isNext = chapterRecommendation.nextStep === step.id;
                 return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => handleTapPathStep(step.id)}
-                    className={`m3-tactile inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
-                      isNext
-                        ? 'bg-primary-container font-bold text-primary'
-                        : step.done
-                          ? 'font-semibold text-success hover:bg-surface-container'
-                          : 'font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-                    }`}
-                  >
-                    {step.done ? (
-                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <span className="font-mono tabular-nums">{index + 1}.</span>
+                  <div key={step.id} className="inline-flex shrink-0 items-center gap-1">
+                    {index > 0 && (
+                      <ChevronRight
+                        className="h-3 w-3 shrink-0 text-on-surface-variant/50"
+                        aria-hidden="true"
+                      />
                     )}
-                    <span>{step.label}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTapPathStep(step.id)}
+                      className={`m3-tactile inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs transition-colors ${
+                        isNext
+                          ? 'bg-primary-container font-bold text-primary ring-1 ring-primary/20'
+                          : step.done
+                            ? 'font-semibold text-success hover:bg-surface-container'
+                            : 'font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                      }`}
+                    >
+                      {step.done ? (
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <span className="font-mono tabular-nums">{index + 1}.</span>
+                      )}
+                      <span>{step.label}</span>
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -1166,7 +1173,7 @@ export function LearnScreen({
                   vibrateTap();
                   onOpenParticleConjugation(selectedLevel);
                 }}
-                className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-primary-solid px-4 py-2 text-xs font-bold text-on-primary-solid shadow-xs hover:bg-primary-solid-hover"
               >
                 Mulai Latihan Inti
               </button>

@@ -32,6 +32,42 @@ import type { LegalModalTab } from '../utils/appLegal';
 
 type AuthMode = 'login' | 'register' | 'forgot';
 
+interface LoginPreviewCard {
+  level: string;
+  word: string;
+  reading: string;
+  meaningId: string;
+  meaningEn: string;
+  exampleJp: string;
+}
+
+const LOGIN_PREVIEW_CARDS: readonly LoginPreviewCard[] = [
+  {
+    level: 'JLPT N3',
+    word: '合格',
+    reading: 'ごうかく · goukaku',
+    meaningId: 'Lulus ujian',
+    meaningEn: 'Passing an exam',
+    exampleJp: '今年のJLPTに合格したいです。',
+  },
+  {
+    level: 'JLPT N4',
+    word: '学ぶ',
+    reading: 'まなぶ · manabu',
+    meaningId: 'Belajar mendalam',
+    meaningEn: 'To study in depth',
+    exampleJp: '毎日少しずつ日本語を学びます。',
+  },
+  {
+    level: 'JLPT N5',
+    word: '毎日',
+    reading: 'まいにち · mainichi',
+    meaningId: 'Setiap hari',
+    meaningEn: 'Every day',
+    exampleJp: '毎日十分だけ漢字を復習します。',
+  },
+];
+
 interface LoginScreenProps {
   onLoginSuccess: (profile: AuthenticatedUserProfile) => void;
   onOpenLegal?: (tab: LegalModalTab) => void;
@@ -53,8 +89,12 @@ export function LoginScreen({
   const [showPassword, setShowPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resetSentEmail, setResetSentEmail] = useState<string | null>(null);
+  const [previewIdx, setPreviewIdx] = useState(0);
+  const [previewRevealed, setPreviewRevealed] = useState(true);
+  const activePreview = LOGIN_PREVIEW_CARDS[previewIdx] ?? LOGIN_PREVIEW_CARDS[0];
 
   const switchMode = (nextMode: AuthMode) => {
     vibrateTap();
@@ -90,6 +130,18 @@ export function LoginScreen({
     e.preventDefault();
     vibrateTap();
     setErrorMessage(null);
+
+    if (!acceptedPrivacy) {
+      vibrateError();
+      setErrorMessage(
+        t(
+          'Centang persetujuan Kebijakan Privasi & Syarat Penggunaan terlebih dahulu untuk membuat akun.',
+          'Please accept the Privacy Policy and Terms of Use before creating an account.',
+        ),
+      );
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -153,11 +205,11 @@ export function LoginScreen({
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-y-auto bg-surface px-4 py-8 text-on-surface pt-safe pb-safe pl-safe pr-safe sm:px-6 lg:px-10">
       <div className="grid w-full max-w-md items-stretch gap-8 lg:max-w-5xl lg:grid-cols-12 lg:gap-12">
-        {/* Desktop Editorial Brand Panel (eliminates empty desktop void) */}
-        <aside className="hidden lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:rounded-2xl lg:border lg:border-outline-variant lg:bg-surface-container-low lg:p-10">
+        {/* Desktop Editorial Brand Panel with Interactive Sample Card */}
+        <aside className="utamago-hero-surface hidden lg:col-span-6 lg:flex lg:flex-col lg:justify-between lg:rounded-3xl lg:border lg:border-outline-variant lg:bg-surface-container-low lg:p-10">
           <div className="space-y-6">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-1.5 shadow-xs dark:border-white/15">
+              <div className="flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-1.5 shadow-xs dark:border-white/15">
                 {!logoFailed ? (
                   <img
                     src={BRAND_ASSETS.logoPath}
@@ -183,7 +235,7 @@ export function LoginScreen({
               </div>
             </div>
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-2.5 pt-1">
               <h2 className="font-display text-3xl font-extrabold leading-tight tracking-tight text-on-surface">
                 {t(
                   'Belajar bahasa Jepang terstruktur dari nol sampai siap ujian.',
@@ -192,15 +244,69 @@ export function LoginScreen({
               </h2>
               <p className="text-sm font-normal leading-relaxed text-on-surface-variant">
                 {t(
-                  'Satu tempat untuk menghafal Kanji & Kosakata dengan sistem Anki, memahami Bunpou, membaca berita Jepang bertingkat, hingga simulasi Try Out.',
+                  'Satu ruang tenang untuk kartu hafalan Anki, Kanji, Kosakata, Bunpou, berita Jepang bertingkat, dan Try Out JLPT.',
                   'One calm workspace for Anki flashcards, Kanji, Grammar, graded Japanese news reading, and full JLPT mock exams.',
                 )}
               </p>
             </div>
 
-            <ul className="divide-y divide-outline-variant border-t border-outline-variant pt-2 text-sm">
+            {/* Interactive Sample Flashcard Preview */}
+            <div className="rounded-2xl border border-outline-variant bg-surface/90 p-4 dark:bg-surface-container/60">
+              <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
+                <span className="font-mono font-bold text-primary">
+                  {activePreview.level} · {t('Pratinjau Kartu', 'Card Preview')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    setPreviewIdx((prev) => (prev + 1) % LOGIN_PREVIEW_CARDS.length);
+                    setPreviewRevealed(false);
+                  }}
+                  className="font-semibold text-on-surface-variant transition-colors hover:text-primary"
+                >
+                  {t('Kartu lain →', 'Next card →')}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  setPreviewRevealed((prev) => !prev);
+                }}
+                aria-label={t('Ketuk kartu contoh untuk melihat atau menyembunyikan arti', 'Tap sample card to toggle answer')}
+                className="mt-3 flex w-full items-center justify-between gap-4 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface-container/60"
+              >
+                <span className="font-kanji text-4xl font-extrabold tracking-tight text-on-surface">
+                  {activePreview.word}
+                </span>
+                <div className="min-w-0 flex-1 text-right">
+                  {previewRevealed ? (
+                    <>
+                      <p className="text-xs font-medium text-on-surface-variant">
+                        {activePreview.reading}
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-primary">
+                        {t(activePreview.meaningId, activePreview.meaningEn)}
+                      </p>
+                      <p className="mt-1 truncate font-jp text-xs text-on-surface-variant">
+                        {activePreview.exampleJp}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-xs font-semibold text-primary">
+                      {t('Ketuk untuk buka arti', 'Tap to reveal meaning')}
+                    </p>
+                  )}
+                </div>
+              </button>
+            </div>
+
+            <ol className="divide-y divide-outline-variant border-t border-outline-variant pt-1 text-sm">
               {[
                 {
+                  num: '01.',
                   label: t('Kurikulum N5 sampai N1', 'N5 to N1 Curriculum'),
                   desc: t(
                     'Kana, Kanji, Kosakata, Bunpou, dan Fondasi per bab.',
@@ -208,6 +314,7 @@ export function LoginScreen({
                   ),
                 },
                 {
+                  num: '02.',
                   label: t('Hafalan Anki & Audio', 'Anki SRS & Audio'),
                   desc: t(
                     'Jadwal pengulangan otomatis agar hafalan menempel kuat.',
@@ -215,6 +322,7 @@ export function LoginScreen({
                   ),
                 },
                 {
+                  num: '03.',
                   label: t('Berita Jepang & Try Out', 'Live News & Mock Exams'),
                   desc: t(
                     'Bacaan berita nyata + soal pemahaman dan laporan skor.',
@@ -222,19 +330,24 @@ export function LoginScreen({
                   ),
                 },
               ].map((item) => (
-                <li key={item.label} className="py-3">
-                  <p className="font-display text-sm font-semibold text-on-surface">
-                    {item.label}
-                  </p>
-                  <p className="mt-0.5 text-xs font-normal text-on-surface-variant">
-                    {item.desc}
-                  </p>
+                <li key={item.label} className="flex items-baseline gap-3 py-2.5">
+                  <span className="shrink-0 font-mono text-xs font-bold text-primary">
+                    {item.num}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-display text-sm font-semibold text-on-surface">
+                      {item.label}
+                    </p>
+                    <p className="mt-0.5 text-xs font-normal text-on-surface-variant">
+                      {item.desc}
+                    </p>
+                  </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
 
-          <p className="pt-6 text-xs font-normal text-on-surface-variant">
+          <p className="pt-5 text-xs font-normal text-on-surface-variant">
             {t(
               'Progres tersimpan otomatis di akun dan bisa dilanjutkan di HP atau laptop.',
               'Your progress syncs automatically across mobile and desktop.',
@@ -245,14 +358,40 @@ export function LoginScreen({
         {/* Auth Form Card */}
         <motion.div
           key={mode}
-          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          initial={{ opacity: 0, y: 10, scale: 0.99 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.18 }}
-          className="relative z-10 flex w-full flex-col items-center rounded-2xl border border-outline-variant bg-surface-container-low p-6 sm:p-8 lg:col-span-6 lg:justify-center"
+          className="utamago-elevated-card relative z-10 flex w-full flex-col items-center rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-8 lg:col-span-6 lg:justify-center"
         >
           <div className="mb-4 flex w-full items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-primary">
-              UtamaGo!
+            <div className="flex items-center gap-2 lg:hidden">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-outline-variant bg-paper-art p-1 dark:border-white/15">
+                {!logoFailed ? (
+                  <img
+                    src={BRAND_ASSETS.logoPath}
+                    alt="Logo UtamaGo!"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    onError={() => setLogoFailed(true)}
+                    className="h-full w-full object-contain mix-blend-multiply"
+                  />
+                ) : (
+                  <span className="font-display text-xs font-extrabold text-on-surface">
+                    UG
+                  </span>
+                )}
+              </div>
+              <div className="leading-tight">
+                <p className="font-display text-sm font-extrabold tracking-tight text-on-surface">
+                  Utama<span className="text-primary">Go!</span>
+                </p>
+                <p className="text-[11px] text-on-surface-variant">
+                  {t('Belajar JLPT N5–N1', 'JLPT N5–N1 Study')}
+                </p>
+              </div>
+            </div>
+            <span className="hidden text-xs font-semibold text-primary lg:inline">
+              {t('Akses Akun', 'Account Access')}
             </span>
             <div
               role="radiogroup"
@@ -275,7 +414,7 @@ export function LoginScreen({
                   }}
                   className={`min-h-[36px] min-w-[36px] rounded-lg px-2 py-1 font-mono text-[11px] font-bold uppercase transition-colors ${
                     lang === code
-                      ? 'bg-primary text-on-primary'
+                      ? 'bg-primary-solid text-on-primary-solid'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
@@ -285,24 +424,42 @@ export function LoginScreen({
             </div>
           </div>
 
-          <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-outline-variant bg-paper-art p-2 shadow-xs dark:border-white/15 lg:hidden">
-            {!logoFailed ? (
-              <img
-                src={BRAND_ASSETS.logoPath}
-                alt="Logo UtamaGo!"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                onError={() => setLogoFailed(true)}
-                className="h-full w-full object-contain mix-blend-multiply"
-              />
-            ) : (
-              <span className="font-display text-base font-extrabold text-on-surface">
-                Utama<span className="text-primary">Go!</span>
-              </span>
-            )}
-          </div>
+          {mode !== 'forgot' && (
+            <div
+              role="tablist"
+              aria-label={t('Pilih Masuk atau Daftar', 'Choose Sign In or Register')}
+              className="mb-5 grid w-full grid-cols-2 gap-1 rounded-xl bg-surface-container p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                onClick={() => switchMode('login')}
+                className={`m3-tactile min-h-[42px] rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:text-[13px] ${
+                  mode === 'login'
+                    ? 'bg-surface-container-low text-on-surface shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {t('Masuk', 'Sign In')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'register'}
+                onClick={() => switchMode('register')}
+                className={`m3-tactile min-h-[42px] rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:text-[13px] ${
+                  mode === 'register'
+                    ? 'bg-surface-container-low text-on-surface shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                {t('Buat Akun', 'Sign Up')}
+              </button>
+            </div>
+          )}
 
-          <h1 className="mt-3 text-center font-display text-2xl font-extrabold tracking-tight text-on-surface lg:mt-0">
+          <h1 className="text-center font-display text-2xl font-extrabold tracking-tight text-on-surface">
             {headingTitle}
           </h1>
           <p className="mt-1.5 text-center text-xs font-normal leading-relaxed text-on-surface-variant sm:text-sm">
@@ -439,7 +596,7 @@ export function LoginScreen({
             <button
               type="submit"
               disabled={submitting}
-              className="m3-tactile inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-extrabold text-on-primary shadow-sm hover:bg-primary-hover disabled:opacity-60"
+              className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary-solid px-5 py-3 text-sm font-extrabold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -581,10 +738,47 @@ export function LoginScreen({
               </div>
             </div>
 
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-xs leading-relaxed text-on-surface-variant">
+              <input
+                type="checkbox"
+                checked={acceptedPrivacy}
+                onChange={(e) => {
+                  setAcceptedPrivacy(e.target.checked);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-outline accent-primary"
+              />
+              <span>
+                {t('Saya telah membaca dan menyetujui ', 'I have read and agree to the ')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenLegal?.('privacy');
+                  }}
+                  className="font-bold text-primary underline underline-offset-2 hover:opacity-80"
+                >
+                  {t('Kebijakan Privasi', 'Privacy Policy')}
+                </button>
+                {t(' serta ', ' and ')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    vibrateTap();
+                    onOpenLegal?.('terms');
+                  }}
+                  className="font-bold text-primary underline underline-offset-2 hover:opacity-80"
+                >
+                  {t('Syarat & Disclaimer', 'Terms & Disclaimer')}
+                </button>
+                {t(' UtamaGo!.', ' of UtamaGo!.')}
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={submitting}
-              className="m3-tactile inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-extrabold text-on-primary shadow-sm hover:bg-primary-hover disabled:opacity-60"
+              className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary-solid px-5 py-3 text-sm font-extrabold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover disabled:opacity-60"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -643,7 +837,7 @@ export function LoginScreen({
             <button
               type="submit"
               disabled={submitting}
-              className="m3-tactile inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-extrabold text-on-primary shadow-sm hover:bg-primary-hover disabled:opacity-60"
+              className="m3-tactile inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-primary-solid px-5 py-3 text-sm font-extrabold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover disabled:opacity-60"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               <span>
