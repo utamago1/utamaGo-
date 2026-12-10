@@ -69,6 +69,8 @@ export default defineConfig(() => {
             '**/assets/brand/**',
             '**/assets/tryOutN*Packets-*.js',
             '**/assets/tryOutN*VerifiedPackets-*.js',
+            '**/assets/readingQuizSeed-*.js',
+            '**/assets/readingBatchSeed-*.js',
             '**/assets/jspdf*.js',
             '**/assets/html2canvas*.js',
             '**/og-card.jpg',

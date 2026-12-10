@@ -50,8 +50,8 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         }
       };
 
-      // Defer first update check slightly so it never competes with initial app render
-      window.setTimeout(checkForUpdate, 8_000);
+      // Check for updated SW promptly after first paint without blocking initial render
+      window.setTimeout(checkForUpdate, 2_500);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           checkForUpdate();

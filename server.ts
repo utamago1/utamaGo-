@@ -3132,8 +3132,23 @@ async function startServer() {
       const fetchSite = String(req.headers['sec-fetch-site'] ?? '').toLowerCase();
       const fetchMode = String(req.headers['sec-fetch-mode'] ?? '').toLowerCase();
 
-      // Prevent cross-site hotlinking and direct URL-bar downloads of raw study datasets
-      if (fetchSite === 'cross-site') {
+      // Prevent external cross-site hotlinking while allowing legitimate same-host app iframes
+      const hostHeader = String(req.headers.host ?? '').toLowerCase();
+      const refererHeader = String(req.headers.referer ?? '');
+      const originHeader = String(req.headers.origin ?? '');
+      let isSameHostAppContext = false;
+      for (const candidateUrl of [originHeader, refererHeader]) {
+        if (!candidateUrl || !hostHeader) continue;
+        try {
+          if (new URL(candidateUrl).host.toLowerCase() === hostHeader) {
+            isSameHostAppContext = true;
+            break;
+          }
+        } catch {
+          // Ignore malformed header
+        }
+      }
+      if (fetchSite === 'cross-site' && !isSameHostAppContext) {
         res.status(403).json({ error: 'Hotlinking lintas situs tidak diizinkan.' });
         return;
       }

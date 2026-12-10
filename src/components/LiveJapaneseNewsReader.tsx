@@ -52,6 +52,11 @@ import type {
   ReadingLevelBatchResponse,
 } from '../utils/readingBatchPlanner';
 import {
+  buildLocalArticleStudyPack,
+  findBundledStudyPack,
+  loadBundledReadingBatch,
+} from '../utils/readingQuizFallback';
+import {
   annotatePlainJapaneseWithFurigana,
   buildReadingVocabLookup,
   collectArticleRubyReadings,
@@ -116,31 +121,6 @@ function saveStoredStudyPack(key: string, pack: ArticleStudyPackResponse): void 
   } catch {
     // Ignore storage quota errors
   }
-}
-
-let cachedSeedStudyPacksPromise: Promise<
-  Record<string, ArticleStudyPackResponse>
-> | null = null;
-
-async function loadBundledStudyPacks(): Promise<
-  Record<string, ArticleStudyPackResponse>
-> {
-  if (!cachedSeedStudyPacksPromise) {
-    cachedSeedStudyPacksPromise = fetch('/data/reading-quiz-seed.json', {
-      headers: { Accept: 'application/json' },
-    })
-      .then(async (res) => {
-        if (!res.ok) return {};
-        const parsed = await parseJsonSafe<{
-          packs?: Record<string, ArticleStudyPackResponse>;
-        }>(res);
-        return parsed?.packs && typeof parsed.packs === 'object'
-          ? parsed.packs
-          : {};
-      })
-      .catch(() => ({}));
-  }
-  return cachedSeedStudyPacksPromise;
 }
 
 function loadNewsProgress(): Record<string, NewsProgressRecord> {
@@ -504,48 +484,9 @@ export function LiveJapaneseNewsReader({
           if ((apiErr as { name?: string })?.name === 'AbortError') throw apiErr;
         }
 
-        // Seamless fallback to bundled reading snapshot (covers static hosting, offline PWA, and cold starts)
+        // Seamless fallback to bundled reading snapshot (lazy ES module — works offline, on static hosting, and on cold starts)
         if (!resolvedBatch) {
-          try {
-            const seedRes = await fetch('/data/reading-batch-seed.json', {
-              signal,
-            });
-            const seed = await parseJsonSafe<{
-              batchId?: string;
-              generatedAt?: string;
-              nextRefreshAt?: string;
-              cycleDays?: number;
-              articlesPerDay?: number;
-              targetPerLevel?: number;
-              levels?: Partial<Record<JlptLevel, CuratedReadingArticle[]>>;
-            }>(seedRes);
-            const seedItems = seed?.levels?.[selectedLevel];
-            if (seedRes.ok && seed && Array.isArray(seedItems) && seedItems.length > 0) {
-              resolvedBatch = {
-                batchId: seed.batchId ?? 'seed-batch',
-                level: selectedLevel,
-                generatedAt: seed.generatedAt ?? new Date().toISOString(),
-                nextRefreshAt:
-                  seed.nextRefreshAt ??
-                  new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-                cycleDays: seed.cycleDays ?? 3,
-                articlesPerDay: seed.articlesPerDay ?? 2,
-                targetPerLevel: seed.targetPerLevel ?? seedItems.length,
-                levelCounts: {
-                  N5: seed.levels?.N5?.length ?? 0,
-                  N4: seed.levels?.N4?.length ?? 0,
-                  N3: seed.levels?.N3?.length ?? 0,
-                  N2: seed.levels?.N2?.length ?? 0,
-                  N1: seed.levels?.N1?.length ?? 0,
-                },
-                items: seedItems,
-              };
-            }
-          } catch (seedErr) {
-            if ((seedErr as { name?: string })?.name === 'AbortError') {
-              throw seedErr;
-            }
-          }
+          resolvedBatch = await loadBundledReadingBatch(selectedLevel);
         }
 
         if (!resolvedBatch) {
@@ -603,11 +544,9 @@ export function LiveJapaneseNewsReader({
       setQuizError(null);
       setStudyPack(null);
       try {
-        // Check bundled curated study packs first for instant 0ms load on curated 3-day batch articles
-        const seedPacks = await loadBundledStudyPacks();
+        // 1. Check bundled curated JLPT study packs first (lazy ES module — instant, works offline & on static hosts)
+        const bundledPack = await findBundledStudyPack(item, selectedLevel, lang);
         if (signal?.aborted) return;
-        const seedKey = `${item.id}::${selectedLevel}::${lang}`;
-        const bundledPack = seedPacks[seedKey];
         if (
           bundledPack &&
           Array.isArray(bundledPack.questions) &&
@@ -619,43 +558,73 @@ export function LiveJapaneseNewsReader({
           return;
         }
 
-        const authHeaders = await getFirebaseAuthHeaders();
-        const res = await fetch('/api/reading-news/quiz', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...authHeaders,
-          },
-          body: JSON.stringify({
-            articleId: `${batchData?.batchId ?? 'b'}-${item.id}`,
-            title: item.titlePlain,
-            bodyText: item.plainBody,
-            level: selectedLevel,
-            lang,
-          }),
-          signal,
-        });
-        const data = await parseJsonSafe<
-          ArticleStudyPackResponse | { error?: string }
-        >(res);
-        if (!res.ok || !data || !('questions' in data)) {
-          const fallbackMsg =
-            res.status === 504
-              ? t(
-                  'Server membutuhkan waktu terlalu lama menyusun soal (504). Coba lagi sebentar.',
-                  'The server took too long to generate questions (504). Please retry shortly.',
-                )
-              : t(
-                  'Soal pemahaman belum dapat disusun untuk bacaan ini.',
-                  'Could not generate comprehension questions for this article.',
-                );
-          throw new Error(
-            (data && 'error' in data && data.error) || fallbackMsg,
-          );
+        // 2. For brand-new live RSS articles not in the curated bank, request live quiz from server with bounded timeout
+        let serverPack: ArticleStudyPackResponse | null = null;
+        try {
+          const authHeaders = await getFirebaseAuthHeaders();
+          if (signal?.aborted) return;
+          const timeoutController = new AbortController();
+          const onExternalAbort = () => timeoutController.abort();
+          signal?.addEventListener('abort', onExternalAbort, { once: true });
+          const timerId = window.setTimeout(() => timeoutController.abort(), 16_000);
+          try {
+            const res = await fetch('/api/reading-news/quiz', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...authHeaders,
+              },
+              body: JSON.stringify({
+                articleId: `${batchData?.batchId ?? 'b'}-${item.id}`,
+                title: item.titlePlain,
+                bodyText: item.plainBody,
+                level: selectedLevel,
+                lang,
+              }),
+              signal: timeoutController.signal,
+            });
+            const data = await parseJsonSafe<
+              ArticleStudyPackResponse | { error?: string }
+            >(res);
+            if (
+              res.ok &&
+              data &&
+              'questions' in data &&
+              Array.isArray(data.questions) &&
+              data.questions.length > 0
+            ) {
+              serverPack = data;
+            }
+          } finally {
+            window.clearTimeout(timerId);
+            signal?.removeEventListener('abort', onExternalAbort);
+          }
+        } catch (apiErr) {
+          if (signal?.aborted) return;
+          // Fall through cleanly to deterministic text-based comprehension pack below
+          void apiErr;
         }
-        studyPackCacheRef.current.set(packKey, data);
-        saveStoredStudyPack(packKey, data);
-        setStudyPack(data);
+
+        if (signal?.aborted) return;
+
+        if (serverPack) {
+          studyPackCacheRef.current.set(packKey, serverPack);
+          saveStoredStudyPack(packKey, serverPack);
+          setStudyPack(serverPack);
+          return;
+        }
+
+        // 3. Resilient deterministic comprehension drill built strictly from the article's real Japanese text & batch corpus
+        const localPack = await buildLocalArticleStudyPack({
+          item,
+          siblingItems: batchData?.items ?? [],
+          dictionaryEntries,
+          level: selectedLevel,
+          lang,
+        });
+        if (signal?.aborted) return;
+        studyPackCacheRef.current.set(packKey, localPack);
+        setStudyPack(localPack);
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
         setQuizError(
@@ -672,7 +641,7 @@ export function LiveJapaneseNewsReader({
         }
       }
     },
-    [batchData?.batchId, selectedLevel, lang, t],
+    [batchData?.batchId, batchData?.items, dictionaryEntries, selectedLevel, lang, t],
   );
 
   useEffect(() => {
