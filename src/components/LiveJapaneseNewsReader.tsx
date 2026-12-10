@@ -371,6 +371,9 @@ export function LiveJapaneseNewsReader({
   const [showVocab, setShowVocab] = useState(false);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [revealedQuestionHints, setRevealedQuestionHints] = useState<
+    Record<string, boolean>
+  >({});
   const [recordedIds, setRecordedIds] = useState<Record<string, boolean>>({});
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
 
@@ -650,6 +653,7 @@ export function LiveJapaneseNewsReader({
     setShowVocab(false);
     setShowAnalysis(false);
     setAnswers({});
+    setRevealedQuestionHints({});
     const controller = new AbortController();
     void fetchStudyPack(activeItem, controller.signal);
     return () => controller.abort();
@@ -730,6 +734,7 @@ export function LiveJapaneseNewsReader({
     if (!activeItem) return;
     vibrateTap();
     setAnswers({});
+    setRevealedQuestionHints({});
     setRecordedIds((prev) => ({ ...prev, [activeItem.id]: false }));
   };
 
@@ -1504,10 +1509,11 @@ export function LiveJapaneseNewsReader({
                 const picked = answers[q.id];
                 const isDone = picked !== undefined;
                 const isCorrect = picked === q.correctIndex;
+                const isHintVisible = Boolean(revealedQuestionHints[q.id]);
 
                 return (
                   <div key={q.id} className="space-y-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <p className="font-kanji text-base font-bold leading-[1.9] text-on-surface">
                         {qIdx + 1}.{' '}
                         {beginner && showFurigana ? (
@@ -1523,9 +1529,36 @@ export function LiveJapaneseNewsReader({
                         )}
                       </p>
                       {q.questionTranslation && (
-                        <p className="text-xs leading-relaxed text-on-surface-variant">
-                          {q.questionTranslation}
-                        </p>
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              vibrateTap();
+                              setRevealedQuestionHints((prev) => ({
+                                ...prev,
+                                [q.id]: !prev[q.id],
+                              }));
+                            }}
+                            aria-expanded={isHintVisible}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant/80 bg-surface px-2.5 py-1 text-xs font-semibold text-on-surface-variant transition-colors hover:border-outline hover:text-on-surface"
+                          >
+                            {isHintVisible ? (
+                              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {isHintVisible
+                                ? t('Sembunyikan arti', 'Hide meaning')
+                                : t('Tunjukkan arti', 'Show meaning')}
+                            </span>
+                          </button>
+                          {isHintVisible && (
+                            <p className="text-xs leading-relaxed text-on-surface-variant">
+                              {q.questionTranslation}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
 
