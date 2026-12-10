@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { motion } from 'motion/react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -50,15 +49,12 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <motion.div
+      <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        initial={{ opacity: 0, scale: 0.96, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.18 }}
-        className="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface-container-low p-6 shadow-xl"
+        className="utamago-fade-up w-full max-w-sm rounded-2xl border border-outline-variant bg-surface-container-low p-6 shadow-xl"
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container">
           <AlertTriangle className="h-6 w-6" aria-hidden="true" />
@@ -123,7 +119,7 @@ export function ConfirmDialog({
             </button>
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -14,9 +14,13 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  getTryOutPacketChoukaiTranscript,
-  getTryOutPacketForms,
-} from '../data/tryOutN2AllPackets';
+  getCachedTryOutChoukaiTranscript,
+  getCachedTryOutPacketForms,
+  inferVerifiedTryOutLevel,
+  isTryOutLevelLoaded,
+  loadTryOutLevelPackets,
+  type VerifiedTryOutLevel,
+} from '../data/tryOutPacketLoader';
 import { SAMPLE_N3_REPORT } from '../data/utamagoContent';
 import { useLanguage } from '../i18n/LanguageContext';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
@@ -199,11 +203,50 @@ export function ReportAndSimSection({
   } | null>(null);
   const [certificateModalData, setCertificateModalData] =
     useState<TryOutCertificateData | null>(null);
+  const [loadedLevelVersion, setLoadedLevelVersion] = useState(0);
 
   const activePacket = useMemo(
     () => getTryOutPacketById(selectedPacketId),
     [selectedPacketId],
   );
+  const activeVerifiedLevel = inferVerifiedTryOutLevel(activePacket.id);
+  const selectedVerifiedLevel: VerifiedTryOutLevel | null =
+    selectedLevel === 'N3' || selectedLevel === 'N2' || selectedLevel === 'N1'
+      ? selectedLevel
+      : null;
+
+  useEffect(() => {
+    const levelsToLoad = new Set<VerifiedTryOutLevel>();
+    if (selectedVerifiedLevel && !isTryOutLevelLoaded(selectedVerifiedLevel)) {
+      levelsToLoad.add(selectedVerifiedLevel);
+    }
+    if (
+      (packetOpened || activeFormPartId) &&
+      activeVerifiedLevel &&
+      !isTryOutLevelLoaded(activeVerifiedLevel)
+    ) {
+      levelsToLoad.add(activeVerifiedLevel);
+    }
+    if (levelsToLoad.size === 0) return;
+
+    let cancelled = false;
+    void Promise.all(
+      Array.from(levelsToLoad).map((lvl) => loadTryOutLevelPackets(lvl)),
+    ).then(() => {
+      if (!cancelled) {
+        setLoadedLevelVersion((v) => v + 1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedVerifiedLevel,
+    activeVerifiedLevel,
+    packetOpened,
+    activeFormPartId,
+  ]);
+
   const isActivePacketUnlocked = isTryOutPacketUnlocked(
     activePacket.id,
     completedFirstPacketParts,
@@ -213,13 +256,17 @@ export function ReportAndSimSection({
     [activePacket.id],
   );
   const activePacketForms = useMemo(
-    () => getTryOutPacketForms(activePacket.id),
-    [activePacket.id],
+    () => getCachedTryOutPacketForms(activePacket.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activePacket.id, loadedLevelVersion],
   );
   const activePacketChoukaiTranscript = useMemo(
-    () => getTryOutPacketChoukaiTranscript(activePacket.id),
-    [activePacket.id],
+    () => getCachedTryOutChoukaiTranscript(activePacket.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activePacket.id, loadedLevelVersion],
   );
+  const isActivePacketDataReady =
+    !activeVerifiedLevel || isTryOutLevelLoaded(activeVerifiedLevel);
 
   // Guard: never allow entering a locked packet from stale navigation state
   useEffect(() => {
@@ -304,17 +351,31 @@ export function ReportAndSimSection({
 
       const stored = packetsProgress[packet.id];
       const parts = getTryOutPacketParts(packet.id);
-      const forms = getTryOutPacketForms(packet.id);
+      const completedIds = stored?.packetProgress.completedIds ?? [];
+      const packetVerifiedLevel = inferVerifiedTryOutLevel(packet.id);
+      const isLevelLoaded =
+        !packetVerifiedLevel || isTryOutLevelLoaded(packetVerifiedLevel);
+
       let answered = 0;
       let total = 0;
-      const completedIds = stored?.packetProgress.completedIds ?? [];
-      for (const p of parts) {
-        const sum = evaluatePartFormProgress(
-          forms[p.id],
-          stored?.packetProgress.answersByPart[p.id] ?? {},
-        );
-        answered += sum.answeredChoices;
-        total += sum.totalChoices;
+      if (isLevelLoaded) {
+        const forms = getCachedTryOutPacketForms(packet.id);
+        for (const p of parts) {
+          const sum = evaluatePartFormProgress(
+            forms[p.id],
+            stored?.packetProgress.answersByPart[p.id] ?? {},
+          );
+          answered += sum.answeredChoices;
+          total += sum.totalChoices;
+        }
+      } else {
+        total = packet.questionCount;
+        for (const p of parts) {
+          const answersObj = stored?.packetProgress.answersByPart[p.id] ?? {};
+          answered += Object.values(answersObj).filter(
+            (v) => typeof v === 'string' && v.trim().length > 0,
+          ).length;
+        }
       }
       return [
         packet.id,
@@ -330,7 +391,8 @@ export function ReportAndSimSection({
       ] as const;
     });
     return Object.fromEntries(entries);
-  }, [packetsProgress]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [packetsProgress, loadedLevelVersion]);
 
   const completedPacketsTotalCount = Object.values(packetCatalogStatsMap).filter(
     (s) => s.isDone,
@@ -646,6 +708,13 @@ export function ReportAndSimSection({
         </div>
       ) : activeTab === 'n2-official' ? (
         activeFormPart ? (
+          !isActivePacketDataReady ? (
+            <div className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-6">
+              <div className="h-5 w-48 animate-pulse rounded bg-surface-container-high" />
+              <div className="h-24 w-full animate-pulse rounded-xl bg-surface-container" />
+              <div className="h-24 w-full animate-pulse rounded-xl bg-surface-container" />
+            </div>
+          ) : (
           <TryOutFormRunner
             key={`${activePacket.id}-${activeFormPart.id}`}
             packetTitle={activePacket.title}
@@ -694,6 +763,7 @@ export function ReportAndSimSection({
               );
             }}
           />
+          )
         ) : packetOpened && isActivePacketUnlocked ? (
           <div className="space-y-6">
             <section className="space-y-4 border-b border-outline-variant pb-6">

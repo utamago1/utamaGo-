@@ -118,6 +118,31 @@ function saveStoredStudyPack(key: string, pack: ArticleStudyPackResponse): void 
   }
 }
 
+let cachedSeedStudyPacksPromise: Promise<
+  Record<string, ArticleStudyPackResponse>
+> | null = null;
+
+async function loadBundledStudyPacks(): Promise<
+  Record<string, ArticleStudyPackResponse>
+> {
+  if (!cachedSeedStudyPacksPromise) {
+    cachedSeedStudyPacksPromise = fetch('/data/reading-quiz-seed.json', {
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (res) => {
+        if (!res.ok) return {};
+        const parsed = await parseJsonSafe<{
+          packs?: Record<string, ArticleStudyPackResponse>;
+        }>(res);
+        return parsed?.packs && typeof parsed.packs === 'object'
+          ? parsed.packs
+          : {};
+      })
+      .catch(() => ({}));
+  }
+  return cachedSeedStudyPacksPromise;
+}
+
 function loadNewsProgress(): Record<string, NewsProgressRecord> {
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
@@ -578,6 +603,22 @@ export function LiveJapaneseNewsReader({
       setQuizError(null);
       setStudyPack(null);
       try {
+        // Check bundled curated study packs first for instant 0ms load on curated 3-day batch articles
+        const seedPacks = await loadBundledStudyPacks();
+        if (signal?.aborted) return;
+        const seedKey = `${item.id}::${selectedLevel}::${lang}`;
+        const bundledPack = seedPacks[seedKey];
+        if (
+          bundledPack &&
+          Array.isArray(bundledPack.questions) &&
+          bundledPack.questions.length > 0
+        ) {
+          studyPackCacheRef.current.set(packKey, bundledPack);
+          saveStoredStudyPack(packKey, bundledPack);
+          setStudyPack(bundledPack);
+          return;
+        }
+
         const authHeaders = await getFirebaseAuthHeaders();
         const res = await fetch('/api/reading-news/quiz', {
           method: 'POST',
@@ -598,12 +639,18 @@ export function LiveJapaneseNewsReader({
           ArticleStudyPackResponse | { error?: string }
         >(res);
         if (!res.ok || !data || !('questions' in data)) {
+          const fallbackMsg =
+            res.status === 504
+              ? t(
+                  'Server membutuhkan waktu terlalu lama menyusun soal (504). Coba lagi sebentar.',
+                  'The server took too long to generate questions (504). Please retry shortly.',
+                )
+              : t(
+                  'Soal pemahaman belum dapat disusun untuk bacaan ini.',
+                  'Could not generate comprehension questions for this article.',
+                );
           throw new Error(
-            (data && 'error' in data && data.error) ||
-              t(
-                'Soal pemahaman belum dapat disusun untuk bacaan ini.',
-                'Could not generate comprehension questions for this article.',
-              ),
+            (data && 'error' in data && data.error) || fallbackMsg,
           );
         }
         studyPackCacheRef.current.set(packKey, data);

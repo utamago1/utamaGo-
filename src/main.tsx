@@ -19,6 +19,24 @@ import './index.css';
 
 installContentProtection();
 
+// Load Japanese webfont asynchronously after initial paint so first render is never blocked
+if (typeof document !== 'undefined') {
+  const loadJapaneseFont = () => {
+    if (document.getElementById('utamago-noto-jp-font')) return;
+    const link = document.createElement('link');
+    link.id = 'utamago-noto-jp-font';
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap';
+    document.head.appendChild(link);
+  };
+  if ('requestAnimationFrame' in window) {
+    window.requestAnimationFrame(() => window.setTimeout(loadJapaneseFont, 0));
+  } else {
+    loadJapaneseFont();
+  }
+}
+
 // Quietly check for app updates in the background without jarring mid-session reloads
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({

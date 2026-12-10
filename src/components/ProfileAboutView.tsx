@@ -385,10 +385,11 @@ export function ProfileAboutView({
               <div className="flex items-center gap-4">
                 <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-paper-art p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:ring-1 dark:ring-white/10 sm:h-28 sm:w-28">
                   <img
-                    src="/assets/founders/founder-ryan.gif?v=2"
+                    src="/assets/founders/founder-ryan.webp?v=2"
                     alt="Animasi pendiri UtamaGo!, Ryan Alief Utama"
                     width={112}
                     height={112}
+                    loading="lazy"
                     decoding="async"
                     draggable={false}
                     className="h-full w-full select-none object-contain object-bottom mix-blend-multiply"
@@ -462,10 +463,11 @@ export function ProfileAboutView({
                 <div className="flex items-center gap-4">
                   <div className="relative flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-outline-variant/80 bg-paper-art p-1 shadow-2xs ring-1 ring-black/5 dark:border-white/15 dark:ring-1 dark:ring-white/10 sm:h-28 sm:w-28">
                     <img
-                      src="/assets/founders/founder-annisa.gif?v=2"
+                      src="/assets/founders/founder-annisa.webp?v=2"
                       alt="Animasi Partner Utama UtamaGo!, Annisa Maulidiyah Rohmawati"
                       width={112}
                       height={112}
+                      loading="lazy"
                       decoding="async"
                       draggable={false}
                       className="h-full w-full select-none object-contain object-bottom mix-blend-multiply"

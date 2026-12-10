@@ -14,7 +14,6 @@ import {
   User,
   WifiOff,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { BRAND_ASSETS } from '../data/utamagoContent';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -28,6 +27,7 @@ export type AppTab = StoredAppTab | 'messages';
 interface AppShellNavProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
+  onPrefetchTab?: (tab: AppTab) => void;
   levelProgress: LevelProgressInfo;
   totalStars: number;
   maxStars: number;
@@ -233,6 +233,7 @@ export function MobileBottomNav({
   activeTab,
   dueAnkiCount,
   onSelectTab,
+  onPrefetchTab,
   adminUnlocked = false,
   unreadMessagesCount = 0,
 }: Pick<
@@ -240,6 +241,7 @@ export function MobileBottomNav({
   | 'activeTab'
   | 'dueAnkiCount'
   | 'onSelectTab'
+  | 'onPrefetchTab'
   | 'adminUnlocked'
   | 'unreadMessagesCount'
 >) {
@@ -267,6 +269,9 @@ export function MobileBottomNav({
             <button
               key={item.id}
               type="button"
+              onPointerEnter={() => onPrefetchTab?.(item.id)}
+              onFocus={() => onPrefetchTab?.(item.id)}
+              onTouchStart={() => onPrefetchTab?.(item.id)}
               onClick={() => {
                 vibrateTap();
                 onSelectTab(item.id);
@@ -286,11 +291,7 @@ export function MobileBottomNav({
               }`}
             >
               {isActive && (
-                <motion.span
-                  layoutId="m3-bottom-nav-indicator"
-                  transition={{ type: 'spring', stiffness: 480, damping: 36 }}
-                  className="absolute top-0 h-0.5 w-8 rounded-full bg-primary"
-                />
+                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary transition-all duration-200" />
               )}
               <span className="relative flex h-5 w-8 items-center justify-center">
                 <Icon className="h-5 w-5" aria-hidden="true" />
@@ -331,6 +332,7 @@ export function MobileBottomNav({
 export function DesktopNavigationRail({
   activeTab,
   onSelectTab,
+  onPrefetchTab,
   levelProgress,
   totalStars,
   maxStars,
@@ -456,6 +458,8 @@ export function DesktopNavigationRail({
               <button
                 key={item.id}
                 type="button"
+                onPointerEnter={() => onPrefetchTab?.(item.id)}
+                onFocus={() => onPrefetchTab?.(item.id)}
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`m3-tactile flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2 text-sm whitespace-nowrap transition-colors ${

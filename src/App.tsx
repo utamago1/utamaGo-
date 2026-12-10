@@ -14,7 +14,6 @@ import {
 } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   DesktopNavigationRail,
   MobileBottomNav,
@@ -247,28 +246,36 @@ import {
   type TryOutPacketPartId,
 } from './utils/tryOutPacket';
 
+const preloadReportAndSimSection = () =>
+  import('./components/ReportAndSimSection');
+const preloadAnkiN5Section = () => import('./components/AnkiN5Section');
+const preloadLearnScreen = () => import('./components/LearnScreen');
+const preloadProfileScreen = () => import('./components/ProfileScreen');
+const preloadAdminDashboardScreen = () =>
+  import('./components/AdminDashboardScreen');
+
 const LazyReportAndSimSection = lazy(() =>
-  import('./components/ReportAndSimSection').then((m) => ({
+  preloadReportAndSimSection().then((m) => ({
     default: m.ReportAndSimSection,
   })),
 );
 const LazyAnkiN5Section = lazy(() =>
-  import('./components/AnkiN5Section').then((m) => ({
+  preloadAnkiN5Section().then((m) => ({
     default: m.AnkiN5Section,
   })),
 );
 const LazyLearnScreen = lazy(() =>
-  import('./components/LearnScreen').then((m) => ({
+  preloadLearnScreen().then((m) => ({
     default: m.LearnScreen,
   })),
 );
 const LazyProfileScreen = lazy(() =>
-  import('./components/ProfileScreen').then((m) => ({
+  preloadProfileScreen().then((m) => ({
     default: m.ProfileScreen,
   })),
 );
 const LazyAdminDashboardScreen = lazy(() =>
-  import('./components/AdminDashboardScreen').then((m) => ({
+  preloadAdminDashboardScreen().then((m) => ({
     default: m.AdminDashboardScreen,
   })),
 );
@@ -1883,17 +1890,81 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (!hasSubmittedTryOut || tryOutFormsResolver) return;
+    if (!hasSubmittedTryOut) return;
+    const submittedPacketIds = new Set<string>();
+    for (const [packetId, state] of Object.entries(appState.packetsProgress)) {
+      if (
+        (state?.packetProgress?.submittedIds?.length ?? 0) > 0 ||
+        (state?.packetProgress?.completedIds?.length ?? 0) > 0
+      ) {
+        submittedPacketIds.add(packetId);
+      }
+    }
+    if (
+      (firstPacketState?.packetProgress?.submittedIds?.length ?? 0) > 0 ||
+      (firstPacketState?.packetProgress?.completedIds?.length ?? 0) > 0
+    ) {
+      submittedPacketIds.add('n2-2010-07');
+    }
+    if (submittedPacketIds.size === 0) return;
+
     let cancelled = false;
-    void import('./data/tryOutN2AllPackets').then((mod) => {
+    void import('./data/tryOutPacketLoader').then(async (mod) => {
+      await mod.loadTryOutLevelsForPacketIds(Array.from(submittedPacketIds));
       if (!cancelled) {
-        setTryOutFormsResolver(() => mod.getTryOutPacketForms);
+        setTryOutFormsResolver(() => (packetId: string) =>
+          mod.getCachedTryOutPacketForms(packetId),
+        );
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [hasSubmittedTryOut, tryOutFormsResolver]);
+  }, [hasSubmittedTryOut, appState.packetsProgress, firstPacketState]);
+
+  const prefetchedTabsRef = useRef<Set<AppTab>>(new Set());
+  const handlePrefetchTab = useCallback((tab: AppTab) => {
+    if (prefetchedTabsRef.current.has(tab)) return;
+    prefetchedTabsRef.current.add(tab);
+    switch (tab) {
+      case 'learn':
+        void preloadLearnScreen();
+        break;
+      case 'anki':
+        void preloadAnkiN5Section();
+        break;
+      case 'tryout':
+        void preloadReportAndSimSection();
+        break;
+      case 'profile':
+        void preloadProfileScreen();
+        break;
+      case 'messages':
+        void preloadAdminDashboardScreen();
+        break;
+      default:
+        break;
+    }
+  }, []);
+
+  // Quietly warm up the two most common study tabs during browser idle time
+  useEffect(() => {
+    if (typeof window === 'undefined' || !navigator.onLine) return;
+    const warmUp = () => {
+      handlePrefetchTab('learn');
+      handlePrefetchTab('anki');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(warmUp, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warmUp, 1500);
+    return () => window.clearTimeout(timer);
+  }, [handlePrefetchTab]);
 
   const weaknessReport = useMemo(
     () =>
@@ -4137,6 +4208,7 @@ export default function App() {
       <DesktopNavigationRail
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
+        onPrefetchTab={handlePrefetchTab}
         levelProgress={levelProgress}
         totalStars={totalStars}
         maxStars={maxStars}
@@ -4175,19 +4247,14 @@ export default function App() {
           }
         >
           <h1 className="sr-only">{activePageHeading}</h1>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={
-                activeTab === 'home' && homeFocusView
-                  ? `home-${homeFocusView}`
-                  : activeTab
-              }
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.14 }}
-              className="w-full min-w-0"
-            >
+          <div
+            key={
+              activeTab === 'home' && homeFocusView
+                ? `home-${homeFocusView}`
+                : activeTab
+            }
+            className="utamago-fade-up w-full min-w-0"
+          >
               {activeTab === 'home' && (
                 <HomeScreen
                   levelProgress={levelProgress}
@@ -4488,8 +4555,7 @@ export default function App() {
                   />
                 </Suspense>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </main>
       </div>
 
@@ -4497,6 +4563,7 @@ export default function App() {
         activeTab={activeTab}
         dueAnkiCount={dueAnkiCount}
         onSelectTab={handleSelectTab}
+        onPrefetchTab={handlePrefetchTab}
         adminUnlocked={Boolean(adminSessionToken)}
         unreadMessagesCount={adminOpenMessagesCount}
       />

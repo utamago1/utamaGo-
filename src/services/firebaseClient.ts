@@ -81,6 +81,16 @@ export async function testFirestoreConnection(): Promise<void> {
 }
 
 export async function getFirebaseAuthHeaders(): Promise<Record<string, string>> {
+  if (!auth.currentUser && typeof auth.authStateReady === 'function') {
+    try {
+      await Promise.race([
+        auth.authStateReady(),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch {
+      // Ignore auth initialization errors and proceed unauthenticated
+    }
+  }
   const user = auth.currentUser;
   if (!user) return {};
   try {

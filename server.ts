@@ -5,6 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import compression from 'compression';
 import dotenv from 'dotenv';
 import express, { type Request, type Response } from 'express';
 import {
@@ -3044,6 +3045,20 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
+  app.use(
+    compression({
+      threshold: 1024,
+      filter(req, res) {
+        if (req.headers['x-no-compression']) return false;
+        const reqPath = req.path || '';
+        // Skip binary audio/media streaming endpoints so Range requests remain exact
+        if (reqPath.startsWith('/api/audio/') || reqPath.startsWith('/api/tts')) {
+          return false;
+        }
+        return compression.filter(req, res);
+      },
+    }),
+  );
   const port = Number.parseInt(process.env.PORT ?? '3000', 10) || 3000;
   const isProd = process.env.NODE_ENV === 'production';
 
@@ -4466,7 +4481,10 @@ async function startServer() {
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
     const cacheKey = `v2::${articleId}::${level}::${lang}`;
-    const cached = readingQuizCache.get(cacheKey);
+    const bareArticleId = articleId.replace(/^cycle-\d{4}-\d{2}-\d{2}-/, '');
+    const bareCacheKey = `seed::${bareArticleId}::${level}::${lang}`;
+    const cached =
+      readingQuizCache.get(cacheKey) ?? readingQuizCache.get(bareCacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.setHeader('X-Quiz-Cache', 'HIT');
       res.status(200).json(cached.payload);
@@ -4666,7 +4684,7 @@ async function startServer() {
             responseSchema: quizResponseSchema,
           },
         }),
-        18_000,
+        12_000,
         `ReadingNewsQuiz ${model}`,
       );
 
@@ -4718,7 +4736,9 @@ async function startServer() {
         });
       }
 
+      const requestDeadlineMs = Date.now() + 22_000;
       for (const attempt of attempts) {
+        if (Date.now() >= requestDeadlineMs) break;
         try {
           sanitized = await generateQuizWithModel(attempt.model, attempt.reminder);
           if (sanitized) break;
@@ -5031,6 +5051,47 @@ async function startServer() {
   let activeReadingBatchPromise: Promise<ReadingBatchStore> | null = null;
 
   function loadReadingQuizzesFromDisk(): void {
+    // 1. Hydrate from bundled curated reading quiz seed so all 30 curated articles respond in <5ms
+    const seedCandidates = [
+      path.resolve(process.cwd(), 'public', 'data', 'reading-quiz-seed.json'),
+      path.resolve(process.cwd(), 'dist', 'data', 'reading-quiz-seed.json'),
+    ];
+    for (const seedPath of seedCandidates) {
+      try {
+        if (!fs.existsSync(seedPath)) continue;
+        const rawSeed = fs.readFileSync(seedPath, 'utf8');
+        const parsedSeed = JSON.parse(rawSeed) as {
+          batchId?: string;
+          packs?: Record<string, ArticleStudyPackResponse>;
+        };
+        if (parsedSeed?.packs && typeof parsedSeed.packs === 'object') {
+          const farFuture = Date.now() + 365 * 24 * 60 * 60 * 1000;
+          for (const [k, pack] of Object.entries(parsedSeed.packs)) {
+            if (!pack || !Array.isArray(pack.questions) || pack.questions.length === 0) {
+              continue;
+            }
+            readingQuizCache.set(`seed::${k}`, {
+              expiresAt: farFuture,
+              payload: pack,
+            });
+            if (pack.articleId) {
+              readingQuizCache.set(
+                `v2::${pack.articleId}::${pack.level}::${pack.lang}`,
+                {
+                  expiresAt: farFuture,
+                  payload: pack,
+                },
+              );
+            }
+          }
+          break;
+        }
+      } catch {
+        // Ignore unreadable seed file
+      }
+    }
+
+    // 2. Overlay any newer runtime-generated quizzes persisted in /tmp
     try {
       if (!fs.existsSync(READING_QUIZZES_FILE_PATH)) return;
       const raw = fs.readFileSync(READING_QUIZZES_FILE_PATH, 'utf8');
@@ -6021,6 +6082,34 @@ async function startServer() {
         }),
       );
   });
+
+  // Guarantee /api/* errors (e.g. malformed JSON or body-size limits) always return JSON rather than HTML
+  app.use(
+    '/api',
+    (
+      err: unknown,
+      _req: Request,
+      res: Response,
+      next: express.NextFunction,
+    ) => {
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : 500;
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error:
+          status === 413
+            ? 'Data permintaan terlalu besar.'
+            : status === 400
+              ? 'Format permintaan tidak valid.'
+              : 'Terjadi kesalahan sementara di server. Silakan coba lagi.',
+      });
+    },
+  );
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
