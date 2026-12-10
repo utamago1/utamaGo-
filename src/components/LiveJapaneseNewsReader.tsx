@@ -43,14 +43,28 @@ import type {
 } from '../utils/japaneseNewsFeed';
 import { speakJapanese, stopJapaneseSpeech } from '../utils/japaneseSpeech';
 import {
+  buildKanjiCharMap,
+  getCachedAllKanjiLevels,
+  getCachedKanjiLevel,
+  loadAllKanjiLevels,
+  loadKanjiLevel,
+  type KanjiEntry,
+} from '../utils/kanjiData';
+import {
   getCachedAllKosakataLevels,
+  getCachedKosakataLevel,
   loadAllKosakataLevels,
+  loadKosakataLevel,
   type KosakataEntry,
 } from '../utils/kosakataData';
 import type {
   CuratedReadingArticle,
   ReadingLevelBatchResponse,
 } from '../utils/readingBatchPlanner';
+import {
+  buildKanjiBreakdownFallback,
+  lookupLocalReadingWord,
+} from '../utils/readingLocalGlossary';
 import {
   buildLocalArticleStudyPack,
   findBundledStudyPack,
@@ -389,6 +403,9 @@ export function LiveJapaneseNewsReader({
   const [dictionaryEntries, setDictionaryEntries] = useState<KosakataEntry[]>(
     () => getCachedAllKosakataLevels() ?? [],
   );
+  const [kanjiEntries, setKanjiEntries] = useState<KanjiEntry[]>(
+    () => getCachedAllKanjiLevels() ?? [],
+  );
 
   const [selectedVocab, setSelectedVocab] =
     useState<SelectedReadingVocab | null>(null);
@@ -429,11 +446,33 @@ export function LiveJapaneseNewsReader({
 
   useEffect(() => {
     let cancelled = false;
-    if (dictionaryEntries.length > 0) return;
-    loadAllKosakataLevels()
-      .then((all) => {
-        if (!cancelled && all.length > 0) {
-          setDictionaryEntries(all);
+    const cachedAll = getCachedAllKosakataLevels();
+    if (cachedAll && cachedAll.length > 0) {
+      setDictionaryEntries(cachedAll);
+      return;
+    }
+    const cachedLevel = getCachedKosakataLevel(selectedLevel);
+    if (cachedLevel && cachedLevel.length > 0) {
+      setDictionaryEntries((prev) =>
+        prev.length >= cachedLevel.length ? prev : cachedLevel,
+      );
+      return;
+    }
+    loadKosakataLevel(selectedLevel)
+      .then((levelList) => {
+        if (!cancelled && levelList.length > 0) {
+          setDictionaryEntries((prev) => {
+            if (prev.length === 0) return levelList;
+            const seen = new Set(prev.map((e) => e.id));
+            const merged = [...prev];
+            for (const entry of levelList) {
+              if (!seen.has(entry.id)) {
+                seen.add(entry.id);
+                merged.push(entry);
+              }
+            }
+            return merged;
+          });
         }
       })
       .catch(() => {
@@ -442,7 +481,51 @@ export function LiveJapaneseNewsReader({
     return () => {
       cancelled = true;
     };
-  }, [dictionaryEntries.length]);
+  }, [selectedLevel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const cachedAll = getCachedAllKanjiLevels();
+    if (cachedAll && cachedAll.length > 0) {
+      setKanjiEntries(cachedAll);
+      return;
+    }
+    const cachedLevel = getCachedKanjiLevel(selectedLevel);
+    if (cachedLevel && cachedLevel.length > 0) {
+      setKanjiEntries((prev) =>
+        prev.length >= cachedLevel.length ? prev : cachedLevel,
+      );
+      return;
+    }
+    loadKanjiLevel(selectedLevel)
+      .then((levelList) => {
+        if (!cancelled && levelList.length > 0) {
+          setKanjiEntries((prev) => {
+            if (prev.length === 0) return levelList;
+            const seen = new Set(prev.map((e) => e.id));
+            const merged = [...prev];
+            for (const entry of levelList) {
+              if (!seen.has(entry.id)) {
+                seen.add(entry.id);
+                merged.push(entry);
+              }
+            }
+            return merged;
+          });
+        }
+      })
+      .catch(() => {
+        // Non-critical fallback
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLevel]);
+
+  const kanjiByChar = useMemo(
+    () => buildKanjiCharMap(kanjiEntries),
+    [kanjiEntries],
+  );
 
   useEffect(() => {
     stopJapaneseSpeech();
@@ -816,6 +899,31 @@ export function LiveJapaneseNewsReader({
         return;
       }
 
+      // Instant local glossary, place/date resolver, and 3,730-kanji + 9,058-contoh dictionary
+      const localHit = lookupLocalReadingWord(entry.word, {
+        readingHint: entry.reading,
+        kanjiEntries,
+        lang,
+      });
+      if (localHit) {
+        const resolved = {
+          reading: entry.reading || localHit.reading,
+          meaning: localHit.meaning,
+          partOfSpeech: entry.partOfSpeech || localHit.partOfSpeech,
+          jlptLevel: entry.jlptLevel || localHit.jlptLevel,
+        };
+        vocabLookupCacheRef.current.set(cacheKey, resolved);
+        setIsLookingUpVocab(false);
+        setSelectedVocab({
+          entry: {
+            ...entry,
+            ...resolved,
+          },
+          contextSentence,
+        });
+        return;
+      }
+
       setSelectedVocab({ entry, contextSentence });
       setIsLookingUpVocab(true);
 
@@ -880,8 +988,83 @@ export function LiveJapaneseNewsReader({
             };
           });
         })
-        .catch((err) => {
+        .catch(async (err) => {
           if ((err as { name?: string })?.name === 'AbortError') return;
+
+          // Resilient offline/static fallback: lazily load full Kosakata + Kanji datasets on demand only when a word misses active level & server
+          let activeKanjiList = kanjiEntries;
+          let activeKanjiMap = kanjiByChar;
+          let matchedKosakata: KosakataEntry | undefined;
+          if (!getCachedAllKosakataLevels()) {
+            try {
+              const allKosa = await loadAllKosakataLevels();
+              if (allKosa.length > 0) {
+                setDictionaryEntries(allKosa);
+                matchedKosakata = allKosa.find((k) => k.kata === entry.word);
+              }
+            } catch {
+              // Ignore load errors
+            }
+          }
+          if (!matchedKosakata && !getCachedAllKanjiLevels()) {
+            try {
+              activeKanjiList = await loadAllKanjiLevels();
+              if (activeKanjiList.length > 0) {
+                setKanjiEntries(activeKanjiList);
+                activeKanjiMap = buildKanjiCharMap(activeKanjiList);
+              }
+            } catch {
+              // Ignore load errors
+            }
+          }
+          if (controller.signal.aborted) return;
+
+          const lateExact = matchedKosakata
+            ? {
+                reading: entry.reading || matchedKosakata.baca,
+                meaning: matchedKosakata.arti,
+                partOfSpeech: matchedKosakata.jenis || entry.partOfSpeech || 'Kosakata',
+                jlptLevel: matchedKosakata.level,
+                isExact: true,
+              }
+            : lookupLocalReadingWord(entry.word, {
+                readingHint: entry.reading,
+                kanjiEntries: activeKanjiList,
+                lang,
+              });
+          const fallback =
+            lateExact ??
+            buildKanjiBreakdownFallback(entry.word, {
+              readingHint: entry.reading,
+              kanjiByChar: activeKanjiMap,
+              lang,
+            });
+
+          if (fallback) {
+            const resolved = {
+              reading: entry.reading || fallback.reading,
+              meaning: fallback.meaning,
+              partOfSpeech: entry.partOfSpeech || fallback.partOfSpeech,
+              jlptLevel: entry.jlptLevel || fallback.jlptLevel,
+            };
+            vocabLookupCacheRef.current.set(cacheKey, resolved);
+            setVocabLookupError(null);
+            setSelectedVocab((prev) => {
+              if (!prev || prev.entry.word !== entry.word) return prev;
+              return {
+                ...prev,
+                entry: {
+                  ...prev.entry,
+                  reading: prev.entry.reading || resolved.reading,
+                  meaning: resolved.meaning,
+                  partOfSpeech: prev.entry.partOfSpeech || resolved.partOfSpeech,
+                  jlptLevel: prev.entry.jlptLevel || resolved.jlptLevel,
+                },
+              };
+            });
+            return;
+          }
+
           setVocabLookupError(
             err instanceof Error
               ? err.message
@@ -897,7 +1080,7 @@ export function LiveJapaneseNewsReader({
           }
         });
     },
-    [lang, selectedLevel, t],
+    [kanjiByChar, kanjiEntries, lang, selectedLevel, t],
   );
 
   const isWordInAnkiDeck = useCallback(

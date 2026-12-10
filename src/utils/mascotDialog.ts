@@ -56,25 +56,25 @@ export const MASCOT_MOOD_LABELS: Record<MascotMood, string> = {
 
 const TRANSPARENT_MASCOT_BY_SOURCE: Record<string, string> = {
   '/src/assets/images/stage_egg_n5_1795072569641.jpg':
-    '/assets/mascots/egg_cowok.png',
+    '/assets/mascots/egg_cowok.webp',
   '/src/assets/images/stage_hatch_n4_1795072570966.jpg':
-    '/assets/mascots/hatch_cowok.png',
+    '/assets/mascots/hatch_cowok.webp',
   '/src/assets/images/stage_chick_n3_1795072571171.jpg':
-    '/assets/mascots/chick_cowok.png',
+    '/assets/mascots/chick_cowok.webp',
   '/src/assets/images/stage_grow_n2_1795072570529.jpg':
-    '/assets/mascots/grow_cowok.png',
+    '/assets/mascots/grow_cowok.webp',
   '/src/assets/images/stage_fly_n1_1795072570015.jpg':
-    '/assets/mascots/fly_cowok.png',
+    '/assets/mascots/fly_cowok.webp',
   '/src/assets/images/stage_egg_cewek_1795270161974.jpg':
-    '/assets/mascots/egg_cewek.png',
+    '/assets/mascots/egg_cewek.webp',
   '/src/assets/images/stage_hatch_cewek_1795270162328.jpg':
-    '/assets/mascots/hatch_cewek.png',
+    '/assets/mascots/hatch_cewek.webp',
   '/src/assets/images/stage_chick_cewek_1795270162240.jpg':
-    '/assets/mascots/chick_cewek.png',
+    '/assets/mascots/chick_cewek.webp',
   '/src/assets/images/stage_grow_cewek_1795270163692.jpg':
-    '/assets/mascots/grow_cewek.png',
+    '/assets/mascots/grow_cewek.webp',
   '/src/assets/images/stage_fly_cewek_1795270163227.jpg':
-    '/assets/mascots/fly_cewek.png',
+    '/assets/mascots/fly_cewek.webp',
 };
 
 /**

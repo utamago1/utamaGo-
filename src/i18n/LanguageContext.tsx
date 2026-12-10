@@ -8,10 +8,16 @@ import {
   type ReactNode,
 } from 'react';
 
-import {
-  startDomAutoTranslator,
-  stopDomAutoTranslatorAndRestore,
-} from './domAutoTranslator';
+let domTranslatorModulePromise: Promise<
+  typeof import('./domAutoTranslator')
+> | null = null;
+
+function loadDomAutoTranslator() {
+  if (!domTranslatorModulePromise) {
+    domTranslatorModulePromise = import('./domAutoTranslator');
+  }
+  return domTranslatorModulePromise;
+}
 
 export type AppLanguage = 'id' | 'en';
 
@@ -59,11 +65,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       // Ignore storage write errors
     }
 
+    let cancelled = false;
     if (lang === 'en') {
-      startDomAutoTranslator();
-    } else {
-      stopDomAutoTranslatorAndRestore();
+      void loadDomAutoTranslator().then((mod) => {
+        if (!cancelled) {
+          mod.startDomAutoTranslator();
+        }
+      });
+    } else if (domTranslatorModulePromise) {
+      void domTranslatorModulePromise.then((mod) => {
+        if (!cancelled) {
+          mod.stopDomAutoTranslatorAndRestore();
+        }
+      });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [lang]);
 
   const setLang = useCallback((next: AppLanguage) => {

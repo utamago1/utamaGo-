@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -476,10 +477,12 @@ export function KosakataSection({
     [allVocabItems, levelItems],
   );
 
+  const deferredQuery = useDeferredValue(query);
+
   const searchResults = useMemo(() => {
     if (!isSearchMode) return [];
     return filterKosakataEntries(searchPool, {
-      query,
+      query: deferredQuery,
       levelFilter: dictLevelFilter,
       posFilter,
       favoritesOnly,
@@ -488,7 +491,7 @@ export function KosakataSection({
   }, [
     isSearchMode,
     searchPool,
-    query,
+    deferredQuery,
     dictLevelFilter,
     posFilter,
     favoritesOnly,

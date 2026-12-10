@@ -100,27 +100,26 @@ import type { JlptLevel } from './data/utamagoContent';
 import { useGlobalModalFocusTrap } from './hooks/useGlobalModalFocusTrap';
 import { useTextScaleEffect } from './hooks/useTextScale';
 import { useThemeMode } from './hooks/useThemeMode';
-import {
-  initAccountAuth,
-  logoutAccount,
-  syncUserProfileToFirestore,
-  type AuthenticatedUserProfile,
-  type UserProgressSummary,
+import type {
+  AuthenticatedUserProfile,
+  UserProgressSummary,
 } from './services/accountAuth';
 import {
-  clearPendingAnkiWrites,
-  deleteAnkiCardFromFirestore,
-  flushPendingAnkiWrites,
-  loadUserAnkiFromFirestore,
-  mergeAnkiSnapshots,
-  resetDeckProgressInFirestore,
-  saveAnkiDeckStateToFirestore,
-  saveAnkiReviewToFirestore,
-} from './services/ankiPersistence';
-import {
-  loadFoundationsProgressFromFirestore,
-  saveFoundationsProgressToFirestore,
-} from './services/foundationsPersistence';
+  clearPendingAnkiWritesLazy as clearPendingAnkiWrites,
+  deleteAnkiCardFromFirestoreLazy as deleteAnkiCardFromFirestore,
+  FIREBASE_ADMIN_TOKEN,
+  flushPendingAnkiWritesLazy as flushPendingAnkiWrites,
+  initAccountAuthLazy as initAccountAuth,
+  loadFoundationsProgressFromFirestoreLazy as loadFoundationsProgressFromFirestore,
+  loadUserAnkiWithMergeLazy,
+  logoutAccountLazy as logoutAccount,
+  logoutAdminInboxLazy as logoutAdminInbox,
+  resetDeckProgressInFirestoreLazy as resetDeckProgressInFirestore,
+  saveAnkiDeckStateToFirestoreLazy as saveAnkiDeckStateToFirestore,
+  saveAnkiReviewToFirestoreLazy as saveAnkiReviewToFirestore,
+  saveFoundationsProgressToFirestoreLazy as saveFoundationsProgressToFirestore,
+  syncUserProfileToFirestoreLazy as syncUserProfileToFirestore,
+} from './services/firebaseLazyBridge';
 import {
   hasAnyFoundationsProgress,
   loadFoundationsProgress,
@@ -128,10 +127,6 @@ import {
   saveFoundationsProgress,
   subscribeFoundationsProgress,
 } from './utils/foundationsProgress';
-import {
-  FIREBASE_ADMIN_TOKEN,
-  logoutAdminInbox,
-} from './services/feedbackInboxApi';
 import { readCachedAnkiDeck, writeCachedAnkiDeck } from './utils/ankiCache';
 import {
   ALL_ANKI_DECK_IDS,
@@ -205,7 +200,6 @@ import {
   type CompletedLevelRecord,
   type LearnerGender,
 } from './utils/levelProgression';
-import { generateDailyDrillStage } from './utils/practiceGenerators';
 import {
   estimateEquivalentJlptLevelWithForms,
   hasAnySubmittedTryOutPackets,
@@ -835,8 +829,8 @@ export default function App() {
         loadedUserIdRef.current !== profile.uid
       ) {
         loadedUserIdRef.current = profile.uid;
-        void loadUserAnkiFromFirestore(profile.uid)
-          .then((remote) => {
+        void loadUserAnkiWithMergeLazy(profile.uid)
+          .then(({ remote, mergeAnkiSnapshots }) => {
             if (!remote || activeUserIdRef.current !== profile.uid) return;
             setAppState((prev) => {
               const merged = mergeAnkiSnapshots(
@@ -2430,7 +2424,7 @@ export default function App() {
   const handleAccountDeleted = useCallback(
     (deletedUid: string | null) => {
       const targetUid = deletedUid ?? activeUserIdRef.current;
-      clearPendingAnkiWrites(targetUid);
+      clearPendingAnkiWrites(targetUid ?? undefined);
       clearDeletedAccountLocalData(targetUid);
       resetBeginnerProgressMemoryCache();
       setDailyDrillDoneDate(null);
@@ -3841,17 +3835,22 @@ export default function App() {
   const handleStartDailyDrill = useCallback(
     (count: 5 | 10, shuffleIndex: number) => {
       const todayKey = getLocalDateKey();
-      const stage = generateDailyDrillStage({
-        dateKey: todayKey,
-        shuffleIndex,
-        unlockedLevel: appState.onboarding.selfAssessedLevel,
-        difficultCards,
-        unlockedAnkiCards,
-        unlockedBunpouItems,
-        count,
-      });
-      if (!stage) return;
-      setActiveDailyDrill({ stage, count, shuffleIndex });
+      const unlockedLevel = appState.onboarding.selfAssessedLevel;
+      void import('./utils/practiceGenerators').then(
+        ({ generateDailyDrillStage }) => {
+          const stage = generateDailyDrillStage({
+            dateKey: todayKey,
+            shuffleIndex,
+            unlockedLevel,
+            difficultCards,
+            unlockedAnkiCards,
+            unlockedBunpouItems,
+            count,
+          });
+          if (!stage) return;
+          setActiveDailyDrill({ stage, count, shuffleIndex });
+        },
+      );
     },
     [
       appState.onboarding.selfAssessedLevel,

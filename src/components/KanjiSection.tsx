@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type TouchEvent,
+} from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -454,10 +461,12 @@ export function KanjiSection({
     [allKanjiItems, levelItems],
   );
 
+  const deferredQuery = useDeferredValue(query);
+
   const dictionaryResults = useMemo(() => {
     if (!isDictionaryMode) return [];
     return filterKanjiEntries(dictionaryPool, {
-      query,
+      query: deferredQuery,
       levelFilter: dictLevelFilter,
       strokeFilter,
       favoritesOnly,
@@ -466,7 +475,7 @@ export function KanjiSection({
   }, [
     isDictionaryMode,
     dictionaryPool,
-    query,
+    deferredQuery,
     dictLevelFilter,
     strokeFilter,
     favoritesOnly,

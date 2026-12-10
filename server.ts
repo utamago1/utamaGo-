@@ -60,6 +60,7 @@ import {
   type ReadingBatchStore,
   type ReadingLevelBatchResponse,
 } from './src/utils/readingBatchPlanner';
+import { lookupLocalReadingWord } from './src/utils/readingLocalGlossary';
 
 dotenv.config();
 
@@ -4923,6 +4924,21 @@ async function startServer() {
         });
         res.status(200).json(payload);
       };
+
+      const localGlossaryHit = lookupLocalReadingWord(word, {
+        readingHint,
+        lang,
+      });
+      if (localGlossaryHit) {
+        storeAndRespond({
+          word,
+          reading: readingHint || localGlossaryHit.reading,
+          meaning: localGlossaryHit.meaning,
+          partOfSpeech: localGlossaryHit.partOfSpeech,
+          jlptLevel: localGlossaryHit.jlptLevel,
+        });
+        return;
+      }
 
       const ai = getGeminiExplainClient();
       const authedUser = ai ? await authenticateAiRequest(req) : null;
