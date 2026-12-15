@@ -6,6 +6,7 @@ import {
   Loader2,
   Monitor,
   Moon,
+  RefreshCw,
   RotateCcw,
   Sun,
   Trash2,
@@ -18,6 +19,7 @@ import { motion } from 'motion/react';
 import type { ThemeMode } from '../hooks/useThemeMode';
 import { useLanguage, type AppLanguage } from '../i18n/LanguageContext';
 import { auth } from '../services/firebaseClient';
+import { forceCheckAndUpdateApp } from '../utils/appAutoUpdate';
 import { APP_VERSION, type LegalModalTab } from '../utils/appLegal';
 import {
   BACKUP_MAX_FILE_BYTES,
@@ -704,6 +706,30 @@ export function SettingsModal({
               <div className="sm:w-52 sm:shrink-0">
                 <PWAInstallButton variant="full" />
               </div>
+            </div>
+            <div className="mt-3.5 flex flex-col gap-2.5 border-t border-outline-variant/60 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h4 className="font-display text-xs font-bold text-on-surface">
+                  {t('Pembaruan Aplikasi', 'App Updates')}
+                </h4>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  {t(
+                    'Periksa versi terbaru dan bersihkan cache lama secara instan.',
+                    'Check for the latest version and clear stale browser cache instantly.',
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  vibrateTap();
+                  void forceCheckAndUpdateApp();
+                }}
+                className="m3-tactile inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface hover:bg-surface-container sm:w-52 sm:shrink-0"
+              >
+                <RefreshCw className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>{t('Periksa Update', 'Check for Updates')}</span>
+              </button>
             </div>
           </section>
 

@@ -64,13 +64,13 @@ export default defineConfig(() => {
       },
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: null,
         includeAssets: [
           'favicon.ico',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'og-card.jpg',
         ],
         manifest: {
           id: '/',
@@ -111,32 +111,11 @@ export default defineConfig(() => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
-          globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
-          globIgnores: [
-            '**/version.json',
-            '**/assets/aistudio/**',
-            '**/assets/tryout/**',
-            '**/assets/founders/**',
-            '**/assets/mascot/**',
-            '**/assets/mascots/**',
-            '**/assets/brand/**',
-            '**/assets/tryOutN*Packets-*.js',
-            '**/assets/tryOutN*VerifiedPackets-*.js',
-            '**/assets/readingQuizSeed-*.js',
-            '**/assets/readingBatchSeed-*.js',
-            '**/assets/jspdf*.js',
-            '**/assets/html2canvas*.js',
-            '**/og-card.jpg',
-          ],
-          navigateFallback: '/index.html',
-          navigateFallbackDenylist: [
-            /^\/api\//,
-            /^\/data\//,
-            /^\/assets\//,
-            /^\/version\.json/,
-            /^\/privacy-policy/,
-            /^\/delete-account/,
-          ],
+          // Keep precache ultra-tiny (NO index.html, NO 4MB JS precache) so new SW
+          // activates in <100ms and never traps browsers on stale HTML.
+          globPatterns: [],
+          globIgnores: ['**/version.json', '**/index.html'],
+          navigateFallback: null,
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -148,10 +127,24 @@ export default defineConfig(() => {
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'utamago-pages',
-                networkTimeoutSeconds: 4,
+                networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/assets\/.*\.(?:js|css|woff|woff2)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'utamago-static-assets',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -205,10 +198,10 @@ export default defineConfig(() => {
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'utamago-study-data',
-                networkTimeoutSeconds: 4,
+                networkTimeoutSeconds: 3,
                 expiration: {
                   maxEntries: 30,
-                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
                 },
               },
             },

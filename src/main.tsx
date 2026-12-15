@@ -39,7 +39,10 @@ if (typeof document !== 'undefined') {
 }
 
 // Check for fresh app deployments on open, tab return, and Service Worker updates
-initAppAutoUpdate({ registerServiceWorker: registerSW });
+initAppAutoUpdate({
+  registerServiceWorker: registerSW,
+  isDev: import.meta.env.DEV,
+});
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

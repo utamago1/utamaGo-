@@ -40,13 +40,14 @@ export type RegisterSWFn = (
 ) => (reloadPage?: boolean) => Promise<void>;
 
 const RELOAD_GUARD_KEY = 'utamago_auto_update_reload_v1';
+const CACHE_BUST_PARAM = '_v';
 const RELOAD_GUARD_COOLDOWN_MS = 45_000;
 const MIN_BACKGROUND_CHECK_INTERVAL_MS = 45_000;
 const PERIODIC_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 const FETCH_VERSION_TIMEOUT_MS = 4_000;
 const MIN_CHECKING_VISUAL_MS = 550;
 const UP_TO_DATE_AUTO_HIDE_MS = 2_400;
-const AUTO_RELOAD_DELAY_MS = 900;
+const AUTO_RELOAD_DELAY_MS = 850;
 
 export function getCurrentAppBuildId(): string {
   try {
@@ -64,6 +65,31 @@ export function isRemoteBuildNewer(
   const remote = typeof remoteBuildId === 'string' ? remoteBuildId.trim() : '';
   if (!current || !remote) return false;
   return current !== remote;
+}
+
+export function buildCacheBustedUrl(
+  currentHref: string,
+  stamp: string = String(Date.now()),
+): string {
+  try {
+    const url = new URL(currentHref);
+    url.searchParams.set(CACHE_BUST_PARAM, stamp);
+    return url.toString();
+  } catch {
+    return currentHref;
+  }
+}
+
+export function stripCacheBusterFromUrl(currentHref: string): string | null {
+  try {
+    const url = new URL(currentHref);
+    if (!url.searchParams.has(CACHE_BUST_PARAM)) return null;
+    url.searchParams.delete(CACHE_BUST_PARAM);
+    const search = url.searchParams.toString();
+    return `${url.pathname}${search ? `?${search}` : ''}${url.hash}`;
+  } catch {
+    return null;
+  }
 }
 
 export function canTriggerAutoReload(
@@ -159,11 +185,24 @@ export async function clearStaleAppCaches(): Promise<void> {
       (name) =>
         name.startsWith('workbox-precache') ||
         name === 'utamago-pages' ||
-        name === 'utamago-study-data',
+        name === 'utamago-study-data' ||
+        name === 'utamago-static-assets',
     );
     await Promise.all(staleNames.map((name) => window.caches.delete(name)));
   } catch {
     // Ignore cache storage errors
+  }
+}
+
+async function unregisterAllServiceWorkers(): Promise<void> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(
+      registrations.map((reg) => reg.unregister().catch(() => false)),
+    );
+  } catch {
+    // Ignore SW unregister failure
   }
 }
 
@@ -259,7 +298,11 @@ function activateWaitingWorker(registration: ServiceWorkerRegistration | null): 
 
 export async function performCleanReloadToLatest(
   targetKey: string,
-  options?: { bypassCooldown?: boolean; delayMs?: number },
+  options?: {
+    bypassCooldown?: boolean;
+    delayMs?: number;
+    unregisterSw?: boolean;
+  },
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   if (reloadScheduled) return true;
@@ -274,7 +317,9 @@ export async function performCleanReloadToLatest(
   emitSnapshot({
     status: 'updating',
     remoteBuildId:
-      targetKey !== 'sw-update' && targetKey !== 'chunk-error'
+      targetKey !== 'sw-update' &&
+      targetKey !== 'chunk-error' &&
+      targetKey !== 'manual-update'
         ? targetKey
         : snapshot.remoteBuildId,
   });
@@ -283,8 +328,12 @@ export async function performCleanReloadToLatest(
     activateWaitingWorker(activeRegistration);
     await clearStaleAppCaches();
 
-    // If a stuck service worker didn't update despite newer version.json, force a fresh SW check
-    if (activeRegistration) {
+    // Unregister outdated SW when remote version.json is ahead or user forced refresh
+    // so the browser is 100% guaranteed to fetch fresh index.html from the network,
+    // and then cleanly re-register the latest /sw.js on the new page load.
+    if (options?.unregisterSw) {
+      await unregisterAllServiceWorkers();
+    } else if (activeRegistration) {
       try {
         await Promise.race([
           activeRegistration.update(),
@@ -296,7 +345,8 @@ export async function performCleanReloadToLatest(
       }
     }
 
-    window.location.reload();
+    const nextUrl = buildCacheBustedUrl(window.location.href, String(Date.now()));
+    window.location.replace(nextUrl);
   };
 
   const delayMs = options?.delayMs ?? AUTO_RELOAD_DELAY_MS;
@@ -316,7 +366,15 @@ export function applyPendingAppUpdate(): void {
   void performCleanReloadToLatest(target, {
     bypassCooldown: true,
     delayMs: 250,
+    unregisterSw: true,
   });
+}
+
+export async function forceCheckAndUpdateApp(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+  await checkForAppUpdate({ showCheckingPopup: true, force: true });
 }
 
 export function recoverFromChunkError(): boolean {
@@ -325,6 +383,7 @@ export function recoverFromChunkError(): boolean {
   void performCleanReloadToLatest('chunk-error', {
     bypassCooldown: false,
     delayMs: 150,
+    unregisterSw: true,
   });
   return true;
 }
@@ -399,8 +458,8 @@ export async function checkForAppUpdate(options?: {
       if (reloadScheduled) return;
 
       const currentBuildId = getCurrentAppBuildId();
-      const hasNewVersion =
-        isRemoteBuildNewer(currentBuildId, remoteBuildId) || swUpdateDetected;
+      const buildChanged = isRemoteBuildNewer(currentBuildId, remoteBuildId);
+      const hasNewVersion = buildChanged || swUpdateDetected;
 
       if (hasNewVersion) {
         const targetKey = remoteBuildId ?? 'sw-update';
@@ -411,11 +470,12 @@ export async function checkForAppUpdate(options?: {
           return;
         }
 
-        const triggered = await performCleanReloadToLatest(targetKey);
+        const triggered = await performCleanReloadToLatest(targetKey, {
+          unregisterSw: buildChanged,
+        });
         if (triggered) {
           return;
         }
-        // Cooldown prevented duplicate reload loop -> treat as current
       }
 
       if (showCheckingPopup) {
@@ -440,11 +500,43 @@ export async function checkForAppUpdate(options?: {
   return inFlightCheck;
 }
 
+function attachRegistrationLifecycle(registration: ServiceWorkerRegistration): void {
+  activeRegistration = registration;
+
+  if (registration.waiting) {
+    activateWaitingWorker(registration);
+  }
+
+  registration.addEventListener('updatefound', () => {
+    const installing = registration.installing;
+    if (!installing) return;
+    installing.addEventListener('statechange', () => {
+      if (
+        installing.state === 'installed' &&
+        navigator.serviceWorker.controller
+      ) {
+        activateWaitingWorker(registration);
+      }
+    });
+  });
+}
+
 export function initAppAutoUpdate(options?: {
   registerServiceWorker?: RegisterSWFn;
+  isDev?: boolean;
 }): void {
   if (typeof window === 'undefined' || initialized) return;
   initialized = true;
+
+  // Clean transient cache-buster query param (?_v=...) from address bar immediately
+  const cleanedPath = stripCacheBusterFromUrl(window.location.href);
+  if (cleanedPath && window.history?.replaceState) {
+    try {
+      window.history.replaceState(window.history.state, '', cleanedPath);
+    } catch {
+      // Ignore history API errors
+    }
+  }
 
   // 1. Recover seamlessly from stale chunk / dynamic import errors after a fresh deploy
   window.addEventListener('vite:preloadError', (event) => {
@@ -458,8 +550,8 @@ export function initAppAutoUpdate(options?: {
     }
   });
 
-  // 2. Register Service Worker & listen for immediate controller handoff
-  if ('serviceWorker' in navigator && options?.registerServiceWorker) {
+  // 2. Register Service Worker with updateViaCache: 'none' in prod so Chrome never caches /sw.js
+  if ('serviceWorker' in navigator) {
     const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -471,33 +563,35 @@ export function initAppAutoUpdate(options?: {
       void performCleanReloadToLatest('sw-update', { delayMs: 650 });
     });
 
-    options.registerServiceWorker({
-      immediate: true,
-      onRegisteredSW(_swUrl, registration) {
-        if (!registration) return;
-        activeRegistration = registration;
-
-        if (registration.waiting) {
-          activateWaitingWorker(registration);
-        }
-
-        registration.addEventListener('updatefound', () => {
-          const installing = registration.installing;
-          if (!installing) return;
-          installing.addEventListener('statechange', () => {
-            if (
-              installing.state === 'installed' &&
-              navigator.serviceWorker.controller
-            ) {
-              activateWaitingWorker(registration);
-            }
+    if (!options?.isDev) {
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then((registration) => {
+          attachRegistrationLifecycle(registration);
+        })
+        .catch(() => {
+          // Fallback to vite-plugin-pwa registerSW if direct registration fails
+          options?.registerServiceWorker?.({
+            immediate: true,
+            onRegisteredSW(_swUrl, reg) {
+              if (reg) attachRegistrationLifecycle(reg);
+            },
+            onNeedRefresh() {
+              activateWaitingWorker(activeRegistration);
+            },
           });
         });
-      },
-      onNeedRefresh() {
-        activateWaitingWorker(activeRegistration);
-      },
-    });
+    } else if (options?.registerServiceWorker) {
+      options.registerServiceWorker({
+        immediate: true,
+        onRegisteredSW(_swUrl, reg) {
+          if (reg) attachRegistrationLifecycle(reg);
+        },
+        onNeedRefresh() {
+          activateWaitingWorker(activeRegistration);
+        },
+      });
+    }
   }
 
   // 3. Startup check with visible pop-up ("Memeriksa update aplikasi..." -> "Anda sudah versi terbaru")

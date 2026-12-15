@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildCacheBustedUrl,
   canTriggerAutoReload,
   isChunkLoadError,
   isRemoteBuildNewer,
   recordAutoReloadAttempt,
+  stripCacheBusterFromUrl,
 } from './appAutoUpdate';
 
 function createMemoryStorage() {
@@ -57,6 +59,27 @@ test('isChunkLoadError identifies stale dynamic import failures after deploys', 
     isChunkLoadError(new Error('Importing a module script failed.')),
     true,
   );
-  assert.equal(isChunkLoadError(new Error('ChunkLoadError: Loading chunk 4 failed')), true);
+  assert.equal(
+    isChunkLoadError(new Error('ChunkLoadError: Loading chunk 4 failed')),
+    true,
+  );
   assert.equal(isChunkLoadError(new Error('Network timeout')), false);
+});
+
+test('buildCacheBustedUrl and stripCacheBusterFromUrl preserve routes, params, and hashes cleanly', () => {
+  const busted = buildCacheBustedUrl(
+    'https://utamago.vercel.app/?tab=learn&sub=bacaan#top',
+    '12345',
+  );
+  assert.equal(
+    busted,
+    'https://utamago.vercel.app/?tab=learn&sub=bacaan&_v=12345#top',
+  );
+
+  const cleaned = stripCacheBusterFromUrl(busted);
+  assert.equal(cleaned, '/?tab=learn&sub=bacaan#top');
+  assert.equal(
+    stripCacheBusterFromUrl('https://utamago.vercel.app/?tab=home'),
+    null,
+  );
 });
