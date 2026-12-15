@@ -265,16 +265,32 @@ select:focus-visible {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .utamago-fade-up {
-  animation: utamago-fade-up 140ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: utamago-fade-up 140ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+
+@keyframes utamago-dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.utamago-dialog-pop {
+  animation: utamago-dialog-pop 120ms cubic-bezier(0.2, 0, 0, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .utamago-fade-up {
+  .utamago-fade-up,
+  .utamago-dialog-pop {
     animation: none;
   }
 }

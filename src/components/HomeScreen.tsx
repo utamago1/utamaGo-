@@ -544,7 +544,7 @@ export function HomeScreen({
               className="m3-tactile mt-4 flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary-solid px-5 py-3 text-[15px] font-bold text-on-primary-solid shadow-sm hover:bg-primary-solid-hover"
             >
               <Play className="h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
-              <span className="truncate">
+              <span className="leading-snug">
                 {chapterRecommendation
                   ? chapterRecommendation.ctaLabel
                   : t(`Mulai Belajar ${targetLevel}`, `Start Learning ${targetLevel}`)}
@@ -560,9 +560,9 @@ export function HomeScreen({
                 }}
                 className="group mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
               >
-                <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-on-surface-variant group-hover:text-on-surface">
+                <span className="flex min-w-0 items-center gap-2 text-xs font-medium leading-snug text-on-surface-variant group-hover:text-on-surface">
                   <History className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="truncate">
+                  <span>
                     {t('Terakhir dibuka:', 'Last opened:')}{' '}
                     <span className="font-semibold text-on-surface">
                       {lastVisited.title}
@@ -586,9 +586,9 @@ export function HomeScreen({
                 }}
                 className="group mt-3 flex min-h-[44px] w-full items-center justify-between gap-2 border-t border-outline-variant pt-3 text-left transition-colors hover:text-primary"
               >
-                <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-on-surface-variant group-hover:text-on-surface">
+                <span className="flex min-w-0 items-center gap-2 text-xs font-medium leading-snug text-on-surface-variant group-hover:text-on-surface">
                   <Layers className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="truncate">
+                  <span>
                     <span className="font-mono font-bold tabular-nums text-on-surface">
                       {dueAnkiCount}
                     </span>{' '}

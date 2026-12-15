@@ -163,7 +163,7 @@ export function MobileTopAppBar({
               className="h-full w-full object-contain mix-blend-multiply"
             />
           </button>
-          <p className="truncate font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
+          <p className="font-display text-base font-extrabold tracking-tight text-on-surface whitespace-nowrap">
             {activeTab === 'home'
               ? 'UtamaGo!'
               : t(activeMeta.titleId, activeMeta.titleEn)}

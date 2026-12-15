@@ -108,7 +108,7 @@ interface NewsProgressRecord {
 }
 
 const PROGRESS_STORAGE_KEY = 'utamago_live_news_quiz_progress_v1';
-const STUDY_PACK_STORAGE_KEY = 'utamago_reading_quiz_cache_v2';
+const STUDY_PACK_STORAGE_KEY = 'utamago_reading_quiz_cache_v3';
 const STUDY_PACK_MAX_STORED = 25;
 
 function loadStoredStudyPacks(): Record<string, ArticleStudyPackResponse> {
@@ -1312,7 +1312,7 @@ export function LiveJapaneseNewsReader({
             activeItem.classificationReason ||
             (activeItem.keyGrammar && activeItem.keyGrammar.length > 0)) && (
             <div className="space-y-3 border-t border-outline-variant pt-4">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 {studyPack?.summary && (
                   <button
                     type="button"
@@ -1321,7 +1321,7 @@ export function LiveJapaneseNewsReader({
                       setShowSummary((prev) => !prev);
                     }}
                     aria-expanded={showSummary}
-                    className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface hover:border-outline sm:w-auto sm:justify-center sm:gap-1.5 sm:px-3.5 sm:py-2"
                   >
                     <span>
                       {showSummary
@@ -1329,9 +1329,9 @@ export function LiveJapaneseNewsReader({
                         : t('Lihat Ringkasan Arti', 'Show Summary')}
                     </span>
                     {showSummary ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronUp className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     )}
                   </button>
                 )}
@@ -1344,7 +1344,7 @@ export function LiveJapaneseNewsReader({
                       setShowVocab((prev) => !prev);
                     }}
                     aria-expanded={showVocab}
-                    className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface hover:border-outline sm:w-auto sm:justify-center sm:gap-1.5 sm:px-3.5 sm:py-2"
                   >
                     <span>
                       {showVocab
@@ -1355,9 +1355,9 @@ export function LiveJapaneseNewsReader({
                           )}
                     </span>
                     {showVocab ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronUp className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     )}
                   </button>
                 )}
@@ -1371,7 +1371,7 @@ export function LiveJapaneseNewsReader({
                       setShowAnalysis((prev) => !prev);
                     }}
                     aria-expanded={showAnalysis}
-                    className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline"
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface hover:border-outline sm:w-auto sm:justify-center sm:gap-1.5 sm:px-3.5 sm:py-2"
                   >
                     <span>
                       {showAnalysis
@@ -1379,9 +1379,9 @@ export function LiveJapaneseNewsReader({
                         : t(`Analisis Level ${selectedLevel}`, `${selectedLevel} Level Analysis`)}
                     </span>
                     {showAnalysis ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronUp className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-on-surface-variant sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     )}
                   </button>
                 )}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Layers,
@@ -71,6 +72,15 @@ export function ReadingVocabDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selected, onClose]);
 
+  useEffect(() => {
+    if (!selected || typeof document === 'undefined') return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [selected]);
+
   if (!selected) return null;
 
   const { entry, contextSentence } = selected;
@@ -101,9 +111,9 @@ export function ReadingVocabDialog({
     setJustAddedDeck(targetDeck);
   };
 
-  return (
+  const dialogNode = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           vibrateTap();
@@ -115,7 +125,7 @@ export function ReadingVocabDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface p-5 shadow-xl sm:p-6"
+        className="utamago-dialog-pop max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-outline-variant bg-surface p-5 shadow-2xl sm:p-6"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
@@ -202,7 +212,7 @@ export function ReadingVocabDialog({
           </div>
 
           {contextSentence && (
-            <div className="rounded-xl bg-surface-container-low p-3">
+            <div className="max-h-36 overflow-y-auto rounded-xl bg-surface-container-low p-3">
               <p className="text-[11px] font-bold text-on-surface-variant">
                 {t('Kalimat di Bacaan', 'Context Sentence')}
               </p>
@@ -274,4 +284,10 @@ export function ReadingVocabDialog({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return dialogNode;
+  }
+
+  return createPortal(dialogNode, document.body);
 }

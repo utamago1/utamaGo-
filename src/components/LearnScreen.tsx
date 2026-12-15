@@ -728,15 +728,15 @@ export function LearnScreen({
   return (
     <div className="w-full min-w-0 space-y-3.5 pb-8 font-sans lg:space-y-4 lg:pb-10">
       {/* Row 1: Compact Editorial Header + Mobile Level Picker + Romaji + Kamus */}
-      <header className="flex w-full min-w-0 items-center justify-between gap-2">
-        <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+      <header className="flex w-full min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+        <h2 className="font-display text-xl font-extrabold leading-tight tracking-tight text-on-surface sm:text-2xl">
           {t('Materi Belajar', 'Study Materials')}
         </h2>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0 sm:gap-1.5">
           {/* Compact Level Picker on Mobile so there are no stacked tab bars */}
           {subTab !== 'kana' && (
-            <div className="relative sm:hidden">
+            <div className="relative min-w-0 flex-1 sm:hidden">
               <select
                 aria-label={t('Pilih Level JLPT', 'Select JLPT Level')}
                 value={subTab === 'kanji' ? kanjiLevel : selectedLevel}
@@ -748,7 +748,7 @@ export function LearnScreen({
                     handleSelectLevel(val);
                   }
                 }}
-                className="min-h-[44px] appearance-none rounded-xl border border-primary/40 bg-primary-container/35 py-2 pr-8 pl-3 font-mono text-xs font-extrabold text-primary focus:border-primary focus:outline-none"
+                className="min-h-[44px] w-full appearance-none rounded-xl border border-primary/40 bg-primary-container/35 py-2 pr-8 pl-3 font-mono text-xs font-extrabold text-primary focus:border-primary focus:outline-none"
               >
                 {(subTab === 'kanji' ? KANJI_LEVELS : JLPT_LEVELS_ASC).map(
                   (lvl) => {
@@ -784,7 +784,9 @@ export function LearnScreen({
                 ? 'Bacaan latin (Romaji) mati. Ketuk untuk menyalakan.'
                 : 'Bacaan latin (Romaji) menyala agar huruf Jepang mudah dibaca.'
             }
-            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-2.5 py-2 text-xs font-semibold transition-colors sm:px-3 ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+              subTab === 'kana' ? 'w-full sm:w-auto' : ''
+            } ${
               !modeMahir
                 ? 'border-primary/35 bg-primary-container/40 text-on-surface hover:border-primary'
                 : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface'
@@ -859,7 +861,7 @@ export function LearnScreen({
                     : 'border-transparent font-medium text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                <span className="truncate">{t(tab.labelId, tab.labelEn)}</span>
+                <span>{t(tab.labelId, tab.labelEn)}</span>
               </button>
             );
           })}

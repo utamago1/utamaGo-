@@ -188,7 +188,7 @@ export function ProfileScreen({
             />
 
             <div className="min-w-0 flex-1 space-y-1">
-              <h2 className="truncate font-display text-xl font-bold tracking-tight text-on-surface sm:text-2xl">
+              <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-on-surface break-words sm:text-2xl">
                 {displayName}
               </h2>
 

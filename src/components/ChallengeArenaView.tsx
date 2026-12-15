@@ -538,7 +538,7 @@ export function ChallengeArenaView({
                         >
                           {group.level}
                         </span>
-                        <h4 className="truncate font-display text-sm font-extrabold text-on-surface">
+                        <h4 className="font-display text-sm font-extrabold leading-snug text-on-surface">
                           {group.chapter}
                         </h4>
                       </div>
@@ -830,7 +830,7 @@ export function ChallengeArenaView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="mixed-drill-sheet-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMixedSheetOpen(false);
           }}

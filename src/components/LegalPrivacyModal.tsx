@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ExternalLink,
@@ -8,7 +9,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   APP_NAME,
@@ -57,48 +57,58 @@ export function LegalPrivacyModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const tabs: ReadonlyArray<{
     id: LegalModalTab;
     label: string;
+    shortLabel: string;
     icon: typeof ShieldCheck;
   }> = [
     {
       id: 'privacy',
       label: t('Kebijakan Privasi', 'Privacy Policy'),
+      shortLabel: t('Privasi', 'Privacy'),
       icon: ShieldCheck,
     },
     {
       id: 'terms',
       label: t('Syarat & Disclaimer', 'Terms & Disclaimer'),
+      shortLabel: t('Ketentuan', 'Terms'),
       icon: FileText,
     },
     {
       id: 'delete',
       label: t('Hapus Akun', 'Delete Account'),
+      shortLabel: t('Hapus Akun', 'Delete'),
       icon: Trash2,
     },
   ];
 
-  return (
+  const modalNode = (
     <div
-      className="fixed inset-0 z-[72] flex items-end justify-center bg-zinc-950/60 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[120] flex items-end justify-center bg-zinc-950/60 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <motion.div
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-privacy-modal-title"
-        initial={{ opacity: 0, y: 18, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.18 }}
-        className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
+        className="utamago-dialog-pop flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-outline-variant bg-surface shadow-2xl sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-display text-xs font-bold tracking-wider text-primary">
@@ -110,11 +120,11 @@ export function LegalPrivacyModal({
             </div>
             <h2
               id="legal-privacy-modal-title"
-              className="mt-0.5 font-display text-lg font-extrabold text-on-surface"
+              className="mt-0.5 font-display text-base font-extrabold leading-snug text-on-surface sm:text-lg"
             >
               {t('Privasi, Ketentuan & Keamanan Data', 'Privacy, Terms & Data Safety')}
             </h2>
-            <p className="text-[11px] text-on-surface-variant">
+            <p className="mt-0.5 text-[11px] text-on-surface-variant">
               {t(
                 `Diperbarui ${LEGAL_EFFECTIVE_DATE_ID} · Menyesuaikan fitur ${APP_VERSION}`,
                 `Updated ${LEGAL_EFFECTIVE_DATE_EN} · Reflects ${APP_VERSION}`,
@@ -136,11 +146,11 @@ export function LegalPrivacyModal({
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-outline-variant bg-surface-container-low/60 px-4 py-2.5 sm:px-5">
+        <div className="border-b border-outline-variant bg-surface-container-low/60 px-3 py-2 sm:px-5 sm:py-2.5">
           <div
             role="tablist"
             aria-label={t('Dokumen legal UtamaGo!', 'UtamaGo! legal documents')}
-            className="grid grid-cols-3 gap-1.5 rounded-2xl bg-surface-container p-1"
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-container p-1 sm:gap-1.5"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -155,7 +165,7 @@ export function LegalPrivacyModal({
                     vibrateTap();
                     setActiveTab(tab.id);
                   }}
-                  className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-colors ${
+                  className={`m3-tactile inline-flex min-h-[42px] items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1.5 py-2 text-[11px] font-bold transition-colors sm:min-h-[44px] sm:gap-1.5 sm:px-2.5 sm:text-xs ${
                     active
                       ? 'bg-surface-container-low text-on-surface shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
@@ -163,15 +173,12 @@ export function LegalPrivacyModal({
                 >
                   <Icon
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      active
-                        ? tab.id === 'delete'
-                          ? 'text-primary'
-                          : 'text-primary'
-                        : 'text-on-surface-variant'
+                      active ? 'text-primary' : 'text-on-surface-variant'
                     }`}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{tab.label}</span>
+                  <span className="sm:hidden">{tab.shortLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               );
             })}
@@ -179,7 +186,7 @@ export function LegalPrivacyModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm leading-relaxed text-on-surface-variant">
+        <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] text-sm leading-relaxed text-on-surface-variant sm:px-5 sm:py-5">
           {activeTab === 'privacy' && (
             <>
               <section
@@ -347,22 +354,22 @@ export function LegalPrivacyModal({
                 </ul>
               </section>
 
-              <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-3.5 text-xs">
+              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-outline-variant bg-surface-container-low p-3 text-xs sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:p-3.5">
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 py-1.5 font-semibold text-on-surface hover:border-primary/40 hover:text-primary"
+                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-3.5 py-2 font-semibold text-on-surface hover:border-primary/40 hover:text-primary sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
                 >
-                  <Mail className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <span>{SUPPORT_EMAIL}</span>
+                  <Mail className="h-4 w-4 shrink-0 text-primary sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                  <span className="truncate">{SUPPORT_EMAIL}</span>
                 </a>
                 <a
                   href={PRIVACY_POLICY_PATH}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 py-1.5 font-semibold text-on-surface-variant hover:text-on-surface"
+                  className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-3.5 py-2 font-semibold text-on-surface-variant hover:text-on-surface sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
                 >
                   <span>{t('Buka Versi Web', 'Open Web Version')}</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ExternalLink className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                 </a>
               </div>
             </>
@@ -508,24 +515,30 @@ export function LegalPrivacyModal({
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="grid grid-cols-1 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
                   <a
                     href={DELETE_ACCOUNT_PATH}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-outline bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+                    className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
                   >
                     <span>
                       {t('Panduan Hapus Akun (Web)', 'Account Deletion Guide (Web)')}
                     </span>
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ExternalLink className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   </a>
                 </div>
               </div>
             </>
           )}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
+
+  if (typeof document === 'undefined') {
+    return modalNode;
+  }
+
+  return createPortal(modalNode, document.body);
 }

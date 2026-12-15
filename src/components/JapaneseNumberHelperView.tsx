@@ -160,13 +160,13 @@ export function JapaneseNumberHelperView({
                 stopJapaneseSpeech();
                 setActiveTab(tab.id);
               }}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[11px] font-bold transition-colors sm:gap-1.5 sm:px-2 sm:text-sm ${
                 active
                   ? 'bg-surface-container-low text-primary shadow-xs'
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
               <span>{tab.label}</span>
             </button>
           );
@@ -176,35 +176,18 @@ export function JapaneseNumberHelperView({
       {/* Live Output Hero Card */}
       <section
         aria-label="Hasil bacaan bahasa Jepang"
-        className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-5"
+        className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-xs font-semibold text-primary">
-              {activeTab === 'yen'
-                ? asYen
-                  ? 'Harga / Uang Yen'
-                  : 'Angka Biasa'
-                : activeTab === 'time'
-                  ? `Pukul ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
-                  : `${day} ${MONTH_NAMES_ID[month - 1]}`}
-            </p>
-            <p
-              lang="ja"
-              className="font-jp text-2xl font-extrabold leading-snug text-on-surface break-words sm:text-3xl"
-            >
-              {activeResult.japanese}
-            </p>
-            <p
-              lang="ja"
-              className="font-jp text-base font-bold text-primary break-words"
-            >
-              {activeResult.kana}
-            </p>
-            <p className="font-mono text-sm font-semibold text-on-surface-variant break-words">
-              {activeResult.romaji}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-xs font-semibold text-primary">
+            {activeTab === 'yen'
+              ? asYen
+                ? 'Harga / Uang Yen'
+                : 'Angka Biasa'
+              : activeTab === 'time'
+                ? `Pukul ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+                : `${day} ${MONTH_NAMES_ID[month - 1]}`}
+          </p>
 
           {speechSupported && (
             <button
@@ -214,12 +197,30 @@ export function JapaneseNumberHelperView({
                 speakJapanese(activeResult.speechText);
               }}
               aria-label="Dengarkan pelafalan bahasa Jepang"
-              className="m3-tactile inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary shadow-xs hover:bg-primary-hover"
+              className="m3-tactile inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary shadow-xs hover:bg-primary-hover sm:min-h-[44px] sm:gap-2 sm:px-4"
             >
-              <Volume2 className="h-4.5 w-4.5" aria-hidden="true" />
+              <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Dengar</span>
             </button>
           )}
+        </div>
+
+        <div className="min-w-0 space-y-1">
+          <p
+            lang="ja"
+            className="font-jp text-[22px] font-extrabold leading-snug text-on-surface break-keep sm:text-3xl"
+          >
+            {activeResult.japanese}
+          </p>
+          <p
+            lang="ja"
+            className="font-jp text-base font-bold text-primary break-words"
+          >
+            {activeResult.kana}
+          </p>
+          <p className="font-mono text-sm font-semibold text-on-surface-variant break-words">
+            {activeResult.romaji}
+          </p>
         </div>
 
         {activeResult.tipId && (
@@ -274,7 +275,7 @@ export function JapaneseNumberHelperView({
             <p className="text-xs font-semibold text-on-surface-variant">
               Contoh nominal yang sering dipakai di Jepang:
             </p>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
               {YEN_PRESETS.map((preset) => (
                 <button
                   key={preset.value}
@@ -284,7 +285,7 @@ export function JapaneseNumberHelperView({
                     setRawDigits(String(preset.value));
                     setAsYen(true);
                   }}
-                  className={`m3-tactile min-h-[42px] rounded-xl border px-2 py-2 font-mono text-xs font-bold transition-colors ${
+                  className={`m3-tactile min-h-[42px] whitespace-nowrap rounded-xl border px-2 py-2 font-mono text-xs font-bold transition-colors ${
                     numericValue === preset.value
                       ? 'border-primary bg-primary-container/50 text-primary'
                       : 'border-outline-variant bg-surface text-on-surface hover:border-primary/40'

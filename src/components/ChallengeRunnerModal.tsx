@@ -1777,7 +1777,7 @@ export function ChallengeRunnerModal({
               role="status"
               aria-live="assertive"
               onClick={handleAdvance}
-              className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center bg-black/45 p-4-[2px]"
+              className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center bg-black/45 p-4"
             >
               <div
                 className={`w-full max-w-md rounded-2xl border p-5 shadow-xl ${

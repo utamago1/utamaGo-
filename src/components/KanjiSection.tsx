@@ -2065,7 +2065,7 @@ export function KanjiSection({
           role="dialog"
           aria-modal="true"
           aria-labelledby="kanji-filter-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45-[2px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
           onClick={() => setFilterSheetOpen(false)}
         >
           <div

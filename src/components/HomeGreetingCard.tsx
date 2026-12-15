@@ -404,14 +404,14 @@ export function HomeGreetingCard({
         />
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-base font-bold leading-snug tracking-tight text-on-surface sm:text-lg">
+          <h2 className="font-display text-base font-bold leading-snug tracking-tight text-on-surface break-words sm:text-lg">
             {learnerName
               ? `${t('Halo', 'Hello')}, ${learnerName}`
               : t('Halo, Pelajar', 'Hello, Learner')}
           </h2>
 
           <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-            <span className="max-w-full truncate font-semibold leading-tight text-on-surface-variant">
+            <span className="font-semibold leading-tight text-on-surface-variant">
               Lv.{' '}
               <span className="font-mono font-bold tabular-nums text-on-surface">
                 {levelProgress.level}

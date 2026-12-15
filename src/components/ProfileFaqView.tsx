@@ -247,7 +247,7 @@ export function ProfileFaqView({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {onOpenFeedback && (
             <button
               type="button"
@@ -255,9 +255,9 @@ export function ProfileFaqView({
                 vibrateTap();
                 onOpenFeedback();
               }}
-              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-colors hover:bg-primary-hover"
+              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary transition-colors hover:bg-primary-hover sm:w-auto sm:px-3.5 sm:py-2"
             >
-              <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+              <MessageSquareText className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{t('Lapor Bug & Saran', 'Report Bug & Feedback')}</span>
             </button>
           )}
@@ -268,18 +268,18 @@ export function ProfileFaqView({
                 vibrateTap();
                 onOpenLegal('privacy');
               }}
-              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary"
+              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-bold text-on-surface transition-colors hover:border-primary/40 hover:text-primary sm:w-auto sm:px-3.5 sm:py-2"
             >
-              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span>{t('Kebijakan Privasi', 'Privacy Policy')}</span>
             </button>
           )}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+            className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface sm:w-auto sm:px-3.5 sm:py-2"
           >
-            <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>{SUPPORT_EMAIL}</span>
+            <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{SUPPORT_EMAIL}</span>
           </a>
         </div>
       </section>

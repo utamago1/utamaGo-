@@ -4496,7 +4496,7 @@ async function startServer() {
     ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
-    const cacheKey = `v2::${articleId}::${level}::${lang}`;
+    const cacheKey = `v3::${articleId}::${level}::${lang}`;
     const bareArticleId = articleId.replace(/^cycle-\d{4}-\d{2}-\d{2}-/, '');
     const bareCacheKey = `seed::${bareArticleId}::${level}::${lang}`;
     const cached =
@@ -5071,13 +5071,13 @@ async function startServer() {
   // =========================================================================
   const READING_BATCH_FILE_PATH = path.join(
     os.tmpdir(),
-    'utamago-reading-3day-batch-v2.json',
+    'utamago-reading-3day-batch-v3.json',
   );
   const READING_QUIZZES_FILE_PATH = path.join(
     os.tmpdir(),
-    'utamago-reading-quizzes-v2.json',
+    'utamago-reading-quizzes-v3.json',
   );
-  const READING_BATCH_VERSION = 2;
+  const READING_BATCH_VERSION = 3;
   let activeReadingBatch: ReadingBatchStore | null = null;
   let activeReadingBatchPromise: Promise<ReadingBatchStore> | null = null;
 
@@ -5107,7 +5107,7 @@ async function startServer() {
             });
             if (pack.articleId) {
               readingQuizCache.set(
-                `v2::${pack.articleId}::${pack.level}::${pack.lang}`,
+                `v3::${pack.articleId}::${pack.level}::${pack.lang}`,
                 {
                   expiresAt: farFuture,
                   payload: pack,
@@ -5463,7 +5463,7 @@ async function startServer() {
       'Aturan Penting (Wajib Diikuti):',
       '- Abaikan Proper Nouns: Nama orang, nama kota, nama perusahaan, atau nama jabatan tidak boleh menaikkan level teks menjadi N1.',
       '- Fokus pada Pemahaman Keseluruhan: Jika 80% teks adalah N3 tetapi ada 1-2 kosakata N1, tetap klasifikasikan sebagai N3 (tulis kosakata N1 tersebut di outlierVocab).',
-      '- Jika teks sangat pendek atau bergaya NHK News Web Easy / Yasashii Asahi, pertimbangkan level N4 atau N3 secara realistis (bukan N5, kecuali benar-benar memakai kalimat super dasar N5).',
+      '- Artikel NHK News Web Easy / Yasashii Asahi yang masih memuat istilah ekonomi, bisnis, pemerintahan, konstruksi, atau pola N3 (seperti 経済効果, 買収, 起工式, 設備, 〜以来, 〜を理由とする, 〜によると) WAJIB diklasifikasikan sebagai N3 (JANGAN N5, dan hanya N4 jika seluruh kosakata & tata bahasanya benar-benar keseharian tingkat dasar N4).',
       '',
       'Kembalikan JSON dengan field: id, level (N5/N4/N3/N2/N1), reason (1-2 kalimat singkat dalam bahasa Indonesia), keyGrammar (array 2-3 pola bunpou kunci), dan outlierVocab (array kosakata sulit yang lebih tinggi dari level utama, boleh kosong).',
       '',
@@ -5636,19 +5636,20 @@ async function startServer() {
     const wantsFurigana = targetLevel === 'N5' || targetLevel === 'N4';
     const levelRules: Record<ReadingBatchJlptLevel, string> = {
       N5: [
-        'STRICT JLPT N5 ABSOLUTE BEGINNER LEVEL (super easy!):',
-        '- Write ONLY 3 to 4 very short paragraphs (130 to 210 Japanese characters total per article).',
-        '- Every sentence MUST be short and direct (under 24 Japanese characters per sentence).',
-        '- Use ONLY basic JLPT N5 grammar: 〜は〜です, 〜ます, 〜ました, 〜ません, 〜で, 〜に, 〜を, 〜から, 〜が, 〜たいです, 〜ことができます.',
-        '- NO passive, NO causative, NO newspaper/political jargon, NO long relative clauses!',
-        '- Write mostly in Hiragana and Katakana. Use ONLY super basic N5 Kanji (日, 人, 今, 年, 月, 大, 小, 行, 来, 見, 食, 山, 川, 車, 電, 話, 学, 校, 友, 家, 水, 雨, 花, 国, 前, 後, 上, 下, 中, 新, 高, 安, 時, 分, 円, 男, 女, 子, 町). Replace ALL difficult nouns/verbs with simple everyday Hiragana explanations!',
-        '- Wrap EVERY SINGLE Kanji word in <ruby>漢字<rt>かんじ</rt></ruby> tags so beginners can read 100% of the text without struggling.',
+        'STRICT JLPT N5 ABSOLUTE BEGINNER LEVEL (super easy, textbook Genki 1 / Minna no Nihongo Lesson 1-20 style):',
+        '- Write ONLY 3 to 4 very short paragraphs (140 to 210 Japanese characters total per article).',
+        '- Every sentence MUST be a single short clause (under 22 Japanese characters per sentence). Put spaces between phrases (bunsetsu) for easy reading.',
+        '- Use ONLY basic JLPT N5 grammar: 〜は〜です, 〜ます / 〜ました / 〜ません, 〜があります / 〜います, basic い/な adjectives, 〜たいです, 〜てください, 〜から, 〜と〜.',
+        '- STRICTLY FORBIDDEN at N5: passive (〜られる), causative, 〜べき, 〜てほしい, 〜ことができます, 〜てくれる, 〜たり〜たり, politics/economics/corporate/legal terms, and rare proper-noun Kanji!',
+        '- Write mostly in Hiragana and Katakana. Use ONLY basic JLPT N5 Kanji (日, 人, 今, 年, 月, 大, 小, 行, 来, 見, 食, 山, 川, 車, 電, 話, 学, 校, 友, 家, 水, 雨, 花, 国, 前, 後, 上, 下, 中, 新, 高, 安, 時, 分, 円, 男, 女, 子, 町, 店, 買, 休, 母, 名, 魚, 寺, 白). Write all harder words in plain Hiragana or rephrase with everyday words.',
+        '- Wrap EVERY SINGLE Kanji (kanji stem ONLY, keep okurigana outside <ruby>) in <ruby>漢字<rt>かんじ</rt></ruby> tags so zero Kanji are left without furigana.',
       ].join('\n'),
       N4: [
-        'JLPT N4 ELEMENTARY LEVEL:',
-        '- Write 4 to 5 clear paragraphs (260 to 400 Japanese characters total per article).',
-        '- Use natural polite Japanese (です/ます) with N5-N4 grammar (〜と思います, 〜たり〜たり, 〜から, 〜ので, 〜てみる, 〜ことができる).',
-        '- Explain hard news terms simply and wrap EVERY Kanji word in <ruby>漢字<rt>かんじ</rt></ruby> tags.',
+        'STRICT JLPT N4 ELEMENTARY LEVEL (Minna no Nihongo Lesson 26-50 / Genki 2 style):',
+        '- Write 4 clear paragraphs (220 to 320 Japanese characters total per article). Keep sentences concise and put spaces between phrases (bunsetsu) when helpful.',
+        '- Use clear, everyday polite Japanese (です/ます) with N5-N4 grammar: 〜と思います, 〜たり〜たり, 〜ことができます, 〜ので, 〜予定です, 〜たあとで, 〜てみてください, 〜ようです.',
+        '- STRICTLY FORBIDDEN at N4: N3/N2 news, corporate, construction, or economic jargon (e.g. 買収, 経済効果, 内訳, 起工式, 円筒形, 設備, 契約, 運営する, 〜以来, 〜を理由とする, 〜によると, 〜ことで). Always paraphrase news facts into everyday conversational words.',
+        '- Wrap EVERY SINGLE Kanji (kanji stem ONLY, keep okurigana outside <ruby>) in <ruby>漢字<rt>かんじ</rt></ruby> tags so zero Kanji are left without furigana.',
       ].join('\n'),
       N3: 'JLPT N3 intermediate level: 5 to 7 well-structured paragraphs (480-720 Japanese characters). Use clear modern Japanese news style with N3 grammar and everyday Kanji. Do not use ruby tags.',
       N2: 'JLPT N2 upper-intermediate level: 6 to 8 paragraphs (700-1000 Japanese characters). Use formal Japanese newspaper style with N2 connectors and compound Kanji. Do not use ruby tags.',
@@ -5836,23 +5837,24 @@ async function startServer() {
       }
     }
 
-    // Guarantee N5 and N4 articles ALWAYS have furigana (<ruby>) even if a raw non-yasashii
-    // article was assigned directly to buckets.N5 or buckets.N4
+    // Guarantee N5 and N4 articles are ALWAYS rewritten to true beginner/elementary JLPT
+    // difficulty with complete furigana (<ruby>), even if a raw Yasashii Asahi article was
+    // placed directly into buckets.N5 or buckets.N4
     if (ai) {
       for (const beginnerLevel of ['N5', 'N4'] as const) {
-        const missingFurigana = levels[beginnerLevel].filter(
-          (art) => !art.hasFurigana,
+        const needsBeginnerAdaptation = levels[beginnerLevel].filter(
+          (art) => !art.isAdapted || !art.hasFurigana,
         );
-        if (missingFurigana.length === 0) continue;
+        if (needsBeginnerAdaptation.length === 0) continue;
 
-        const furiganaPlans = missingFurigana.map((art) => ({
+        const beginnerPlans = needsBeginnerAdaptation.map((art) => ({
           donor: art,
           donorLevel: art.originalLevel,
           targetLevel: beginnerLevel,
         }));
         const enrichedMap = await adaptBatchForLevel(
           ai,
-          furiganaPlans,
+          beginnerPlans,
           beginnerLevel,
         );
         if (enrichedMap.size > 0) {

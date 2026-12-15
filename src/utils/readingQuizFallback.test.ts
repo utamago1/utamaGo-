@@ -27,6 +27,53 @@ test('loads all 5 JLPT levels from bundled reading batch and resolves all 30 cur
   }
 });
 
+test('ensures all bundled N5 and N4 reading passages are adapted with 100% furigana and appropriate length', async () => {
+  const kanjiRegex = /[\u4E00-\u9FFF]/;
+
+  for (const level of ['N5', 'N4'] as const) {
+    const batch = await loadBundledReadingBatch(level);
+    assert.ok(batch, `Expected bundled batch for ${level}`);
+
+    const maxChars = level === 'N5' ? 230 : 340;
+    for (const item of batch.items) {
+      assert.equal(
+        item.hasFurigana,
+        true,
+        `${level} article ${item.id} must have furigana enabled`,
+      );
+      assert.equal(
+        item.isAdapted,
+        true,
+        `${level} article ${item.id} must be adapted for ${level}`,
+      );
+      const compactBodyLen = item.plainBody.replace(/\s+/g, '').length;
+      assert.ok(
+        compactBodyLen <= maxChars,
+        `${level} article ${item.id} is too long (${compactBodyLen} > ${maxChars} chars)`,
+      );
+
+      for (const seg of item.titleSegments) {
+        if (kanjiRegex.test(seg.text)) {
+          assert.ok(
+            seg.reading && seg.reading.trim().length > 0,
+            `${level} article ${item.id} title has unannotated kanji: ${seg.text}`,
+          );
+        }
+      }
+      for (const block of item.blocks) {
+        for (const seg of block.segments) {
+          if (kanjiRegex.test(seg.text)) {
+            assert.ok(
+              seg.reading && seg.reading.trim().length > 0,
+              `${level} article ${item.id} body has unannotated kanji: ${seg.text}`,
+            );
+          }
+        }
+      }
+    }
+  }
+});
+
 test('matches bundled study packs by cycle-prefixed ID or normalized article title', async () => {
   const batch = await loadBundledReadingBatch('N5');
   assert.ok(batch);

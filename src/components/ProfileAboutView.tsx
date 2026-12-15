@@ -345,7 +345,7 @@ export function ProfileAboutView({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="grid grid-cols-1 gap-2 pt-1 sm:flex sm:flex-wrap">
           {onOpenLegal && (
             <button
               type="button"
@@ -353,18 +353,18 @@ export function ProfileAboutView({
                 vibrateTap();
                 onOpenLegal('privacy');
               }}
-              className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-bold text-on-surface hover:border-primary/40 hover:text-primary"
+              className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-bold text-on-surface hover:border-primary/40 hover:text-primary sm:w-auto sm:px-3.5 sm:py-2"
             >
-              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span>{t('Kebijakan Privasi & Ketentuan', 'Privacy Policy & Terms')}</span>
             </button>
           )}
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="m3-tactile inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:text-on-surface"
+            className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface sm:w-auto sm:px-3.5 sm:py-2"
           >
-            <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>{SUPPORT_EMAIL}</span>
+            <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{SUPPORT_EMAIL}</span>
           </a>
         </div>
       </section>

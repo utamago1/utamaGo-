@@ -1249,7 +1249,7 @@ export function VocabDictionaryModal({
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-on-surface">
+                <h2 className="font-display text-lg font-extrabold leading-tight tracking-tight text-on-surface">
                   Cari Materi &amp; Kamus
                 </h2>
                 <p className="text-xs text-on-surface-variant">
@@ -1405,7 +1405,7 @@ export function VocabDictionaryModal({
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="truncate">{tab.label}</span>
+                  <span>{tab.label}</span>
                   {query.trim().length > 0 && (
                     <span className="hidden font-mono text-[11px] font-semibold tabular-nums opacity-75 sm:inline">
                       {count}
