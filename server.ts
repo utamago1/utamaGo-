@@ -6233,6 +6233,7 @@ export class ErrorOverlay extends HTMLElement {}
       'sw.js',
       'registerSW.js',
       'manifest.webmanifest',
+      'version.json',
     ]);
     app.use(
       express.static(distDir, {

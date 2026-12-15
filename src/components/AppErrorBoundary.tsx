@@ -1,5 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
+import {
+  clearStaleAppCaches,
+  isChunkLoadError,
+  recoverFromChunkError,
+} from '../utils/appAutoUpdate';
 
 interface AppErrorBoundaryProps {
   children: ReactNode;
@@ -19,13 +24,17 @@ export class AppErrorBoundary extends Component<
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _errorInfo: ErrorInfo) {
-    // Handled gracefully via fallback UI without crashing WebView
+  componentDidCatch(error: Error, _errorInfo: ErrorInfo) {
+    if (isChunkLoadError(error)) {
+      recoverFromChunkError();
+    }
   }
 
   handleReload = () => {
     if (typeof window !== 'undefined') {
-      window.location.reload();
+      void clearStaleAppCaches().finally(() => {
+        window.location.reload();
+      });
     }
   };
 

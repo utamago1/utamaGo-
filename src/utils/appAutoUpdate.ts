@@ -1,0 +1,530 @@
+export type AppUpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'updating'
+  | 'update-ready';
+
+export interface AppUpdateSnapshot {
+  status: AppUpdateStatus;
+  remoteBuildId: string | null;
+}
+
+export interface RemoteVersionManifest {
+  buildId?: unknown;
+  builtAt?: unknown;
+}
+
+interface ReloadGuardRecord {
+  target: string;
+  at: number;
+}
+
+interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export interface RegisterSWOptions {
+  immediate?: boolean;
+  onRegisteredSW?: (
+    swUrl: string,
+    registration: ServiceWorkerRegistration | undefined,
+  ) => void;
+  onNeedRefresh?: () => void;
+  onRegisterError?: (error: unknown) => void;
+}
+
+export type RegisterSWFn = (
+  options?: RegisterSWOptions,
+) => (reloadPage?: boolean) => Promise<void>;
+
+const RELOAD_GUARD_KEY = 'utamago_auto_update_reload_v1';
+const RELOAD_GUARD_COOLDOWN_MS = 45_000;
+const MIN_BACKGROUND_CHECK_INTERVAL_MS = 45_000;
+const PERIODIC_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+const FETCH_VERSION_TIMEOUT_MS = 4_000;
+const MIN_CHECKING_VISUAL_MS = 550;
+const UP_TO_DATE_AUTO_HIDE_MS = 2_400;
+const AUTO_RELOAD_DELAY_MS = 900;
+
+export function getCurrentAppBuildId(): string {
+  try {
+    return typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+export function isRemoteBuildNewer(
+  currentBuildId: string,
+  remoteBuildId: string | null | undefined,
+): boolean {
+  const current = currentBuildId.trim();
+  const remote = typeof remoteBuildId === 'string' ? remoteBuildId.trim() : '';
+  if (!current || !remote) return false;
+  return current !== remote;
+}
+
+export function canTriggerAutoReload(
+  targetKey: string,
+  nowMs: number = Date.now(),
+  storage?: StorageLike | null,
+): boolean {
+  const store =
+    storage !== undefined
+      ? storage
+      : typeof window !== 'undefined'
+        ? window.sessionStorage
+        : null;
+  if (!store) return true;
+
+  try {
+    const raw = store.getItem(RELOAD_GUARD_KEY);
+    if (!raw) return true;
+    const parsed = JSON.parse(raw) as Partial<ReloadGuardRecord>;
+    if (
+      parsed &&
+      typeof parsed.target === 'string' &&
+      typeof parsed.at === 'number' &&
+      parsed.target === targetKey &&
+      nowMs - parsed.at < RELOAD_GUARD_COOLDOWN_MS
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function recordAutoReloadAttempt(
+  targetKey: string,
+  nowMs: number = Date.now(),
+  storage?: StorageLike | null,
+): void {
+  const store =
+    storage !== undefined
+      ? storage
+      : typeof window !== 'undefined'
+        ? window.sessionStorage
+        : null;
+  if (!store) return;
+
+  try {
+    const payload: ReloadGuardRecord = { target: targetKey, at: nowMs };
+    store.setItem(RELOAD_GUARD_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private mode errors
+  }
+}
+
+export function isChunkLoadError(error: unknown): boolean {
+  if (!error) return false;
+  const message =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? `${error.name} ${error.message}`
+        : typeof error === 'object' && 'message' in error
+          ? String((error as { message?: unknown }).message ?? '')
+          : '';
+  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk [\w-]+ failed|Unable to preload CSS/i.test(
+    message,
+  );
+}
+
+export function isUserActivelyEditing(doc?: Document | null): boolean {
+  const targetDoc =
+    doc !== undefined
+      ? doc
+      : typeof document !== 'undefined'
+        ? document
+        : null;
+  const active = targetDoc?.activeElement as HTMLElement | null | undefined;
+  if (!active) return false;
+
+  const tag = active.tagName?.toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    return true;
+  }
+  return Boolean(active.isContentEditable);
+}
+
+export async function clearStaleAppCaches(): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return;
+  try {
+    const cacheNames = await window.caches.keys();
+    const staleNames = cacheNames.filter(
+      (name) =>
+        name.startsWith('workbox-precache') ||
+        name === 'utamago-pages' ||
+        name === 'utamago-study-data',
+    );
+    await Promise.all(staleNames.map((name) => window.caches.delete(name)));
+  } catch {
+    // Ignore cache storage errors
+  }
+}
+
+let snapshot: AppUpdateSnapshot = {
+  status: 'idle',
+  remoteBuildId: null,
+};
+
+const listeners = new Set<() => void>();
+let initialized = false;
+let activeRegistration: ServiceWorkerRegistration | null = null;
+let pendingReloadTimer: number | null = null;
+let autoHideTimer: number | null = null;
+let lastCheckStartedAt = 0;
+let inFlightCheck: Promise<void> | null = null;
+let reloadScheduled = false;
+
+function emitSnapshot(next: AppUpdateSnapshot): void {
+  snapshot = next;
+  listeners.forEach((listener) => listener());
+}
+
+function clearTimers(): void {
+  if (typeof window === 'undefined') return;
+  if (pendingReloadTimer !== null) {
+    window.clearTimeout(pendingReloadTimer);
+    pendingReloadTimer = null;
+  }
+  if (autoHideTimer !== null) {
+    window.clearTimeout(autoHideTimer);
+    autoHideTimer = null;
+  }
+}
+
+export function getAppUpdateSnapshot(): AppUpdateSnapshot {
+  return snapshot;
+}
+
+export function subscribeAppUpdate(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function dismissAppUpdatePopup(): void {
+  clearTimers();
+  if (snapshot.status !== 'updating') {
+    emitSnapshot({ status: 'idle', remoteBuildId: snapshot.remoteBuildId });
+  }
+}
+
+async function fetchRemoteBuildId(): Promise<string | null> {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), FETCH_VERSION_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('json')) return null;
+
+    const data = (await res.json()) as RemoteVersionManifest;
+    return typeof data?.buildId === 'string' && data.buildId.trim().length > 0
+      ? data.buildId.trim()
+      : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function activateWaitingWorker(registration: ServiceWorkerRegistration | null): void {
+  try {
+    if (registration?.waiting) {
+      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
+  } catch {
+    // Ignore postMessage failure
+  }
+}
+
+export async function performCleanReloadToLatest(
+  targetKey: string,
+  options?: { bypassCooldown?: boolean; delayMs?: number },
+): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  if (reloadScheduled) return true;
+
+  if (!options?.bypassCooldown && !canTriggerAutoReload(targetKey)) {
+    return false;
+  }
+
+  reloadScheduled = true;
+  clearTimers();
+  recordAutoReloadAttempt(targetKey);
+  emitSnapshot({
+    status: 'updating',
+    remoteBuildId:
+      targetKey !== 'sw-update' && targetKey !== 'chunk-error'
+        ? targetKey
+        : snapshot.remoteBuildId,
+  });
+
+  const executeReload = async () => {
+    activateWaitingWorker(activeRegistration);
+    await clearStaleAppCaches();
+
+    // If a stuck service worker didn't update despite newer version.json, force a fresh SW check
+    if (activeRegistration) {
+      try {
+        await Promise.race([
+          activeRegistration.update(),
+          new Promise((resolve) => window.setTimeout(resolve, 1_200)),
+        ]);
+        activateWaitingWorker(activeRegistration);
+      } catch {
+        // Continue to reload regardless
+      }
+    }
+
+    window.location.reload();
+  };
+
+  const delayMs = options?.delayMs ?? AUTO_RELOAD_DELAY_MS;
+  if (delayMs <= 0) {
+    void executeReload();
+  } else {
+    pendingReloadTimer = window.setTimeout(() => {
+      pendingReloadTimer = null;
+      void executeReload();
+    }, delayMs);
+  }
+  return true;
+}
+
+export function applyPendingAppUpdate(): void {
+  const target = snapshot.remoteBuildId ?? 'manual-update';
+  void performCleanReloadToLatest(target, {
+    bypassCooldown: true,
+    delayMs: 250,
+  });
+}
+
+export function recoverFromChunkError(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!canTriggerAutoReload('chunk-error')) return false;
+  void performCleanReloadToLatest('chunk-error', {
+    bypassCooldown: false,
+    delayMs: 150,
+  });
+  return true;
+}
+
+export async function checkForAppUpdate(options?: {
+  showCheckingPopup?: boolean;
+  force?: boolean;
+}): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (reloadScheduled) return;
+
+  const showCheckingPopup = Boolean(options?.showCheckingPopup);
+  const now = Date.now();
+  if (
+    !options?.force &&
+    !showCheckingPopup &&
+    now - lastCheckStartedAt < MIN_BACKGROUND_CHECK_INTERVAL_MS
+  ) {
+    return;
+  }
+
+  if (inFlightCheck) {
+    return inFlightCheck;
+  }
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    if (showCheckingPopup) {
+      emitSnapshot({ status: 'idle', remoteBuildId: null });
+    }
+    return;
+  }
+
+  lastCheckStartedAt = now;
+  const startedAt = Date.now();
+
+  if (showCheckingPopup) {
+    clearTimers();
+    emitSnapshot({ status: 'checking', remoteBuildId: null });
+  }
+
+  const runCheck = async () => {
+    try {
+      let swUpdateDetected = false;
+
+      const swCheckPromise = (async () => {
+        if (!activeRegistration) return;
+        try {
+          await activeRegistration.update();
+          if (activeRegistration.waiting || activeRegistration.installing) {
+            swUpdateDetected = true;
+            activateWaitingWorker(activeRegistration);
+          }
+        } catch {
+          // Ignore transient SW check errors
+        }
+      })();
+
+      const [remoteBuildId] = await Promise.all([
+        fetchRemoteBuildId(),
+        swCheckPromise,
+      ]);
+
+      if (showCheckingPopup) {
+        const elapsed = Date.now() - startedAt;
+        if (elapsed < MIN_CHECKING_VISUAL_MS) {
+          await new Promise((resolve) =>
+            window.setTimeout(resolve, MIN_CHECKING_VISUAL_MS - elapsed),
+          );
+        }
+      }
+
+      if (reloadScheduled) return;
+
+      const currentBuildId = getCurrentAppBuildId();
+      const hasNewVersion =
+        isRemoteBuildNewer(currentBuildId, remoteBuildId) || swUpdateDetected;
+
+      if (hasNewVersion) {
+        const targetKey = remoteBuildId ?? 'sw-update';
+
+        // Avoid breaking unsaved user input during background checks
+        if (!showCheckingPopup && isUserActivelyEditing()) {
+          emitSnapshot({ status: 'update-ready', remoteBuildId });
+          return;
+        }
+
+        const triggered = await performCleanReloadToLatest(targetKey);
+        if (triggered) {
+          return;
+        }
+        // Cooldown prevented duplicate reload loop -> treat as current
+      }
+
+      if (showCheckingPopup) {
+        if (remoteBuildId || activeRegistration) {
+          emitSnapshot({ status: 'up-to-date', remoteBuildId });
+          autoHideTimer = window.setTimeout(() => {
+            autoHideTimer = null;
+            if (snapshot.status === 'up-to-date') {
+              emitSnapshot({ status: 'idle', remoteBuildId });
+            }
+          }, UP_TO_DATE_AUTO_HIDE_MS);
+        } else {
+          emitSnapshot({ status: 'idle', remoteBuildId: null });
+        }
+      }
+    } finally {
+      inFlightCheck = null;
+    }
+  };
+
+  inFlightCheck = runCheck();
+  return inFlightCheck;
+}
+
+export function initAppAutoUpdate(options?: {
+  registerServiceWorker?: RegisterSWFn;
+}): void {
+  if (typeof window === 'undefined' || initialized) return;
+  initialized = true;
+
+  // 1. Recover seamlessly from stale chunk / dynamic import errors after a fresh deploy
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    recoverFromChunkError();
+  });
+
+  window.addEventListener('unhandledrejection', (event) => {
+    if (isChunkLoadError(event.reason)) {
+      recoverFromChunkError();
+    }
+  });
+
+  // 2. Register Service Worker & listen for immediate controller handoff
+  if ('serviceWorker' in navigator && options?.registerServiceWorker) {
+    const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadControllerAtBoot) return;
+      if (isUserActivelyEditing()) {
+        emitSnapshot({ status: 'update-ready', remoteBuildId: snapshot.remoteBuildId });
+        return;
+      }
+      void performCleanReloadToLatest('sw-update', { delayMs: 650 });
+    });
+
+    options.registerServiceWorker({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (!registration) return;
+        activeRegistration = registration;
+
+        if (registration.waiting) {
+          activateWaitingWorker(registration);
+        }
+
+        registration.addEventListener('updatefound', () => {
+          const installing = registration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (
+              installing.state === 'installed' &&
+              navigator.serviceWorker.controller
+            ) {
+              activateWaitingWorker(registration);
+            }
+          });
+        });
+      },
+      onNeedRefresh() {
+        activateWaitingWorker(activeRegistration);
+      },
+    });
+  }
+
+  // 3. Startup check with visible pop-up ("Memeriksa update aplikasi..." -> "Anda sudah versi terbaru")
+  window.setTimeout(() => {
+    void checkForAppUpdate({ showCheckingPopup: true, force: true });
+  }, 350);
+
+  // 4. Silent background checks when returning to the app, restoring from BFCache, reconnecting, or periodically
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      void checkForAppUpdate({ showCheckingPopup: false });
+    }
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      void checkForAppUpdate({ showCheckingPopup: false, force: true });
+    }
+  });
+
+  window.addEventListener('online', () => {
+    void checkForAppUpdate({ showCheckingPopup: false, force: true });
+  });
+
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') {
+      void checkForAppUpdate({ showCheckingPopup: false });
+    }
+  }, PERIODIC_CHECK_INTERVAL_MS);
+}

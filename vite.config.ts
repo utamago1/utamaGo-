@@ -1,15 +1,67 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function createBuildId(): string {
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:T.Z]/g, '')
+    .slice(0, 14);
+  const shortHash = crypto.randomBytes(4).toString('hex');
+  return `${stamp}-${shortHash}`;
+}
+
 export default defineConfig(() => {
+  const appBuildId =
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 10)
+      ? `${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 10)}-${createBuildId()}`
+      : createBuildId();
+  const appBuiltAt = new Date().toISOString();
+  const versionPayload = JSON.stringify({
+    buildId: appBuildId,
+    builtAt: appBuiltAt,
+  });
+
   return {
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(appBuildId),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'utamago-app-version-manifest',
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const reqUrl = (req.url || '').split('?')[0];
+            if (reqUrl !== '/version.json') {
+              next();
+              return;
+            }
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+            res.end(versionPayload);
+          });
+        },
+        closeBundle(error?: Error): void {
+          if (error) return;
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(
+              path.join(distDir, 'version.json'),
+              versionPayload,
+              'utf8',
+            );
+          }
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
@@ -61,6 +113,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
           globIgnores: [
+            '**/version.json',
             '**/assets/aistudio/**',
             '**/assets/tryout/**',
             '**/assets/founders/**',
@@ -80,11 +133,16 @@ export default defineConfig(() => {
             /^\/api\//,
             /^\/data\//,
             /^\/assets\//,
+            /^\/version\.json/,
             /^\/privacy-policy/,
             /^\/delete-account/,
           ],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/version\.json$/i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: ({ request }) => request.mode === 'navigate',
               handler: 'NetworkFirst',

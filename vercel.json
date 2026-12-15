@@ -30,6 +30,40 @@
       ]
     },
     {
+      "source": "/(index\\.html|sw\\.js|registerSW\\.js|manifest\\.webmanifest|version\\.json|workbox-.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Pragma",
+          "value": "no-cache"
+        },
+        {
+          "key": "Expires",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Pragma",
+          "value": "no-cache"
+        },
+        {
+          "key": "Expires",
+          "value": "0"
+        }
+      ]
+    },
+    {
       "source": "/data/(.*)",
       "headers": [
         {
@@ -42,7 +76,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
@@ -71,7 +105,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|data/|icons/|sw\\.js|workbox-|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|favicon\\.ico|theme-init\\.js).*)",
+      "source": "/((?!api/|assets/|data/|icons/|sw\\.js|registerSW\\.js|workbox-|manifest\\.webmanifest|version\\.json|robots\\.txt|sitemap\\.xml|favicon\\.ico|theme-init\\.js).*)",
       "destination": "/index.html"
     }
   ]

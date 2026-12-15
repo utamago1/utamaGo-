@@ -14,6 +14,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { LanguageProvider } from './i18n/LanguageContext.tsx';
+import { initAppAutoUpdate } from './utils/appAutoUpdate.ts';
 import { installContentProtection } from './utils/contentProtection.ts';
 import './index.css';
 
@@ -37,30 +38,8 @@ if (typeof document !== 'undefined') {
   }
 }
 
-// Quietly check for app updates in the background without jarring mid-session reloads
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_swUrl, registration) {
-      if (!registration) return;
-
-      const checkForUpdate = () => {
-        if (navigator.onLine) {
-          void registration.update().catch(() => {});
-        }
-      };
-
-      // Check for updated SW promptly after first paint without blocking initial render
-      window.setTimeout(checkForUpdate, 2_500);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          checkForUpdate();
-        }
-      });
-      window.setInterval(checkForUpdate, 10 * 60 * 1000);
-    },
-  });
-}
+// Check for fresh app deployments on open, tab return, and Service Worker updates
+initAppAutoUpdate({ registerServiceWorker: registerSW });
 
 createRoot(document.getElementById('root')!).render(
   <AppErrorBoundary>

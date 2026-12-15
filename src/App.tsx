@@ -23,6 +23,7 @@ import {
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { HomeScreen } from './components/HomeScreen';
 import type { ExternalLessonTarget } from './components/LearnScreen';
+import { AppUpdatePopup } from './components/AppUpdatePopup';
 import { OfflineStatusBanner } from './components/OfflineStatusBanner';
 import type { ReportTab } from './components/ReportAndSimSection';
 import {
@@ -4224,6 +4225,7 @@ export default function App() {
       />
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <AppUpdatePopup />
         <OfflineStatusBanner />
         <MobileTopAppBar
           activeTab={activeTab}
