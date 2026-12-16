@@ -12,6 +12,7 @@ import { formatAudioTime } from '../utils/tryOutPacket';
 
 interface ChoukaiAudioPlayerProps {
   src: string;
+  fallbackSrc?: string;
   fileName: string;
   title?: string;
   album?: string;
@@ -24,17 +25,35 @@ interface ChoukaiAudioPlayerProps {
   }) => void;
 }
 
-type StreamMode = 'native' | 'mse' | 'blob' | 'drive-embed';
+type StreamMode =
+  | 'native'
+  | 'catbox-proxy'
+  | 'drive-native'
+  | 'mse'
+  | 'blob'
+  | 'catbox-blob'
+  | 'drive-embed';
 
 const SPEED_OPTIONS = [0.9, 1, 1.1, 1.25] as const;
 const MSE_CHUNK_BYTES = 256 * 1024; // 256 KB (~16s of 128kbps MP3) per frame-aligned JSON chunk
 const BLOB_CHUNK_BYTES = 512 * 1024; // 512 KB per JSON chunk for universal Blob fallback
 const MSE_BUFFER_AHEAD_SECONDS = 65;
 const MSE_EVICT_BEHIND_SECONDS = 30;
+const LOAD_STALL_WATCHDOG_MS = 5500;
+const CATBOX_BLOB_TIMEOUT_MS = 25000;
 
-function extractDriveFileId(src: string): string | null {
+function extractDriveFileId(src?: string): string | null {
+  if (!src) return null;
   const match = src.match(/\/api\/audio\/drive\/([^/?#]+)/);
   return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
+
+function extractCatboxSlug(src?: string): string | null {
+  if (!src) return null;
+  const match = src.match(
+    /^https:\/\/files\.catbox\.moe\/([A-Za-z0-9_-]+\.(?:mp3|m4a|ogg|wav))(?:\?.*)?$/i,
+  );
+  return match?.[1] ?? null;
 }
 
 function buildDrivePreviewUrl(fileId: string): string {
@@ -115,6 +134,7 @@ interface MseController {
 
 export function ChoukaiAudioPlayer({
   src,
+  fallbackSrc,
   fileName,
   title = 'Audio Choukai JLPT',
   album = 'Try Out JLPT — Choukai',
@@ -125,33 +145,43 @@ export function ChoukaiAudioPlayer({
 }: ChoukaiAudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mseCtrlRef = useRef<MseController | null>(null);
-  const prevSrcRef = useRef<string>(src);
+  const prevSrcKeyRef = useRef<string>(`${src}::${fallbackSrc ?? ''}`);
   const initialTimeRef = useRef<number>(initialTime);
   const initialPlaybackRateRef = useRef<number>(initialPlaybackRate);
+  const resumeTimeRef = useRef<number>(initialTime);
   const restoredPositionRef = useRef(false);
   const lastSavedSecRef = useRef(Math.floor(initialTime));
+  const lastObservedTimeRef = useRef(0);
   const pendingAutoPlayRef = useRef(false);
+  const userInitiatedRef = useRef(false);
   const nativeRetryCountRef = useRef(0);
 
   initialTimeRef.current = initialTime;
   initialPlaybackRateRef.current = initialPlaybackRate;
 
-  const driveFileId = extractDriveFileId(src);
+  const primaryDriveFileId = extractDriveFileId(src);
+  const driveFileId = primaryDriveFileId ?? extractDriveFileId(fallbackSrc);
+  const catboxSlug = extractCatboxSlug(src);
   const isDirectCdnStream = src.startsWith('https://');
-  const isDriveStream = Boolean(driveFileId) || isDirectCdnStream;
+  const isRemoteStream = Boolean(driveFileId) || isDirectCdnStream;
   const effectivePreload = isDirectCdnStream ? 'metadata' : preload;
 
   const [streamMode, setStreamMode] = useState<StreamMode>('native');
   const [mseObjectUrl, setMseObjectUrl] = useState<string | null>(null);
   const [blobObjectUrl, setBlobObjectUrl] = useState<string | null>(null);
+  const [catboxBlobObjectUrl, setCatboxBlobObjectUrl] = useState<string | null>(null);
   const [blobProgressPct, setBlobProgressPct] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [currentTime, setCurrentTime] = useState(initialTime);
   const [duration, setDuration] = useState(0);
   const [playbackRate, setPlaybackRate] = useState<number>(initialPlaybackRate);
   const [hasError, setHasError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [watchdogTick, setWatchdogTick] = useState(0);
+
+  const appendReloadNonce = (url: string, nonce: number) =>
+    nonce > 0 ? `${url}${url.includes('?') ? '&' : '?'}r=${nonce}` : url;
 
   const effectiveSrc =
     streamMode === 'drive-embed'
@@ -160,9 +190,13 @@ export function ChoukaiAudioPlayer({
         ? (mseObjectUrl ?? '')
         : streamMode === 'blob'
           ? (blobObjectUrl ?? '')
-          : reloadNonce > 0
-            ? `${src}${src.includes('?') ? '&' : '?'}r=${reloadNonce}`
-            : src;
+          : streamMode === 'catbox-blob'
+            ? (catboxBlobObjectUrl ?? '')
+            : streamMode === 'catbox-proxy' && catboxSlug
+              ? appendReloadNonce(`/api/audio/catbox/${encodeURIComponent(catboxSlug)}`, reloadNonce)
+              : streamMode === 'drive-native' && driveFileId
+                ? appendReloadNonce(`/api/audio/drive/${encodeURIComponent(driveFileId)}`, reloadNonce)
+                : appendReloadNonce(src, reloadNonce);
 
   const emitAudioState = useCallback(
     (nextTime: number, nextRate: number) => {
@@ -176,14 +210,44 @@ export function ChoukaiAudioPlayer({
 
   const escalatePlaybackMode = useCallback(
     (autoPlayAfterSwitch: boolean) => {
+      const activeAudio = audioRef.current;
+      const currentPos = activeAudio?.currentTime || currentTime || resumeTimeRef.current || 0;
+      if (currentPos > 1) {
+        resumeTimeRef.current = currentPos;
+        restoredPositionRef.current = false;
+      }
+
       pendingAutoPlayRef.current = autoPlayAfterSwitch;
+      if (autoPlayAfterSwitch) {
+        userInitiatedRef.current = true;
+      }
+
       if (streamMode === 'native') {
+        // When a Google Drive backup exists for a Catbox track, jump straight to Drive
+        // instead of wasting 10+ seconds retrying a stalled Catbox host.
+        if (catboxSlug && driveFileId) {
+          setHasError(false);
+          setIsLoading(autoPlayAfterSwitch);
+          setIsPlaying(false);
+          setStreamMode('drive-native');
+          setWatchdogTick((t) => t + 1);
+          return;
+        }
         if (nativeRetryCountRef.current < 1) {
           nativeRetryCountRef.current += 1;
           setHasError(false);
-          setIsLoading(true);
+          setIsLoading(autoPlayAfterSwitch);
           setIsPlaying(false);
           setReloadNonce((n) => n + 1);
+          setWatchdogTick((t) => t + 1);
+          return;
+        }
+        if (catboxSlug) {
+          setHasError(false);
+          setIsLoading(autoPlayAfterSwitch);
+          setIsPlaying(false);
+          setStreamMode('catbox-proxy');
+          setWatchdogTick((t) => t + 1);
           return;
         }
         if (driveFileId && supportsMpegMse(fileName)) {
@@ -200,6 +264,35 @@ export function ChoukaiAudioPlayer({
           setStreamMode('blob');
           return;
         }
+      } else if (streamMode === 'catbox-proxy') {
+        if (driveFileId) {
+          setHasError(false);
+          setIsLoading(autoPlayAfterSwitch);
+          setIsPlaying(false);
+          setStreamMode('drive-native');
+          setWatchdogTick((t) => t + 1);
+          return;
+        }
+        if (isDirectCdnStream) {
+          setHasError(false);
+          setIsLoading(true);
+          setIsPlaying(false);
+          setStreamMode('catbox-blob');
+          return;
+        }
+      } else if (streamMode === 'drive-native' && driveFileId) {
+        if (supportsMpegMse(fileName)) {
+          setHasError(false);
+          setIsLoading(true);
+          setIsPlaying(false);
+          setStreamMode('mse');
+          return;
+        }
+        setHasError(false);
+        setIsLoading(true);
+        setIsPlaying(false);
+        setStreamMode('blob');
+        return;
       } else if (streamMode === 'mse' && driveFileId) {
         setHasError(false);
         setIsLoading(true);
@@ -207,8 +300,12 @@ export function ChoukaiAudioPlayer({
         setStreamMode('blob');
         return;
       } else if (streamMode === 'blob' && driveFileId) {
-        // Final guaranteed fallback: official Google Drive player at proper un-cropped height
-        // (essential when hosted on static-only hosting or behind strict proxy cookie walls)
+        setHasError(false);
+        setIsLoading(false);
+        setIsPlaying(false);
+        setStreamMode('drive-embed');
+        return;
+      } else if (streamMode === 'catbox-blob' && driveFileId) {
         setHasError(false);
         setIsLoading(false);
         setIsPlaying(false);
@@ -216,29 +313,31 @@ export function ChoukaiAudioPlayer({
         return;
       }
 
+      pendingAutoPlayRef.current = false;
       setHasError(true);
       setIsPlaying(false);
       setIsLoading(false);
     },
-    [driveFileId, fileName, streamMode],
+    [catboxSlug, currentTime, driveFileId, fileName, isDirectCdnStream, streamMode],
   );
 
-  // Trigger non-blocking server-side cache warm-up so playback & seeking become instant
+  // Trigger non-blocking server-side cache warm-up only when Drive is the primary stream
   useEffect(() => {
-    if (!driveFileId) return;
-    void fetch(`/api/audio/prefetch/${encodeURIComponent(driveFileId)}`, {
+    if (!primaryDriveFileId) return;
+    void fetch(`/api/audio/prefetch/${encodeURIComponent(primaryDriveFileId)}`, {
       method: 'GET',
       credentials: 'include',
       cache: 'no-store',
     }).catch(() => {});
-  }, [driveFileId]);
+  }, [primaryDriveFileId]);
 
   // Reset player state ONLY when the audio track source itself changes
   useEffect(() => {
-    if (prevSrcRef.current === src) {
+    const nextKey = `${src}::${fallbackSrc ?? ''}`;
+    if (prevSrcKeyRef.current === nextKey) {
       return;
     }
-    prevSrcRef.current = src;
+    prevSrcKeyRef.current = nextKey;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -248,24 +347,155 @@ export function ChoukaiAudioPlayer({
 
     const nextInitialTime = initialTimeRef.current;
     const nextInitialRate = initialPlaybackRateRef.current;
+    resumeTimeRef.current = nextInitialTime;
     restoredPositionRef.current = false;
     pendingAutoPlayRef.current = false;
+    userInitiatedRef.current = false;
     nativeRetryCountRef.current = 0;
     lastSavedSecRef.current = Math.floor(nextInitialTime);
+    lastObservedTimeRef.current = nextInitialTime;
     setStreamMode('native');
     setMseObjectUrl(null);
     setBlobObjectUrl(null);
+    setCatboxBlobObjectUrl(null);
     setBlobProgressPct(0);
     setIsPlaying(false);
-    setIsLoading(true);
+    setIsLoading(false);
     setDuration(0);
     setHasError(false);
     setReloadNonce(0);
     setCurrentTime(nextInitialTime);
     setPlaybackRate(nextInitialRate);
-  }, [src]);
+  }, [fallbackSrc, src]);
 
-  // Layer 2: MP3-frame-aligned JSON-chunked MediaSource streaming (same sleek UtamaGo! UI)
+  // Stall / silent-hang watchdog: if streaming stalls for 9s while user wants playback,
+  // automatically escalate to the next backup layer without requiring manual reload
+  useEffect(() => {
+    const isWatchableStream =
+      streamMode === 'native' ||
+      streamMode === 'catbox-proxy' ||
+      streamMode === 'drive-native';
+    if (!isWatchableStream || hasError || !isLoading) {
+      return;
+    }
+    if (!pendingAutoPlayRef.current && !isPlaying) {
+      return;
+    }
+
+    const startObservedTime = lastObservedTimeRef.current;
+    const timer = window.setTimeout(() => {
+      const el = audioRef.current;
+      const stillStuck =
+        !el ||
+        el.paused ||
+        el.readyState < 3 ||
+        Math.abs((el.currentTime || 0) - startObservedTime) < 0.05;
+      if (stillStuck) {
+        escalatePlaybackMode(true);
+      }
+    }, LOAD_STALL_WATCHDOG_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [escalatePlaybackMode, hasError, isLoading, isPlaying, streamMode, watchdogTick]);
+
+  // Direct Catbox single-shot Blob loader (bypasses Range-request stalls on mobile Chrome/ISPs)
+  useEffect(() => {
+    if (streamMode !== 'catbox-blob' || !isDirectCdnStream) {
+      return;
+    }
+
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    const abort = new AbortController();
+    const timeoutId = window.setTimeout(() => abort.abort(), CATBOX_BLOB_TIMEOUT_MS);
+
+    setIsLoading(true);
+    setHasError(false);
+    setBlobProgressPct(0);
+
+    const loadDirectBlob = async () => {
+      try {
+        const response = await fetch(src, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: abort.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Direct audio fetch failed (${response.status})`);
+        }
+
+        const totalBytes = Number(response.headers.get('content-length') || 0);
+        const contentType =
+          response.headers.get('content-type') ||
+          (fileName.toLowerCase().endsWith('.m4a') ? 'audio/mp4' : 'audio/mpeg');
+
+        let blob: Blob;
+        if (response.body && typeof response.body.getReader === 'function') {
+          const reader = response.body.getReader();
+          const chunks: Uint8Array[] = [];
+          let received = 0;
+
+          while (!cancelled) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              received += value.byteLength;
+              if (totalBytes > 0) {
+                setBlobProgressPct(
+                  Math.min(99, Math.round((received / totalBytes) * 100)),
+                );
+              }
+            }
+          }
+          if (cancelled) return;
+          blob = new Blob(chunks as BlobPart[], { type: contentType });
+        } else {
+          blob = await response.blob();
+          if (cancelled) return;
+        }
+
+        if (blob.size === 0) {
+          throw new Error('Empty direct audio payload');
+        }
+
+        createdUrl = URL.createObjectURL(blob);
+        setBlobProgressPct(100);
+        setCatboxBlobObjectUrl(createdUrl);
+        setHasError(false);
+      } catch {
+        if (cancelled) return;
+        if (driveFileId) {
+          setHasError(false);
+          setIsLoading(false);
+          setIsPlaying(false);
+          setStreamMode('drive-embed');
+        } else {
+          pendingAutoPlayRef.current = false;
+          setHasError(true);
+          setIsLoading(false);
+          setIsPlaying(false);
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    };
+
+    void loadDirectBlob();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      abort.abort();
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [driveFileId, fileName, isDirectCdnStream, src, streamMode]);
+
+  // Layer: MP3-frame-aligned JSON-chunked MediaSource streaming from Drive backup
   useEffect(() => {
     if (streamMode !== 'mse' || !driveFileId || !supportsMpegMse(fileName)) {
       return;
@@ -600,7 +830,7 @@ export function ChoukaiAudioPlayer({
     };
   }, [driveFileId, fileName, streamMode]);
 
-  // Layer 3: Universal JSON-chunked Blob loader (for .m4a N1 files or browsers without MPEG MSE)
+  // Layer: Universal JSON-chunked Blob loader (for .m4a N1 files or browsers without MPEG MSE)
   useEffect(() => {
     if (streamMode !== 'blob' || !driveFileId) {
       return;
@@ -647,7 +877,6 @@ export function ChoukaiAudioPlayer({
           setBlobProgressPct(Math.min(99, Math.round((receivedBytes / total) * 100)));
         }
 
-        // Fetch remaining chunks with 3x concurrency for rapid mobile loading
         let nextIdx = 0;
         const worker = async () => {
           while (!cancelled && nextIdx < offsets.length) {
@@ -689,7 +918,7 @@ export function ChoukaiAudioPlayer({
         if (cancelled || (err as { name?: string })?.name === 'AbortError') {
           return;
         }
-        // Failover cleanly to Layer 4 official Drive player so user is NEVER blocked
+        // Failover cleanly to official Drive embed player so user is NEVER blocked
         setHasError(false);
         setIsLoading(false);
         setIsPlaying(false);
@@ -775,19 +1004,33 @@ export function ChoukaiAudioPlayer({
 
   const triggerFreshReload = (autoPlayAfterReload: boolean) => {
     pendingAutoPlayRef.current = autoPlayAfterReload;
+    userInitiatedRef.current = autoPlayAfterReload;
     nativeRetryCountRef.current = 0;
     setHasError(false);
-    setIsLoading(true);
+    setIsLoading(autoPlayAfterReload);
     setBlobProgressPct(0);
     setStreamMode('native');
     setReloadNonce((n) => n + 1);
+    setWatchdogTick((t) => t + 1);
   };
 
   const togglePlay = async () => {
     vibrateTap();
+    userInitiatedRef.current = true;
+
+    if (
+      (streamMode === 'blob' || streamMode === 'catbox-blob' || streamMode === 'mse') &&
+      !effectiveSrc
+    ) {
+      pendingAutoPlayRef.current = true;
+      setIsLoading(true);
+      return;
+    }
+
     const audio = audioRef.current;
     if (!audio) {
       pendingAutoPlayRef.current = true;
+      setIsLoading(true);
       return;
     }
 
@@ -797,21 +1040,33 @@ export function ChoukaiAudioPlayer({
     }
 
     if (audio.paused) {
+      pendingAutoPlayRef.current = true;
+      setHasError(false);
+      if (streamMode === 'mse') {
+        mseCtrlRef.current?.ensureBuffered();
+      }
+      if (audio.readyState < 3) {
+        setIsLoading(true);
+        setWatchdogTick((t) => t + 1);
+      }
       try {
-        if (streamMode === 'mse') {
-          mseCtrlRef.current?.ensureBuffered();
-        } else if (audio.readyState === 0) {
-          setIsLoading(true);
-          audio.load();
-        }
         audio.playbackRate = playbackRate;
         await audio.play();
+        pendingAutoPlayRef.current = false;
         setIsPlaying(true);
         setIsLoading(false);
         setHasError(false);
       } catch (err) {
         const name = (err as { name?: string })?.name ?? '';
         if (name === 'AbortError') {
+          // Keep pendingAutoPlayRef = true so onCanPlay/watchdog starts playback cleanly
+          setWatchdogTick((t) => t + 1);
+          return;
+        }
+        if (name === 'NotAllowedError') {
+          pendingAutoPlayRef.current = false;
+          setIsPlaying(false);
+          setIsLoading(false);
           return;
         }
         setIsPlaying(false);
@@ -821,6 +1076,7 @@ export function ChoukaiAudioPlayer({
       pendingAutoPlayRef.current = false;
       audio.pause();
       setIsPlaying(false);
+      setIsLoading(false);
       emitAudioState(audio.currentTime || currentTime, playbackRate);
     }
   };
@@ -841,6 +1097,7 @@ export function ChoukaiAudioPlayer({
     } else {
       audio.currentTime = clamped;
     }
+    resumeTimeRef.current = clamped;
     setCurrentTime(clamped);
     lastSavedSecRef.current = Math.floor(clamped);
     emitAudioState(clamped, playbackRate);
@@ -860,21 +1117,32 @@ export function ChoukaiAudioPlayer({
     emitAudioState(currentTime, nextSpeed);
   };
 
+  const isFallbackLayer =
+    streamMode === 'catbox-proxy' ||
+    streamMode === 'drive-native' ||
+    streamMode === 'mse' ||
+    streamMode === 'blob' ||
+    streamMode === 'catbox-blob';
+
   const statusText =
     streamMode === 'drive-embed'
       ? 'Pemutar Audio Resmi · Tekan tombol Putar di bawah'
       : isPlaying
         ? 'Sedang diputar · Tetap berjalan saat memilih jawaban'
-        : streamMode === 'blob' &&
+        : (streamMode === 'blob' || streamMode === 'catbox-blob') &&
             isLoading &&
             blobProgressPct > 0 &&
             blobProgressPct < 100
-          ? `Menyiapkan audio Choukai (${blobProgressPct}%)...`
+          ? `Mengunduh audio Choukai (${blobProgressPct}%)`
           : isLoading
-            ? 'Menyiapkan audio Choukai...'
-            : isDriveStream
-              ? 'Streaming Audio Resmi · Posisi & kecepatan tersimpan otomatis'
-              : 'Audio Terstruktur (Mondai 1–5) · Posisi & kecepatan tersimpan';
+            ? isFallbackLayer
+              ? 'Menyambungkan ke server audio cadangan'
+              : 'Menyiapkan audio Choukai'
+            : duration <= 0
+              ? 'Siap diputar · Tekan Putar Audio'
+              : isRemoteStream
+                ? 'Streaming Audio Resmi · Posisi & kecepatan tersimpan otomatis'
+                : 'Audio Terstruktur (Mondai 1–5) · Posisi & kecepatan tersimpan';
 
   return (
     <div
@@ -896,7 +1164,9 @@ export function ChoukaiAudioPlayer({
           aria-label={title}
           onLoadStart={() => {
             setHasError(false);
-            setIsLoading(true);
+            if (pendingAutoPlayRef.current || userInitiatedRef.current || streamMode !== 'native') {
+              setIsLoading(true);
+            }
           }}
           onLoadedMetadata={(e) => {
             const el = e.currentTarget;
@@ -908,9 +1178,11 @@ export function ChoukaiAudioPlayer({
               setDuration(loadedDuration);
             }
             setHasError(false);
-            setIsLoading(false);
+            if (!pendingAutoPlayRef.current) {
+              setIsLoading(false);
+            }
             el.playbackRate = playbackRate;
-            const savedStart = initialTimeRef.current;
+            const savedStart = resumeTimeRef.current || initialTimeRef.current;
             if (
               streamMode !== 'mse' &&
               !restoredPositionRef.current &&
@@ -924,8 +1196,10 @@ export function ChoukaiAudioPlayer({
             }
           }}
           onLoadedData={() => {
-            setIsLoading(false);
             setHasError(false);
+            if (!pendingAutoPlayRef.current) {
+              setIsLoading(false);
+            }
           }}
           onCanPlay={(e) => {
             setIsLoading(false);
@@ -934,8 +1208,16 @@ export function ChoukaiAudioPlayer({
               pendingAutoPlayRef.current = false;
               const el = e.currentTarget;
               el.playbackRate = playbackRate;
-              void el.play().catch(() => {
+              void el.play().catch((err) => {
+                const name = (err as { name?: string })?.name ?? '';
+                if (name === 'AbortError') {
+                  pendingAutoPlayRef.current = true;
+                  return;
+                }
                 setIsPlaying(false);
+                if (name !== 'NotAllowedError') {
+                  escalatePlaybackMode(true);
+                }
               });
             }
           }}
@@ -947,16 +1229,32 @@ export function ChoukaiAudioPlayer({
             if (streamMode === 'mse') {
               mseCtrlRef.current?.ensureBuffered();
             }
-            if (isPlaying) {
+            if (isPlaying || pendingAutoPlayRef.current) {
               setIsLoading(true);
+              setWatchdogTick((t) => t + 1);
+            }
+          }}
+          onStalled={() => {
+            if (isPlaying || pendingAutoPlayRef.current) {
+              setIsLoading(true);
+              setWatchdogTick((t) => t + 1);
             }
           }}
           onPlaying={() => {
+            pendingAutoPlayRef.current = false;
             setIsPlaying(true);
             setIsLoading(false);
+            setHasError(false);
           }}
           onTimeUpdate={(e) => {
             const t = e.currentTarget.currentTime || 0;
+            if (Math.abs(t - lastObservedTimeRef.current) >= 0.05) {
+              lastObservedTimeRef.current = t;
+              resumeTimeRef.current = t;
+              if (isLoading) {
+                setIsLoading(false);
+              }
+            }
             setCurrentTime(t);
             if (streamMode === 'mse') {
               mseCtrlRef.current?.ensureBuffered();
@@ -967,25 +1265,40 @@ export function ChoukaiAudioPlayer({
               emitAudioState(floored, playbackRate);
             }
           }}
-          onPlay={() => setIsPlaying(true)}
+          onPlay={() => {
+            setIsPlaying(true);
+          }}
           onPause={(e) => {
             setIsPlaying(false);
+            if (!pendingAutoPlayRef.current) {
+              setIsLoading(false);
+            }
             emitAudioState(e.currentTarget.currentTime || 0, playbackRate);
           }}
           onEnded={() => {
+            pendingAutoPlayRef.current = false;
+            resumeTimeRef.current = 0;
             setIsPlaying(false);
+            setIsLoading(false);
             emitAudioState(0, playbackRate);
           }}
           onError={() => {
-            escalatePlaybackMode(pendingAutoPlayRef.current);
+            // Only escalate passively if user already tapped play OR primary source errored outright
+            if (pendingAutoPlayRef.current || userInitiatedRef.current || streamMode !== 'native') {
+              escalatePlaybackMode(pendingAutoPlayRef.current || userInitiatedRef.current);
+            } else {
+              // Silent preload error (e.g. flaky Catbox on mount): switch quietly to next source
+              // without spinning or showing an error until the user presses Play
+              escalatePlaybackMode(false);
+            }
           }}
         />
       )}
 
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-start gap-2.5">
           <span
-            className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+            className={`relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
               isPlaying
                 ? 'bg-primary text-on-primary'
                 : 'bg-primary-container text-on-primary-container'
@@ -1007,10 +1320,10 @@ export function ChoukaiAudioPlayer({
             )}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold text-on-surface">
+            <p className="break-words font-display text-sm font-bold leading-snug text-on-surface">
               {title}
             </p>
-            <p className="text-[11px] font-medium text-on-surface-variant">
+            <p className="mt-0.5 text-[11px] font-medium leading-snug text-on-surface-variant">
               {statusText}
             </p>
           </div>
@@ -1056,7 +1369,7 @@ export function ChoukaiAudioPlayer({
       ) : hasError ? (
         <div className="mt-3 space-y-2.5 rounded-xl bg-primary-container p-3 text-xs font-medium text-on-primary-container">
           <p>
-            {isDriveStream
+            {isRemoteStream
               ? `Audio streaming (${fileName}) terputus sementara. Tekan Muat Ulang untuk menyambung ulang.`
               : `Audio (${fileName}) gagal dimuat di perangkat ini. Silakan coba muat ulang.`}
           </p>
@@ -1117,6 +1430,11 @@ export function ChoukaiAudioPlayer({
                   <>
                     <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                     <span>Jeda</span>
+                  </>
+                ) : isLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>Memuat</span>
                   </>
                 ) : (
                   <>

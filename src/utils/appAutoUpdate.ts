@@ -563,6 +563,27 @@ export function initAppAutoUpdate(options?: {
       void performCleanReloadToLatest('sw-update', { delayMs: 650 });
     });
 
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      const data = event.data as { type?: unknown; buildId?: unknown } | null;
+      if (!data || data.type !== 'UTAMAGO_SW_UPDATED') return;
+      const incomingBuildId =
+        typeof data.buildId === 'string' ? data.buildId.trim() : '';
+      const currentBuildId = getCurrentAppBuildId();
+      if (incomingBuildId && !isRemoteBuildNewer(currentBuildId, incomingBuildId)) {
+        return;
+      }
+      if (isUserActivelyEditing()) {
+        emitSnapshot({
+          status: 'update-ready',
+          remoteBuildId: incomingBuildId || snapshot.remoteBuildId,
+        });
+        return;
+      }
+      void performCleanReloadToLatest(incomingBuildId || 'sw-update', {
+        delayMs: 650,
+      });
+    });
+
     if (!options?.isDev) {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/', updateViaCache: 'none' })
@@ -599,11 +620,15 @@ export function initAppAutoUpdate(options?: {
     void checkForAppUpdate({ showCheckingPopup: true, force: true });
   }, 350);
 
-  // 4. Silent background checks when returning to the app, restoring from BFCache, reconnecting, or periodically
+  // 4. Silent background checks when returning to the app, focusing window, restoring from BFCache, reconnecting, or periodically
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       void checkForAppUpdate({ showCheckingPopup: false });
     }
+  });
+
+  window.addEventListener('focus', () => {
+    void checkForAppUpdate({ showCheckingPopup: false });
   });
 
   window.addEventListener('pageshow', (event) => {

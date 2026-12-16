@@ -67,18 +67,40 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-69ea122c'], (function (workbox) { 'use strict';
+define(['./workbox-5f06ae33'], (function (workbox) { 'use strict';
 
 	self.skipWaiting();
 	workbox.clientsClaim();
+	workbox.registerRoute(/\/version\.json$/i, new workbox.NetworkOnly(), 'GET');
 	workbox.registerRoute(({
 	  request
 	}) => request.mode === "navigate", new workbox.NetworkFirst({
 	  "cacheName": "utamago-pages",
-	  "networkTimeoutSeconds": 4,
+	  "networkTimeoutSeconds": 3,
+	  "fetchOptions": {
+	    "cache": "no-store"
+	  },
 	  plugins: [new workbox.ExpirationPlugin({
 	    maxEntries: 10,
 	    maxAgeSeconds: 86400
+	  }), new workbox.CacheableResponsePlugin({
+	    statuses: [200]
+	  })]
+	}), 'GET');
+	workbox.registerRoute(/\/assets\/.*\.(?:js|css|woff|woff2)$/i, new workbox.CacheFirst({
+	  "cacheName": "utamago-static-assets",
+	  plugins: [new workbox.ExpirationPlugin({
+	    maxEntries: 120,
+	    maxAgeSeconds: 2592000
+	  }), new workbox.CacheableResponsePlugin({
+	    statuses: [0, 200]
+	  })]
+	}), 'GET');
+	workbox.registerRoute(/\/assets\/.*\.(?:png|jpg|jpeg|webp|gif|svg)$/i, new workbox.CacheFirst({
+	  "cacheName": "utamago-media-assets",
+	  plugins: [new workbox.ExpirationPlugin({
+	    maxEntries: 80,
+	    maxAgeSeconds: 2592000
 	  }), new workbox.CacheableResponsePlugin({
 	    statuses: [0, 200]
 	  })]
@@ -103,10 +125,13 @@ define(['./workbox-69ea122c'], (function (workbox) { 'use strict';
 	}), 'GET');
 	workbox.registerRoute(/\/data\/.*\.json$/i, new workbox.NetworkFirst({
 	  "cacheName": "utamago-study-data",
-	  "networkTimeoutSeconds": 4,
+	  "networkTimeoutSeconds": 3,
+	  "fetchOptions": {
+	    "cache": "no-store"
+	  },
 	  plugins: [new workbox.ExpirationPlugin({
 	    maxEntries: 30,
-	    maxAgeSeconds: 2592000
+	    maxAgeSeconds: 604800
 	  })]
 	}), 'GET');
 

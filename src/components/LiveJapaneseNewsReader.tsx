@@ -108,7 +108,7 @@ interface NewsProgressRecord {
 }
 
 const PROGRESS_STORAGE_KEY = 'utamago_live_news_quiz_progress_v1';
-const STUDY_PACK_STORAGE_KEY = 'utamago_reading_quiz_cache_v3';
+const STUDY_PACK_STORAGE_KEY = 'utamago_reading_quiz_cache_v4';
 const STUDY_PACK_MAX_STORED = 25;
 
 function loadStoredStudyPacks(): Record<string, ArticleStudyPackResponse> {
@@ -1697,19 +1697,15 @@ export function LiveJapaneseNewsReader({
                 return (
                   <div key={q.id} className="space-y-3">
                     <div className="space-y-1.5">
-                      <p className="font-kanji text-base font-bold leading-[1.9] text-on-surface">
+                      <p className="font-kanji text-base font-bold leading-[2.25] text-on-surface">
                         {qIdx + 1}.{' '}
-                        {beginner && showFurigana ? (
-                          <RubySegmentsText
-                            segments={annotatePlainJapaneseWithFurigana(
-                              q.questionJa,
-                              activeArticleLookup,
-                            )}
-                            showFurigana
-                          />
-                        ) : (
-                          q.questionJa
-                        )}
+                        <RubySegmentsText
+                          segments={annotatePlainJapaneseWithFurigana(
+                            q.questionJa,
+                            activeArticleLookup,
+                          )}
+                          showFurigana={beginner && showFurigana}
+                        />
                       </p>
                       {q.questionTranslation && (
                         <div className="space-y-1">
@@ -1770,20 +1766,16 @@ export function LiveJapaneseNewsReader({
                             type="button"
                             disabled={isDone}
                             onClick={() => handleAnswerQuestion(q.id, optIdx)}
-                            className={`m3-tactile flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left font-kanji text-sm font-semibold leading-[1.8] transition-colors ${tone}`}
+                            className={`m3-tactile flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left font-kanji text-sm font-semibold leading-[2.15] transition-colors ${tone}`}
                           >
                             <span>
-                              {beginner && showFurigana ? (
-                                <RubySegmentsText
-                                  segments={annotatePlainJapaneseWithFurigana(
-                                    opt,
-                                    activeArticleLookup,
-                                  )}
-                                  showFurigana
-                                />
-                              ) : (
-                                opt
-                              )}
+                              <RubySegmentsText
+                                segments={annotatePlainJapaneseWithFurigana(
+                                  opt,
+                                  activeArticleLookup,
+                                )}
+                                showFurigana={beginner && showFurigana}
+                              />
                             </span>
                             {isDone && isCorrectOpt && (
                               <CheckCircle2

@@ -128,6 +128,9 @@ export default defineConfig(() => {
               options: {
                 cacheName: 'utamago-pages',
                 networkTimeoutSeconds: 3,
+                fetchOptions: {
+                  cache: 'no-store',
+                },
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24,
@@ -199,6 +202,9 @@ export default defineConfig(() => {
               options: {
                 cacheName: 'utamago-study-data',
                 networkTimeoutSeconds: 3,
+                fetchOptions: {
+                  cache: 'no-store',
+                },
                 expiration: {
                   maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 7,
@@ -212,6 +218,107 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
+      // Appends a unique build stamp + self-upgrade activate hook directly into dist/sw.js
+      // so EVERY GitHub/Vercel deploy forces Chrome to detect a new SW, purge legacy caches,
+      // and automatically refresh already-open/stuck tabs without manual cache clearing.
+      {
+        name: 'utamago-sw-self-updater',
+        apply: 'build',
+        closeBundle: {
+          order: 'post',
+          handler(error?: Error): void {
+            if (error) return;
+            const swPath = path.resolve(import.meta.dirname, 'dist', 'sw.js');
+            if (!fs.existsSync(swPath)) return;
+            const currentSw = fs.readFileSync(swPath, 'utf8');
+            if (currentSw.includes('UTAMAGO_SW_BUILD_ID')) return;
+
+            const autoUpgradeSnippet = `
+;(function () {
+  const UTAMAGO_SW_BUILD_ID = ${JSON.stringify(appBuildId)};
+  const BUILD_MARKER_CACHE = 'utamago-sw-build-' + UTAMAGO_SW_BUILD_ID;
+
+  self.addEventListener('message', function (event) {
+    if (event && event.data && event.data.type === 'SKIP_WAITING') {
+      self.skipWaiting();
+    }
+  });
+
+  self.addEventListener('activate', function (event) {
+    event.waitUntil((async function () {
+      try {
+        const names = await caches.keys();
+        const previousBuildMarkers = names.filter(function (n) {
+          return n.startsWith('utamago-sw-build-') && n !== BUILD_MARKER_CACHE;
+        });
+
+        let hadLegacyHtmlPrecache = false;
+        for (const name of names) {
+          if (name.startsWith('workbox-precache')) {
+            const cache = await caches.open(name);
+            const requests = await cache.keys();
+            for (const req of requests) {
+              if (/\\/index\\.html(\\?|$)/i.test(req.url)) {
+                hadLegacyHtmlPrecache = true;
+                await cache.delete(req);
+              }
+            }
+          }
+        }
+
+        const isUpgrade = hadLegacyHtmlPrecache || previousBuildMarkers.length > 0;
+
+        // Purge stale page/data/old build marker caches automatically on SW activation
+        await Promise.all(
+          names
+            .filter(function (n) {
+              return (
+                n === 'utamago-pages' ||
+                n === 'utamago-study-data' ||
+                (n.startsWith('utamago-sw-build-') && n !== BUILD_MARKER_CACHE)
+              );
+            })
+            .map(function (n) {
+              return caches.delete(n);
+            }),
+        );
+
+        await caches.open(BUILD_MARKER_CACHE);
+        await self.clients.claim();
+
+        if (!isUpgrade) return;
+
+        const windowClients = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+
+        await Promise.all(
+          windowClients.map(function (client) {
+            try {
+              client.postMessage({
+                type: 'UTAMAGO_SW_UPDATED',
+                buildId: UTAMAGO_SW_BUILD_ID,
+              });
+            } catch (_) {}
+
+            // Automatically refresh legacy tabs (which lacked a controllerchange/message listener)
+            // without requiring the user to clear browser cache manually.
+            if (hadLegacyHtmlPrecache && typeof client.navigate === 'function') {
+              return client.navigate(client.url).catch(function () {});
+            }
+            return Promise.resolve();
+          }),
+        );
+      } catch (_) {}
+    })());
+  });
+})();
+`;
+            fs.writeFileSync(swPath, `${currentSw}\n${autoUpgradeSnippet}`, 'utf8');
+          },
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

@@ -569,6 +569,7 @@ export function TryOutFormRunner({
         <ChoukaiAudioPlayer
           key={part.audioSrc}
           src={part.audioSrc}
+          fallbackSrc={part.fallbackAudioSrc}
           fileName={part.audioFileName}
           title={`Audio Choukai — ${packetTitle}`}
           album={`${packetTitle} — Choukai`}

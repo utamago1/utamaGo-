@@ -3890,6 +3890,103 @@ async function startServer() {
     handleLocalOrPracticeChoukaiAudio(req, res, req.params.packetId ?? 'n2-1');
   });
 
+  // Allowlisted Catbox audio relay with HTTP Range pass-through so users on ISPs that
+  // throttle files.catbox.moe still get smooth Choukai playback & seeking.
+  const catboxAudioBySlug = new Map<string, { url: string; fileName: string }>();
+  for (const item of CATBOX_CHOUKAI_AUDIO) {
+    const slug = item.url.split('/').pop();
+    if (slug) {
+      catboxAudioBySlug.set(slug, { url: item.url, fileName: item.fileName });
+    }
+  }
+  const handleCatboxAudioProxy = async (
+    req: express.Request,
+    res: express.Response,
+  ) => {
+    const slug = (req.params.slug ?? '').trim();
+    const entry = catboxAudioBySlug.get(slug);
+    if (!entry) {
+      res.status(404).json({ error: 'Audio Choukai tidak ditemukan.' });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    req.on('close', () => controller.abort());
+
+    try {
+      const upstreamHeaders: Record<string, string> = {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+      };
+      if (typeof req.headers.range === 'string' && req.headers.range.trim()) {
+        upstreamHeaders.Range = req.headers.range;
+      }
+
+      const upstream = await fetch(entry.url, {
+        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+        headers: upstreamHeaders,
+        redirect: 'follow',
+        signal: controller.signal,
+      });
+
+      if (!upstream.ok && upstream.status !== 206) {
+        res.status(upstream.status === 416 ? 416 : 502).end();
+        return;
+      }
+
+      const fallbackType = entry.fileName.toLowerCase().endsWith('.m4a')
+        ? 'audio/mp4'
+        : 'audio/mpeg';
+      res.status(upstream.status);
+      res.setHeader(
+        'Content-Type',
+        upstream.headers.get('content-type') || fallbackType,
+      );
+      res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+      const contentLength = upstream.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+
+      if (req.method === 'HEAD' || !upstream.body) {
+        res.end();
+        return;
+      }
+
+      const reader = upstream.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && value.byteLength > 0) {
+            if (!res.write(Buffer.from(value))) {
+              await new Promise<void>((resolve) => res.once('drain', resolve));
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      res.end();
+    } catch {
+      if (!res.headersSent) {
+        res.status(502).json({ error: 'Gagal menyambung ke server audio Choukai.' });
+      } else {
+        res.end();
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+  app.get('/api/audio/catbox/:slug', (req, res) => {
+    void handleCatboxAudioProxy(req, res);
+  });
+  app.head('/api/audio/catbox/:slug', (req, res) => {
+    void handleCatboxAudioProxy(req, res);
+  });
+
   // Protect raw curriculum .txt datasets from direct browser opening, cross-site scraping, and search indexing
   app.use('/assets/aistudio', (req, res, next) => {
     res.setHeader('X-Robots-Tag', 'noindex, noarchive, nosnippet');
@@ -4496,7 +4593,7 @@ async function startServer() {
     ) as 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
     const lang: 'id' | 'en' = rawLang === 'en' ? 'en' : 'id';
 
-    const cacheKey = `v3::${articleId}::${level}::${lang}`;
+    const cacheKey = `v4::${articleId}::${level}::${lang}`;
     const bareArticleId = articleId.replace(/^cycle-\d{4}-\d{2}-\d{2}-/, '');
     const bareCacheKey = `seed::${bareArticleId}::${level}::${lang}`;
     const cached =
@@ -4539,9 +4636,9 @@ async function startServer() {
 
     const levelGuidance =
       level === 'N5'
-        ? 'TARGET JLPT N5 BEGINNER: Write questionJa AND all 4 options strictly in VERY SIMPLE, SHORT polite Japanese (日本語のみ, です/ます, max 18 words). Use mostly Hiragana/Katakana and ONLY basic N5 Kanji; if any harder Kanji appears, put its hiragana reading in parentheses like 駅(えき). Avoid N3/N2/N1 grammar or newspaper jargon.'
+        ? 'TARGET JLPT N5 BEGINNER: Write questionJa AND all 4 options strictly in VERY SIMPLE, SHORT polite Japanese (日本語のみ, です/ます, max 18 words). STILL use basic N5 Kanji (do NOT write everything in pure Hiragana), and put the hiragana reading in full-width parentheses immediately after EVERY Kanji stem (okurigana outside parentheses), e.g. 学校（がっこう）, 買（か）いました, 新（あたら）しい, 何年（なんねん）, 12月（がつ）. Avoid N3/N2/N1 grammar or newspaper jargon.'
         : level === 'N4'
-          ? 'TARGET JLPT N4 ELEMENTARY: Write questionJa AND all 4 options strictly in clear, polite elementary Japanese (日本語のみ, です/ます) using N5-N4 vocabulary and grammar.'
+          ? 'TARGET JLPT N4 ELEMENTARY: Write questionJa AND all 4 options strictly in clear, polite elementary Japanese (日本語のみ, です/ます) using N5-N4 Kanji, vocabulary, and grammar. Put the hiragana reading in full-width parentheses immediately after EVERY Kanji stem (okurigana outside parentheses), e.g. 試合（しあい）, 売（う）れました, 新（あたら）しい, 600円（えん）.'
           : `TARGET JLPT ${level}: Write questionJa AND all 4 options strictly in natural Japanese (日本語のみ) matching authentic JLPT ${level} reading comprehension (読解) style (asking about main facts, reasons, speaker intent, or accurate statements matching the article).`;
 
     const prompt = [
@@ -5075,7 +5172,7 @@ async function startServer() {
   );
   const READING_QUIZZES_FILE_PATH = path.join(
     os.tmpdir(),
-    'utamago-reading-quizzes-v3.json',
+    'utamago-reading-quizzes-v4.json',
   );
   const READING_BATCH_VERSION = 3;
   let activeReadingBatch: ReadingBatchStore | null = null;
@@ -5107,7 +5204,7 @@ async function startServer() {
             });
             if (pack.articleId) {
               readingQuizCache.set(
-                `v3::${pack.articleId}::${pack.level}::${pack.lang}`,
+                `v4::${pack.articleId}::${pack.level}::${pack.lang}`,
                 {
                   expiresAt: farFuture,
                   payload: pack,

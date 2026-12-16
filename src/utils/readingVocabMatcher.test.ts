@@ -7,6 +7,7 @@ import {
   collectArticleRubyReadings,
   enrichSegmentsWithFurigana,
   extractContextSentence,
+  parseInlineFuriganaToSegments,
   tokenizeInteractiveRubySegments,
 } from './readingVocabMatcher.ts';
 import type { KosakataEntry } from './kosakataData.ts';
@@ -148,4 +149,40 @@ test('extractContextSentence extracts exact sentence containing the tapped word'
     extractContextSentence(para, '環境問題'),
     '今日、環境問題について発表しました。',
   );
+});
+
+test('parseInlineFuriganaToSegments converts inline furigana and ruby tags into above-kanji segments', () => {
+  const fullWidth = parseInlineFuriganaToSegments(
+    '学校（がっこう）で 買(か)いました。',
+  );
+  assert.deepEqual(fullWidth, [
+    { text: '学校', reading: 'がっこう' },
+    { text: 'で ' },
+    { text: '買', reading: 'か' },
+    { text: 'いました。' },
+  ]);
+
+  const htmlRuby = parseInlineFuriganaToSegments(
+    '<ruby>新聞<rt>しんぶん</rt></ruby>と大会（たいかい）（FIFA）です。',
+  );
+  assert.deepEqual(htmlRuby, [
+    { text: '新聞', reading: 'しんぶん' },
+    { text: 'と' },
+    { text: '大会', reading: 'たいかい' },
+    { text: '（FIFA）です。' },
+  ]);
+});
+
+test('annotatePlainJapaneseWithFurigana combines inline furigana with dictionary lookup', () => {
+  const lookup = buildReadingVocabLookup({
+    selectedLevel: 'N5',
+    dictionaryEntries: SAMPLE_DICT,
+  });
+
+  const segments = annotatePlainJapaneseWithFurigana(
+    '学校（がっこう）で発表します。',
+    lookup,
+  );
+  assert.ok(segments.some((s) => s.text === '学校' && s.reading === 'がっこう'));
+  assert.ok(segments.some((s) => s.text === '発表' && s.reading === 'はっぴょう'));
 });

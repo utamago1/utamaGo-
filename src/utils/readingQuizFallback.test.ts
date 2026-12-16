@@ -6,6 +6,7 @@ import {
   findBundledStudyPack,
   loadBundledReadingBatch,
 } from './readingQuizFallback';
+import { parseInlineFuriganaToSegments } from './readingVocabMatcher';
 
 test('loads all 5 JLPT levels from bundled reading batch and resolves all 30 curated quiz packs in ID and EN', async () => {
   for (const level of ['N5', 'N4', 'N3', 'N2', 'N1'] as const) {
@@ -205,5 +206,49 @@ test('builds a valid 3-question deterministic Japanese comprehension pack for un
     assert.ok(q.correctIndex >= 0 && q.correctIndex < 4);
     assert.ok(q.questionJa.length > 5);
     assert.ok(q.explanation.length > 5);
+  }
+});
+
+test('ensures all bundled N5 and N4 quiz questions and options use Kanji with 100% furigana above every Kanji', async () => {
+  const kanjiRegex = /[\u4E00-\u9FFF]/;
+
+  for (const level of ['N5', 'N4'] as const) {
+    const batch = await loadBundledReadingBatch(level);
+    assert.ok(batch, `Expected bundled batch for ${level}`);
+
+    for (const item of batch.items) {
+      for (const lang of ['id', 'en'] as const) {
+        const pack = await findBundledStudyPack(item, level, lang);
+        assert.ok(pack, `Expected quiz pack for ${item.id} (${level}/${lang})`);
+
+        for (const [qIdx, q] of pack.questions.entries()) {
+          const qSegments = parseInlineFuriganaToSegments(q.questionJa);
+          assert.ok(
+            qSegments.some((s) => kanjiRegex.test(s.text)),
+            `${level}/${lang} ${item.id} Q${qIdx + 1} should include Kanji with furigana: ${q.questionJa}`,
+          );
+          for (const seg of qSegments) {
+            if (kanjiRegex.test(seg.text)) {
+              assert.ok(
+                seg.reading && seg.reading.trim().length > 0,
+                `${level}/${lang} ${item.id} Q${qIdx + 1} has unannotated Kanji "${seg.text}" in "${q.questionJa}"`,
+              );
+            }
+          }
+
+          for (const [optIdx, opt] of q.options.entries()) {
+            const optSegments = parseInlineFuriganaToSegments(opt);
+            for (const seg of optSegments) {
+              if (kanjiRegex.test(seg.text)) {
+                assert.ok(
+                  seg.reading && seg.reading.trim().length > 0,
+                  `${level}/${lang} ${item.id} Q${qIdx + 1} opt ${optIdx + 1} has unannotated Kanji "${seg.text}" in "${opt}"`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
   }
 });

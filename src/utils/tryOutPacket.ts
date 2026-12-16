@@ -10,6 +10,7 @@ export interface TryOutPacketPart {
   recommendedMinutes: number;
   xpReward: number;
   audioSrc?: string;
+  fallbackAudioSrc?: string;
   audioFileName?: string;
 }
 
@@ -53,6 +54,7 @@ export const TRYOUT_N2_1_PARTS: TryOutPacketPart[] = [
     recommendedMinutes: 53,
     xpReward: 50,
     audioSrc: CHOUKAI_N2_AUDIO_URL,
+    fallbackAudioSrc: driveAudioProxyUrl('1M9hANkTMe_HQDG2a0T6ebkHEE5D5dJgg'),
     audioFileName: 'JLPT_N2_2016_12_Choukai.mp3',
   },
 ];
@@ -115,6 +117,7 @@ export interface TryOutPacketCatalogItem {
   hasQuestions: boolean;
   isFullText: boolean;
   audioSrc: string;
+  fallbackAudioSrc?: string;
   audioFileName: string;
   audioDurationLabel: string;
   choukaiMinutes: number;
@@ -477,6 +480,10 @@ export const TRYOUT_N2_PACKETS: TryOutPacketCatalogItem[] = [...N2_SESSIONS]
       hasQuestions: verified,
       isFullText: verified,
       audioSrc: spec.directAudioUrl ?? driveAudioProxyUrl(spec.fileId),
+      fallbackAudioSrc:
+        spec.directAudioUrl && spec.fileId
+          ? driveAudioProxyUrl(spec.fileId)
+          : undefined,
       audioFileName: `JLPT_N2_${codeFile}_Choukai.mp3`,
       audioDurationLabel: spec.audioDurationLabel ?? '52:00',
       choukaiMinutes,
@@ -659,6 +666,10 @@ export const TRYOUT_N1_PACKETS: TryOutPacketCatalogItem[] = [...N1_SESSIONS]
       hasQuestions: verified,
       isFullText: verified,
       audioSrc: spec.directAudioUrl ?? driveAudioProxyUrl(spec.fileId),
+      fallbackAudioSrc:
+        spec.directAudioUrl && spec.fileId
+          ? driveAudioProxyUrl(spec.fileId)
+          : undefined,
       audioFileName: `JLPT_N1_${codeFile}_Choukai.m4a`,
       audioDurationLabel: spec.audioDurationLabel ?? '56:00',
       choukaiMinutes: 56,
@@ -760,6 +771,7 @@ export function getTryOutPacketParts(packetId: string): TryOutPacketPart[] {
         recommendedMinutes: packet.choukaiMinutes,
         xpReward: 50,
         audioSrc: packet.audioSrc,
+        fallbackAudioSrc: packet.fallbackAudioSrc,
         audioFileName: packet.audioFileName,
       },
     ];
@@ -796,6 +808,7 @@ export function getTryOutPacketParts(packetId: string): TryOutPacketPart[] {
       recommendedMinutes: packet.choukaiMinutes,
       xpReward: 50,
       audioSrc: packet.audioSrc,
+      fallbackAudioSrc: packet.fallbackAudioSrc,
       audioFileName: packet.audioFileName,
     },
   ];

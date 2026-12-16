@@ -403,19 +403,62 @@ export function enrichSegmentsWithFurigana(
   return out;
 }
 
+const INLINE_FURIGANA_REGEX =
+  /<ruby>\s*([^<]+?)\s*<rt>\s*([^<]+?)\s*<\/rt>\s*<\/ruby>|([\u4E00-\u9FFF々ヶ〆〇]+)[（(]([ぁ-ゖァ-ヺー]+)[）)]/g;
+
 /**
- * Annotates a plain Japanese string (e.g., quiz question or option for N5/N4)
- * into ruby segments using the lookup reading map.
+ * Parses inline furigana notation such as `学校（がっこう）`, `買(か)いました`, or
+ * `<ruby>漢字<rt>かんじ</rt></ruby>` into structured ruby segments so UI components
+ * render furigana cleanly above the Kanji (and strip readings when furigana is toggled off).
+ * Non-furigana parentheses like `（FIFA）` or `（2026年）` are preserved verbatim.
+ */
+export function parseInlineFuriganaToSegments(text: string): NewsRubySegment[] {
+  if (!text) return [];
+  INLINE_FURIGANA_REGEX.lastIndex = 0;
+
+  const out: NewsRubySegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = INLINE_FURIGANA_REGEX.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      out.push({ text: text.slice(lastIndex, match.index) });
+    }
+    const baseText = (match[1] ?? match[3] ?? '').trim();
+    const reading = (match[2] ?? match[4] ?? '').trim();
+    if (baseText && reading) {
+      out.push({ text: baseText, reading });
+    } else if (baseText) {
+      out.push({ text: baseText });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    out.push({ text: text.slice(lastIndex) });
+  }
+
+  return out.length > 0 ? out : [{ text }];
+}
+
+/**
+ * Annotates a Japanese string (e.g., quiz question or option for N5/N4)
+ * into ruby segments, first parsing explicit inline furigana (`漢字（かんじ）` or `<ruby>`)
+ * and then enriching any remaining unannotated Kanji via the lookup reading map.
  */
 export function annotatePlainJapaneseWithFurigana(
   text: string,
   lookup: ReadingVocabLookup,
 ): NewsRubySegment[] {
   if (!text) return [];
-  if (!containsKanji(text) || lookup.readings.size === 0) {
-    return [{ text }];
+  const parsed = parseInlineFuriganaToSegments(text);
+  const hasUnannotatedKanji = parsed.some(
+    (seg) => !seg.reading && containsKanji(seg.text),
+  );
+  if (!hasUnannotatedKanji || lookup.readings.size === 0) {
+    return parsed;
   }
-  return enrichSegmentsWithFurigana([{ text }], lookup);
+  return enrichSegmentsWithFurigana(parsed, lookup);
 }
 
 /**
