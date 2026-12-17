@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import {
   getTryOutPacketChoukaiTranscript,
@@ -28,7 +30,7 @@ import {
 
 test('TRYOUT_N2_1_PARTS and TRYOUT_N2_1_FORMS are 100% text-based with valid answer keys and audio config', () => {
   assert.equal(TRYOUT_N2_1_PARTS.length, 3);
-  assert.equal(CHOUKAI_N2_AUDIO_URL, 'https://files.catbox.moe/rkpxrk.mp3');
+  assert.equal(CHOUKAI_N2_AUDIO_URL, '/audio/choukai/n2-1.m4a');
   assert.equal(TRYOUT_N2_1_PARTS[2].audioSrc, CHOUKAI_N2_AUDIO_URL);
 
   const expectedCounts = {
@@ -295,7 +297,24 @@ test('ALL_TRYOUT_PACKETS includes JLPT N3 (15 packets), N2 (18 packets), and N1 
       isVerified,
     );
     assert.ok(packet.yearLabel.length > 0, `Missing yearLabel for ${packet.id}`);
-    if (packet.level === 'N3' || packet.level === 'N2') {
+    if (isVerified || packet.id === 'n2-1') {
+      assert.equal(
+        packet.audioSrc,
+        `/audio/choukai/${packet.id}.m4a`,
+        `Expected fast same-origin hosted audio for ${packet.id}, got ${packet.audioSrc}`,
+      );
+      const diskPath = path.resolve(
+        process.cwd(),
+        'public',
+        'audio',
+        'choukai',
+        `${packet.id}.m4a`,
+      );
+      assert.ok(
+        fs.existsSync(diskPath) && fs.statSync(diskPath).size > 1_000_000,
+        `Expected valid hosted Choukai audio file on disk at ${diskPath}`,
+      );
+    } else if (packet.level === 'N3' || packet.level === 'N2') {
       assert.ok(
         packet.audioSrc.startsWith('https://files.catbox.moe/') &&
           packet.audioSrc.endsWith('.mp3'),

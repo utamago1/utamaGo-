@@ -1,6 +1,14 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -8,9 +16,35 @@ const configuredDatabaseId = (
   firebaseConfig as { firestoreDatabaseId?: string }
 ).firestoreDatabaseId;
 
-export const db = configuredDatabaseId
-  ? getFirestore(app, configuredDatabaseId)
-  : getFirestore(app);
+function createResilientFirestore(): Firestore {
+  const settingsWithCache = {
+    experimentalAutoDetectLongPolling: true,
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  };
+
+  try {
+    return configuredDatabaseId
+      ? initializeFirestore(app, settingsWithCache, configuredDatabaseId)
+      : initializeFirestore(app, settingsWithCache);
+  } catch {
+    try {
+      const settingsMemoryOnly = {
+        experimentalAutoDetectLongPolling: true,
+      };
+      return configuredDatabaseId
+        ? initializeFirestore(app, settingsMemoryOnly, configuredDatabaseId)
+        : initializeFirestore(app, settingsMemoryOnly);
+    } catch {
+      return configuredDatabaseId
+        ? getFirestore(app, configuredDatabaseId)
+        : getFirestore(app);
+    }
+  }
+}
+
+export const db = createResilientFirestore();
 export const auth = getAuth(app);
 
 export enum OperationType {
@@ -37,6 +71,21 @@ export interface FirestoreErrorInfo {
       email?: string | null;
     }[];
   };
+}
+
+export function isFirestoreOfflineError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = String((error as { code?: unknown }).code ?? '').toLowerCase();
+  const message = String(
+    (error as { message?: unknown }).message ?? '',
+  ).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    code === 'failed-precondition' ||
+    message.includes('the client is offline') ||
+    message.includes('could not reach cloud firestore backend') ||
+    message.includes('network error')
+  );
 }
 
 export function handleFirestoreError(
@@ -68,6 +117,9 @@ let connectionTested = false;
 export async function testFirestoreConnection(): Promise<void> {
   if (connectionTested) return;
   connectionTested = true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -101,4 +153,3 @@ export async function getFirebaseAuthHeaders(): Promise<Record<string, string>> 
     return {};
   }
 }
-

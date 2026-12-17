@@ -39,6 +39,7 @@ import {
   auth,
   db,
   handleFirestoreError,
+  isFirestoreOfflineError,
   OperationType,
   testFirestoreConnection,
 } from './firebaseClient';
@@ -152,6 +153,9 @@ export function formatAccountAuthError(error: unknown): string {
   if (code === 'auth/network-request-failed') {
     return 'Koneksi internet bermasalah. Periksa jaringanmu lalu coba lagi.';
   }
+  if (isFirestoreOfflineError(error)) {
+    return 'Koneksi ke server akun sedang tidak stabil. Periksa jaringanmu lalu coba lagi sebentar.';
+  }
   if (error instanceof Error && error.message.trim().length > 0) {
     if (error.message.includes('"operationType"')) {
       return 'Terjadi kendala izin penyimpanan data akun. Silakan coba lagi atau hubungi pengajar.';
@@ -159,6 +163,68 @@ export function formatAccountAuthError(error: unknown): string {
     return error.message;
   }
   return 'Terjadi kendala saat memproses akun. Silakan coba lagi.';
+}
+
+const PROFILE_CACHE_PREFIX = 'utamago_profile_cache_v1_';
+
+function saveCachedUserProfile(profile: AuthenticatedUserProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      `${PROFILE_CACHE_PREFIX}${profile.uid}`,
+      JSON.stringify(profile),
+    );
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function readCachedUserProfile(uid: string): AuthenticatedUserProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(`${PROFILE_CACHE_PREFIX}${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthenticatedUserProfile>;
+    if (!parsed || parsed.uid !== uid || typeof parsed.username !== 'string') {
+      return null;
+    }
+    return parsed as AuthenticatedUserProfile;
+  } catch {
+    return null;
+  }
+}
+
+function buildOfflineFallbackProfile(
+  user: User,
+  fallbackUsername?: string,
+): AuthenticatedUserProfile {
+  const cached = readCachedUserProfile(user.uid);
+  if (cached) {
+    return cached;
+  }
+  const canonicalEmail = normalizeEmail(user.email ?? '');
+  const rawCandidate = (
+    fallbackUsername ||
+    canonicalEmail.split('@')[0] ||
+    'pelajar'
+  )
+    .toLowerCase()
+    .replace(/[^a-z0-9_.]/g, '_');
+  const paddedUsername =
+    rawCandidate.length >= 3
+      ? rawCandidate.slice(0, 24)
+      : `${rawCandidate}_user`.slice(0, 24);
+  return {
+    uid: user.uid,
+    username: paddedUsername,
+    email: canonicalEmail,
+    name: sanitizeDisplayName(user.displayName ?? ''),
+    gender: 'cowok',
+    selfAssessedLevel: 'N5',
+    targetLevel: 'N5',
+    dailyMinutes: 20,
+    onboardingCompleted: true,
+  };
 }
 
 async function fetchOrCreateUserProfile(
@@ -172,11 +238,25 @@ async function fetchOrCreateUserProfile(
   try {
     snap = await getDoc(userRef);
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, userPath);
+    if (isFirestoreOfflineError(error)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      try {
+        snap = await getDoc(userRef);
+      } catch (retryError) {
+        if (isFirestoreOfflineError(retryError)) {
+          return buildOfflineFallbackProfile(user, fallbackUsername);
+        }
+        handleFirestoreError(retryError, OperationType.GET, userPath);
+      }
+    } else {
+      handleFirestoreError(error, OperationType.GET, userPath);
+    }
   }
 
   if (snap.exists()) {
-    return mapSnapshotToProfile(user, snap.data());
+    const profile = mapSnapshotToProfile(user, snap.data());
+    saveCachedUserProfile(profile);
+    return profile;
   }
 
   const canonicalEmail = normalizeEmail(user.email ?? '');
@@ -209,10 +289,13 @@ async function fetchOrCreateUserProfile(
   try {
     await setDoc(userRef, initialPayload);
   } catch (error) {
+    if (isFirestoreOfflineError(error)) {
+      return buildOfflineFallbackProfile(user, fallbackUsername);
+    }
     handleFirestoreError(error, OperationType.CREATE, userPath);
   }
 
-  return {
+  const createdProfile: AuthenticatedUserProfile = {
     uid: user.uid,
     username: paddedUsername,
     email: canonicalEmail,
@@ -223,6 +306,8 @@ async function fetchOrCreateUserProfile(
     dailyMinutes: 20,
     onboardingCompleted: false,
   };
+  saveCachedUserProfile(createdProfile);
+  return createdProfile;
 }
 
 export function initAccountAuth(

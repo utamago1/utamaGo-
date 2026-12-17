@@ -6322,6 +6322,14 @@ export class ErrorOverlay extends HTMLElement {}
 `);
       });
     }
+    app.use(
+      '/audio',
+      express.static(path.resolve(process.cwd(), 'public', 'audio'), {
+        acceptRanges: true,
+        maxAge: '365d',
+        immutable: true,
+      }),
+    );
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -6335,6 +6343,7 @@ export class ErrorOverlay extends HTMLElement {}
     app.use(
       express.static(distDir, {
         index: false,
+        acceptRanges: true,
         setHeaders(res, filePath) {
           const base = path.basename(filePath);
           if (NO_CACHE_FILES.has(base) || base.startsWith('workbox-')) {
@@ -6344,7 +6353,10 @@ export class ErrorOverlay extends HTMLElement {}
             );
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
-          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          } else if (
+            filePath.includes(`${path.sep}assets${path.sep}`) ||
+            filePath.includes(`${path.sep}audio${path.sep}`)
+          ) {
             res.setHeader(
               'Cache-Control',
               'public, max-age=31536000, immutable',

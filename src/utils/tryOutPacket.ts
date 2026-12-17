@@ -14,7 +14,32 @@ export interface TryOutPacketPart {
   audioFileName?: string;
 }
 
-export const CHOUKAI_N2_AUDIO_URL = 'https://files.catbox.moe/rkpxrk.mp3';
+export const CHOUKAI_N2_AUDIO_URL = '/audio/choukai/n2-1.m4a';
+
+export const HOSTED_CHOUKAI_AUDIO_IDS = new Set<string>([
+  'n3-1',
+  'n3-2',
+  'n3-3',
+  'n3-4',
+  'n3-5',
+  'n2-1',
+  'n2-2',
+  'n2-3',
+  'n2-4',
+  'n2-5',
+  'n2-6',
+  'n2-7',
+  'n1-1',
+  'n1-2',
+  'n1-3',
+  'n1-4',
+]);
+
+export function getHostedChoukaiAudioUrl(packetId: string): string | null {
+  return HOSTED_CHOUKAI_AUDIO_IDS.has(packetId)
+    ? `/audio/choukai/${packetId}.m4a`
+    : null;
+}
 
 function driveAudioProxyUrl(fileId: string): string {
   return `/api/audio/drive/${fileId}`;
@@ -55,7 +80,7 @@ export const TRYOUT_N2_1_PARTS: TryOutPacketPart[] = [
     xpReward: 50,
     audioSrc: CHOUKAI_N2_AUDIO_URL,
     fallbackAudioSrc: driveAudioProxyUrl('1M9hANkTMe_HQDG2a0T6ebkHEE5D5dJgg'),
-    audioFileName: 'JLPT_N2_2016_12_Choukai.mp3',
+    audioFileName: 'JLPT_N2_2016_12_Choukai.m4a',
   },
 ];
 
@@ -92,7 +117,8 @@ export const TRYOUT_N1_1_PARTS: TryOutPacketPart[] = [
     pageCount: 5,
     recommendedMinutes: 56,
     xpReward: 50,
-    audioSrc: driveAudioProxyUrl('1C-e2n7BKlxMzYCp1NqfkxAfmOiqiz3z-'),
+    audioSrc: '/audio/choukai/n1-1.m4a',
+    fallbackAudioSrc: driveAudioProxyUrl('1C-e2n7BKlxMzYCp1NqfkxAfmOiqiz3z-'),
     audioFileName: 'JLPT_N1_2010_07_Choukai.m4a',
   },
 ];
@@ -301,8 +327,16 @@ export const TRYOUT_N3_PACKETS: TryOutPacketCatalogItem[] = [...N3_SESSIONS]
       xpReward: 150,
       hasQuestions: verified,
       isFullText: verified,
-      audioSrc: spec.directAudioUrl ?? driveAudioProxyUrl(spec.fileId),
-      audioFileName: `JLPT_N3_${codeFile}_Choukai.mp3`,
+      audioSrc:
+        getHostedChoukaiAudioUrl(spec.id) ??
+        spec.directAudioUrl ??
+        driveAudioProxyUrl(spec.fileId),
+      fallbackAudioSrc: getHostedChoukaiAudioUrl(spec.id)
+        ? spec.directAudioUrl
+        : undefined,
+      audioFileName: getHostedChoukaiAudioUrl(spec.id)
+        ? `JLPT_N3_${codeFile}_Choukai.m4a`
+        : `JLPT_N3_${codeFile}_Choukai.mp3`,
       audioDurationLabel: spec.audioDurationLabel ?? '40:00',
       choukaiMinutes,
     };
@@ -479,12 +513,16 @@ export const TRYOUT_N2_PACKETS: TryOutPacketCatalogItem[] = [...N2_SESSIONS]
       xpReward: 150,
       hasQuestions: verified,
       isFullText: verified,
-      audioSrc: spec.directAudioUrl ?? driveAudioProxyUrl(spec.fileId),
-      fallbackAudioSrc:
-        spec.directAudioUrl && spec.fileId
-          ? driveAudioProxyUrl(spec.fileId)
-          : undefined,
-      audioFileName: `JLPT_N2_${codeFile}_Choukai.mp3`,
+      audioSrc:
+        getHostedChoukaiAudioUrl(spec.id) ??
+        spec.directAudioUrl ??
+        driveAudioProxyUrl(spec.fileId),
+      fallbackAudioSrc: spec.fileId
+        ? driveAudioProxyUrl(spec.fileId)
+        : spec.directAudioUrl,
+      audioFileName: getHostedChoukaiAudioUrl(spec.id)
+        ? `JLPT_N2_${codeFile}_Choukai.m4a`
+        : `JLPT_N2_${codeFile}_Choukai.mp3`,
       audioDurationLabel: spec.audioDurationLabel ?? '52:00',
       choukaiMinutes,
     };
@@ -665,11 +703,13 @@ export const TRYOUT_N1_PACKETS: TryOutPacketCatalogItem[] = [...N1_SESSIONS]
       xpReward: 150,
       hasQuestions: verified,
       isFullText: verified,
-      audioSrc: spec.directAudioUrl ?? driveAudioProxyUrl(spec.fileId),
-      fallbackAudioSrc:
-        spec.directAudioUrl && spec.fileId
-          ? driveAudioProxyUrl(spec.fileId)
-          : undefined,
+      audioSrc:
+        getHostedChoukaiAudioUrl(spec.id) ??
+        spec.directAudioUrl ??
+        driveAudioProxyUrl(spec.fileId),
+      fallbackAudioSrc: spec.fileId
+        ? driveAudioProxyUrl(spec.fileId)
+        : spec.directAudioUrl,
       audioFileName: `JLPT_N1_${codeFile}_Choukai.m4a`,
       audioDurationLabel: spec.audioDurationLabel ?? '56:00',
       choukaiMinutes: 56,
