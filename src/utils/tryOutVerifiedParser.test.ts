@@ -270,3 +270,182 @@ test('parseVerifiedTryOutN3Document parses all 5 authentic JLPT N3 packets (2010
   }
 });
 
+test('parseVerifiedTryOutN3Document parses all 12 new JLPT N3 packets (2013.07-2018.12) with 1224 questions, 27 HD Choukai illustrations, and clean bundled JSON', () => {
+  const batches = [
+    {
+      file: 'jlpt_n3_2013_2015_verified.txt',
+      packets: [
+        { packetId: 'n3-6', examCode: '2013.07' },
+        { packetId: 'n3-7', examCode: '2013.12' },
+        { packetId: 'n3-8', examCode: '2014.07' },
+        { packetId: 'n3-9', examCode: '2014.12' },
+        { packetId: 'n3-16', examCode: '2015.07' },
+        { packetId: 'n3-10', examCode: '2015.12' },
+      ],
+    },
+    {
+      file: 'jlpt_n3_2016_2018_verified.txt',
+      packets: [
+        { packetId: 'n3-11', examCode: '2016.07' },
+        { packetId: 'n3-12', examCode: '2016.12' },
+        { packetId: 'n3-13', examCode: '2017.07' },
+        { packetId: 'n3-14', examCode: '2017.12' },
+        { packetId: 'n3-15', examCode: '2018.07' },
+        { packetId: 'n3-17', examCode: '2018.12' },
+      ],
+    },
+  ] as const;
+
+  const expectedHdImages = [
+    '/assets/tryout/n3-2013-07-choukai-m1-q1.png',
+    '/assets/tryout/n3-2013-07-choukai-m1-q5.png',
+    '/assets/tryout/n3-2013-07-choukai-m4.png',
+    '/assets/tryout/n3-2013-12-choukai-m1-q1.png',
+    '/assets/tryout/n3-2013-12-choukai-m1-q3.png',
+    '/assets/tryout/n3-2013-12-choukai-m4.png',
+    '/assets/tryout/n3-2014-07-choukai-m4.png',
+    '/assets/tryout/n3-2014-12-choukai-m1-q1.png',
+    '/assets/tryout/n3-2014-12-choukai-m1-q6.png',
+    '/assets/tryout/n3-2014-12-choukai-m4.png',
+    '/assets/tryout/n3-2015-07-choukai-m1-q2.png',
+    '/assets/tryout/n3-2015-07-choukai-m4.png',
+    '/assets/tryout/n3-2015-12-choukai-m1-q1.png',
+    '/assets/tryout/n3-2015-12-choukai-m1-q6.png',
+    '/assets/tryout/n3-2015-12-choukai-m4.png',
+    '/assets/tryout/n3-2016-07-choukai-m4.png',
+    '/assets/tryout/n3-2016-12-choukai-m1-q1.png',
+    '/assets/tryout/n3-2016-12-choukai-m4.png',
+    '/assets/tryout/n3-2017-07-choukai-m1-q2.png',
+    '/assets/tryout/n3-2017-07-choukai-m4.png',
+    '/assets/tryout/n3-2017-12-choukai-m1-q1.png',
+    '/assets/tryout/n3-2017-12-choukai-m1-q4.png',
+    '/assets/tryout/n3-2017-12-choukai-m4.png',
+    '/assets/tryout/n3-2018-07-choukai-m4.png',
+    '/assets/tryout/n3-2018-12-choukai-m1-q3.png',
+    '/assets/tryout/n3-2018-12-choukai-m1-q5.png',
+    '/assets/tryout/n3-2018-12-choukai-m4.png',
+  ];
+
+  const leakedNotePattern = /Catatan:|※原文|tidak tercetak|Ilustrasi Soal/i;
+  const referencedImages = new Set<string>();
+  let totalQuestions = 0;
+
+  for (const batch of batches) {
+    const raw = fs.readFileSync(
+      path.resolve(process.cwd(), 'public/assets/tryout', batch.file),
+      'utf8',
+    );
+    const parsed = parseVerifiedTryOutN3Document(raw);
+    assert.equal(parsed.length, batch.packets.length, `Unexpected packet count in ${batch.file}`);
+
+    for (const exp of batch.packets) {
+      const data = parsed.find((packet) => packet.packetId === exp.packetId);
+      assert.ok(data, `Missing parsed packet ${exp.packetId} (${exp.examCode})`);
+      assert.equal(data.examCode, exp.examCode);
+
+      const mbItems = data.forms['moji-bunpou'].flatMap((page) => page.items);
+      const dkItems = data.forms.dokkai.flatMap((page) => page.items);
+      const ckItems = data.forms.choukai.flatMap((page) => page.items);
+
+      const mbChoices = mbItems.filter((item) => item.kind === 'choice');
+      const dkChoices = dkItems.filter((item) => item.kind === 'choice');
+      const ckChoices = ckItems.filter((item) => item.kind === 'choice');
+
+      assert.equal(mbChoices.length, 58, `${exp.packetId} moji-bunpou count`);
+      assert.equal(dkChoices.length, 16, `${exp.packetId} dokkai count`);
+      assert.equal(ckChoices.length, 28, `${exp.packetId} choukai count`);
+      assert.equal(data.choukaiTranscript.length, 5, `${exp.packetId} transcript sections`);
+
+      totalQuestions += mbChoices.length + dkChoices.length + ckChoices.length;
+
+      for (const section of data.choukaiTranscript) {
+        assert.equal(
+          leakedNotePattern.test(JSON.stringify(section)),
+          false,
+          `Leaked PDF note in transcript section for ${exp.packetId}`,
+        );
+      }
+
+      for (const item of [...mbItems, ...dkItems, ...ckItems]) {
+        const serialized = JSON.stringify({ ...item, image: undefined });
+        assert.equal(
+          leakedNotePattern.test(serialized),
+          false,
+          `Leaked PDF note in form item for ${exp.packetId}`,
+        );
+
+        if (item.kind === 'image' && item.image?.src) {
+          referencedImages.add(item.image.src);
+        } else if (item.kind === 'choice') {
+          assert.ok(item.prompt.trim().length > 0, `Empty prompt in ${exp.packetId} ${item.id}`);
+          assert.equal(
+            item.options.includes(item.correctAnswer),
+            true,
+            `Invalid correctAnswer in ${exp.packetId} ${item.id}`,
+          );
+          if (item.optionTexts) {
+            assert.equal(
+              item.optionTexts.length,
+              item.options.length,
+              `Mismatched optionTexts length in ${exp.packetId} ${item.id}`,
+            );
+          }
+          if (item.image?.src) {
+            referencedImages.add(item.image.src);
+          }
+        }
+      }
+
+      const bundledForms = getTryOutPacketForms(exp.packetId);
+      assert.ok(bundledForms, `Missing bundled forms for ${exp.packetId}`);
+      assert.equal(
+        bundledForms['moji-bunpou'].flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+        35,
+      );
+      assert.equal(
+        bundledForms.dokkai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+        39,
+      );
+      assert.equal(
+        bundledForms.choukai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+        28,
+      );
+
+      const bundledTranscript = getTryOutPacketChoukaiTranscript(exp.packetId);
+      assert.equal(bundledTranscript?.length, 5, `Bundled transcript sections mismatch for ${exp.packetId}`);
+    }
+  }
+
+  assert.equal(totalQuestions, 1224);
+
+  for (const src of expectedHdImages) {
+    assert.equal(referencedImages.has(src), true, `Expected HD image ${src} to be referenced in parsed packets`);
+    const fullPath = path.resolve(process.cwd(), 'public', src.slice(1));
+    assert.equal(fs.existsSync(fullPath), true, `Missing HD N3 asset on disk: ${src}`);
+  }
+  assert.equal(referencedImages.size, 27);
+
+  const bundledN3Json = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'src/data/tryOutN3VerifiedPackets.json'), 'utf8'),
+  ) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(bundledN3Json), [
+    'n3-1',
+    'n3-2',
+    'n3-3',
+    'n3-4',
+    'n3-5',
+    'n3-6',
+    'n3-7',
+    'n3-8',
+    'n3-9',
+    'n3-16',
+    'n3-10',
+    'n3-11',
+    'n3-12',
+    'n3-13',
+    'n3-14',
+    'n3-15',
+    'n3-17',
+  ]);
+});
+

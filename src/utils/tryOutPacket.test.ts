@@ -206,17 +206,17 @@ test('toggleTryOutPartCompletion awards XP on first completion only', () => {
   assert.equal(second.xpDelta, 0);
 });
 
-test('ALL_TRYOUT_PACKETS includes JLPT N3 (15 packets), N2 (18 packets), and N1 (18 packets) ordered oldest-first with Catbox audio', () => {
-  assert.equal(TRYOUT_N3_PACKETS.length, 15);
+test('ALL_TRYOUT_PACKETS includes JLPT N3 (17 packets), N2 (18 packets), and N1 (18 packets) ordered oldest-first with Catbox audio', () => {
+  assert.equal(TRYOUT_N3_PACKETS.length, 17);
   assert.equal(TRYOUT_N2_PACKETS.length, 18);
   assert.equal(TRYOUT_N1_PACKETS.length, 18);
-  assert.equal(ALL_TRYOUT_PACKETS.length, 51);
+  assert.equal(ALL_TRYOUT_PACKETS.length, 53);
   assert.equal(CATBOX_ALL_CHOUKAI_URLS.length, 51);
 
   assert.equal(TRYOUT_N3_PACKETS[0].id, 'n3-1');
   assert.equal(TRYOUT_N3_PACKETS[0].examCode, '2010.07');
-  assert.equal(TRYOUT_N3_PACKETS[14].id, 'n3-15');
-  assert.equal(TRYOUT_N3_PACKETS[14].examCode, '2018.07');
+  assert.equal(TRYOUT_N3_PACKETS[16].id, 'n3-17');
+  assert.equal(TRYOUT_N3_PACKETS[16].examCode, '2018.12');
 
   assert.equal(TRYOUT_N2_PACKETS[0].id, 'n2-2');
   assert.equal(TRYOUT_N2_PACKETS[0].examCode, '2010.07');
@@ -280,8 +280,8 @@ test('ALL_TRYOUT_PACKETS includes JLPT N3 (15 packets), N2 (18 packets), and N1 
   const lockedPackets = ALL_TRYOUT_PACKETS.filter(
     (p) => !isTryOutPacketUnlocked(p.id, []),
   );
-  assert.equal(unlockedPackets.length, 15);
-  assert.equal(lockedPackets.length, 36);
+  assert.equal(unlockedPackets.length, 27);
+  assert.equal(lockedPackets.length, 26);
   assert.deepEqual(
     unlockedPackets.map((p) => p.id),
     [...VERIFIED_TRYOUT_PACKET_IDS],
