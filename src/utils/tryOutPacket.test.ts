@@ -280,8 +280,8 @@ test('ALL_TRYOUT_PACKETS includes JLPT N3 (17 packets), N2 (18 packets), and N1 
   const lockedPackets = ALL_TRYOUT_PACKETS.filter(
     (p) => !isTryOutPacketUnlocked(p.id, []),
   );
-  assert.equal(unlockedPackets.length, 27);
-  assert.equal(lockedPackets.length, 26);
+  assert.equal(unlockedPackets.length, 25);
+  assert.equal(lockedPackets.length, 28);
   assert.deepEqual(
     unlockedPackets.map((p) => p.id),
     [...VERIFIED_TRYOUT_PACKET_IDS],
@@ -297,7 +297,7 @@ test('ALL_TRYOUT_PACKETS includes JLPT N3 (17 packets), N2 (18 packets), and N1 
       isVerified,
     );
     assert.ok(packet.yearLabel.length > 0, `Missing yearLabel for ${packet.id}`);
-    if (isVerified || packet.id === 'n2-1') {
+    if (isVerified || packet.id === 'n2-1' || packet.id === 'n3-16' || packet.id === 'n3-17') {
       assert.equal(
         packet.audioSrc,
         `/audio/choukai/${packet.id}.m4a`,

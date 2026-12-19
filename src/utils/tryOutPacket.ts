@@ -171,14 +171,14 @@ export const VERIFIED_TRYOUT_PACKET_IDS = [
   'n3-7',
   'n3-8',
   'n3-9',
-  'n3-16',
+  // Temporarily unpublished pending complete source verification:
+  // 'n3-16' (Paket 10 / 2015.07) and 'n3-17' (Paket 17 / 2018.12)
   'n3-10',
   'n3-11',
   'n3-12',
   'n3-13',
   'n3-14',
   'n3-15',
-  'n3-17',
   'n2-2',
   'n2-3',
   'n2-4',

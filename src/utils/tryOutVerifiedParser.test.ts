@@ -5,8 +5,9 @@ import test from 'node:test';
 import {
   getTryOutPacketChoukaiTranscript,
   getTryOutPacketForms,
+  getVerifiedTryOutPacketData,
 } from '../data/tryOutN2AllPackets';
-import { evaluatePartScore } from './tryOutPacket';
+import { evaluatePartScore, isVerifiedTryOutPacket } from './tryOutPacket';
 import {
   parseVerifiedTryOutDocument,
   parseVerifiedTryOutN1Document,
@@ -398,21 +399,44 @@ test('parseVerifiedTryOutN3Document parses all 12 new JLPT N3 packets (2013.07-2
 
       const bundledForms = getTryOutPacketForms(exp.packetId);
       assert.ok(bundledForms, `Missing bundled forms for ${exp.packetId}`);
-      assert.equal(
-        bundledForms['moji-bunpou'].flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
-        35,
-      );
-      assert.equal(
-        bundledForms.dokkai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
-        39,
-      );
-      assert.equal(
-        bundledForms.choukai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
-        28,
-      );
-
       const bundledTranscript = getTryOutPacketChoukaiTranscript(exp.packetId);
-      assert.equal(bundledTranscript?.length, 5, `Bundled transcript sections mismatch for ${exp.packetId}`);
+
+      if (isVerifiedTryOutPacket(exp.packetId)) {
+        assert.equal(
+          bundledForms['moji-bunpou'].flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          35,
+        );
+        assert.equal(
+          bundledForms.dokkai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          39,
+        );
+        assert.equal(
+          bundledForms.choukai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          28,
+        );
+        assert.equal(bundledTranscript?.length, 5, `Bundled transcript sections mismatch for ${exp.packetId}`);
+      } else {
+        assert.equal(bundledForms['moji-bunpou'].length, 0);
+        assert.equal(bundledForms.dokkai.length, 0);
+        assert.equal(bundledForms.choukai.length, 0);
+        assert.equal(bundledTranscript.length, 0);
+
+        const preserved = getVerifiedTryOutPacketData(exp.packetId);
+        assert.ok(preserved, `Missing preserved raw packet data for ${exp.packetId}`);
+        assert.equal(
+          preserved.forms['moji-bunpou'].flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          58,
+        );
+        assert.equal(
+          preserved.forms.dokkai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          16,
+        );
+        assert.equal(
+          preserved.forms.choukai.flatMap((page) => page.items).filter((item) => item.kind === 'choice').length,
+          28,
+        );
+        assert.equal(preserved.choukaiTranscript.length, 5, `Preserved transcript sections mismatch for ${exp.packetId}`);
+      }
     }
   }
 

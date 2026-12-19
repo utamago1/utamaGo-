@@ -1,4 +1,4 @@
-import type { TryOutPacketPartId } from '../utils/tryOutPacket';
+import { isVerifiedTryOutPacket, type TryOutPacketPartId } from '../utils/tryOutPacket';
 import type {
   ChoukaiTranscriptSection,
   ParsedVerifiedTryOutPacket,
@@ -102,6 +102,9 @@ function buildPartitionedN3Forms(
 export function getTryOutPacketForms(
   packetId: string,
 ): Record<TryOutPacketPartId, TryOutFormPage[]> {
+  if (!isVerifiedTryOutPacket(packetId)) {
+    return EMPTY_FORMS;
+  }
   const verified = VERIFIED_PACKETS[packetId];
   if (verified) {
     if (packetId.startsWith('n3-')) {
@@ -115,6 +118,9 @@ export function getTryOutPacketForms(
 export function getTryOutPacketChoukaiTranscript(
   packetId: string,
 ): ChoukaiTranscriptSection[] {
+  if (!isVerifiedTryOutPacket(packetId)) {
+    return [];
+  }
   return VERIFIED_PACKETS[packetId]?.choukaiTranscript ?? [];
 }
 

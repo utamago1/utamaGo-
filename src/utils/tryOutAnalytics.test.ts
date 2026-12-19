@@ -57,7 +57,7 @@ test('buildTryOutPacketChartSeries and estimateEquivalentJlptLevel track scores 
   packetOne.packetProgress.answersByPart.dokkai = perfectDokkaiAnswers;
 
   const series = buildTryOutPacketChartSeries({ 'n2-2': packetOne }, emptyPacket);
-  assert.equal(series.length, 27);
+  assert.equal(series.length, 25);
   const n22Point = series.find((p) => p.packetId === 'n2-2');
   const n27Point = series.find((p) => p.packetId === 'n2-7');
   assert.ok(n22Point);
@@ -67,7 +67,7 @@ test('buildTryOutPacketChartSeries and estimateEquivalentJlptLevel track scores 
   assert.equal(n22Point.overallScore, 100);
   assert.equal(n27Point.examCode, '2012.12');
   assert.equal(n27Point.overallScore, null);
-  assert.equal(series.filter((p) => p.level === 'N3').length, 17);
+  assert.equal(series.filter((p) => p.level === 'N3').length, 15);
   assert.equal(series.filter((p) => p.level === 'N2').length, 6);
   assert.equal(series.filter((p) => p.level === 'N1').length, 4);
 
