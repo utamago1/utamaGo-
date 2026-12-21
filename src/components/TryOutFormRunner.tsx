@@ -33,7 +33,6 @@ import {
 import {
   evaluateJlptN3PartScore,
   evaluateJlptN3SessionBunpouSupplement,
-  JLPT_N3_OFFICIAL_TIMING,
 } from '../utils/jlptN3Scoring';
 import {
   evaluatePartFormProgress,
@@ -452,16 +451,25 @@ export function TryOutFormRunner({
     scrollToFormTop();
   };
 
-  const remainingMinutesRounded = Math.ceil(remainingSeconds / 60);
+  const shortPartTitle =
+    part.id === 'choukai'
+      ? 'Choukai'
+      : part.id === 'moji-bunpou'
+        ? isN3Level
+          ? 'Moji-Goi'
+          : 'Moji-Goi & Bunpou'
+        : isN3Level
+          ? 'Bunpou & Dokkai'
+          : 'Dokkai';
   const progressPercent =
     progress.totalChoices > 0
       ? Math.round((progress.answeredChoices / progress.totalChoices) * 100)
       : 0;
 
   return (
-    <div ref={formTopRef} className="space-y-4">
-      <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-4 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3.5">
+    <div ref={formTopRef} className="space-y-4 pb-24">
+      <header className="space-y-2 border-b border-outline-variant pb-4">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -471,84 +479,74 @@ export function TryOutFormRunner({
               }
               onBack();
             }}
-            className="m3-tactile inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-2xl border border-outline bg-surface-container px-4 py-2 text-xs font-bold text-on-surface hover:bg-surface-container-high"
+            aria-label="Kembali ke daftar bagian"
+            className="m3-tactile inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-on-surface hover:bg-surface-container"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Kembali ke Bagian</span>
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 font-mono tabular-nums ${
-                isOverTime
-                  ? 'bg-primary-container text-on-primary-container'
-                  : isLowTime
-                    ? 'bg-warning-container text-on-warning-container'
-                    : 'bg-surface-container text-on-surface'
-              }`}
-              title={`Batas waktu bagian ini: ${part.recommendedMinutes} menit`}
-            >
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold text-on-surface">
+            {shortPartTitle}
+          </h2>
+
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs font-bold tabular-nums ${
+              isOverTime
+                ? 'bg-primary-container text-primary'
+                : isLowTime
+                  ? 'bg-warning-container text-on-warning-container'
+                  : 'text-primary'
+            }`}
+            title={`Batas waktu bagian ini: ${part.recommendedMinutes} menit`}
+          >
+            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
               {isOverTime
-                ? `Lewat +${formatAudioTime(elapsedSeconds - recommendedSeconds)} (${part.recommendedMinutes} mnt)`
-                : `${formatAudioTime(remainingSeconds)} (${remainingMinutesRounded}/${part.recommendedMinutes} mnt)`}
+                ? `+${formatAudioTime(elapsedSeconds - recommendedSeconds)}`
+                : formatAudioTime(remainingSeconds)}
             </span>
-            <span className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-warning-container px-3 py-1.5 font-mono tabular-nums text-on-warning-container">
-              <Zap
-                className="h-3.5 w-3.5 fill-amber-400 text-amber-500"
-                aria-hidden="true"
-              />
-              +{part.xpReward} XP
-            </span>
-          </div>
+          </span>
+
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-warning-container px-2 py-1 font-mono text-xs font-bold tabular-nums text-on-warning-container">
+            <Zap
+              className="h-3 w-3 shrink-0 fill-amber-400 text-amber-500"
+              aria-hidden="true"
+            />
+            <span>+{part.xpReward} XP</span>
+          </span>
         </div>
 
-        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-bold text-primary">
-              Bagian {part.order} · Wajib diisi semua
-            </p>
-            <h3 className="mt-0.5 font-display text-lg font-extrabold text-on-surface sm:text-xl">
-              {part.title}
-            </h3>
-            <p className="mt-1 text-xs text-on-surface-variant">
-              Timer bagian: {part.recommendedMinutes} menit · Jika keluar
-              sebelum dikumpulkan, kamu bisa memilih simpan progres atau keluar
-              tanpa simpan.
-            </p>
-            {isN3Level && (
-              <p className="mt-1 text-[11px] font-medium text-on-surface-variant">
-                Jadwal resmi JLPT N3 ({JLPT_N3_OFFICIAL_TIMING.totalMinutes} mnt):
-                Moji-Goi {JLPT_N3_OFFICIAL_TIMING.mojiGoiMinutes} mnt · Bunpou
-                &amp; Dokkai {JLPT_N3_OFFICIAL_TIMING.bunpouDokkaiMinutes} mnt ·
-                Choukai {JLPT_N3_OFFICIAL_TIMING.choukaiMinutes} mnt.
-              </p>
-            )}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="text-on-surface-variant">
+              Terjawab{' '}
+              <span className="font-mono font-bold tabular-nums text-primary">
+                {progress.answeredChoices}/{progress.totalChoices}
+              </span>{' '}
+              soal
+            </span>
+            <span className="font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
+              {progressPercent}%
+            </span>
           </div>
-
-          <div className="shrink-0 rounded-2xl bg-surface-container px-4 py-2.5 sm:min-w-[190px]">
-            <div className="flex items-center justify-between gap-3 text-xs font-bold">
-              <span className="text-on-surface-variant">Terjawab</span>
-              <span className="font-mono tabular-nums text-primary">
-                {progress.answeredChoices}/{progress.totalChoices} Soal
-              </span>
-            </div>
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+            role="progressbar"
+            aria-valuenow={progressPercent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Progres soal ${shortPartTitle}`}
+          >
             <div
-              className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-surface-container-high"
-              role="progressbar"
-              aria-valuenow={progressPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Progres soal ${part.title}`}
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-200"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
+              className="h-full rounded-full bg-primary transition-[width] duration-200"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
+          <p className="text-xs text-on-surface-variant">
+            Keluar sebelum dikumpulkan: pilih simpan progres atau keluar tanpa simpan.
+          </p>
         </div>
-      </section>
+      </header>
 
       {!isSubmitted && (isLowTime || isOverTime) && (
         <div
@@ -1091,9 +1089,23 @@ export function TryOutFormRunner({
         <>
           <nav
             aria-label="Navigasi halaman soal"
-            className="rounded-2xl border border-outline-variant bg-surface-container-low p-2.5 shadow-xs"
+            className="no-scrollbar w-full overflow-x-auto"
           >
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+            <div
+              className={
+                pages.length === 1
+                  ? 'grid w-full grid-cols-1 gap-2'
+                  : pages.length === 2
+                    ? 'grid w-full grid-cols-2 gap-2'
+                    : pages.length === 3
+                      ? 'grid w-full grid-cols-3 gap-2'
+                      : pages.length === 4
+                        ? 'grid w-full grid-cols-4 gap-2'
+                        : pages.length === 5
+                          ? 'grid w-full grid-cols-5 gap-2'
+                          : 'flex w-max items-center gap-2'
+              }
+            >
               {pages.map((pg, idx) => {
                 const pgProgress = evaluatePartFormProgress([pg], values);
                 const isDonePage = pgProgress.isReadyToSubmit;
@@ -1107,9 +1119,12 @@ export function TryOutFormRunner({
                     type="button"
                     onClick={() => handleGoPage(idx)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`m3-tactile inline-flex min-h-[48px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold ${
+                    aria-label={`Halaman ${idx + 1}${isLockedFuture ? ' (terkunci)' : isDonePage ? ' (selesai)' : ''}`}
+                    className={`m3-tactile inline-flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-xl py-2 text-xs font-bold transition-colors ${
+                      pages.length > 5 ? 'shrink-0 px-3' : 'w-full px-1.5'
+                    } ${
                       isActive
-                        ? 'bg-primary text-on-primary shadow-xs'
+                        ? 'bg-primary text-on-primary'
                         : isDonePage
                           ? 'bg-success-container text-on-success-container hover:opacity-90'
                           : isLockedFuture
@@ -1118,20 +1133,11 @@ export function TryOutFormRunner({
                     }`}
                   >
                     {isDonePage ? (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     ) : isLockedFuture ? (
-                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     ) : null}
                     <span>Hal {idx + 1}</span>
-                    {pgProgress.totalChoices > 0 && (
-                      <span
-                        className={`font-mono text-[10px] tabular-nums ${
-                          isActive ? 'text-on-primary/90' : 'opacity-75'
-                        }`}
-                      >
-                        ({pgProgress.answeredChoices}/{pgProgress.totalChoices})
-                      </span>
-                    )}
                   </button>
                 );
               })}

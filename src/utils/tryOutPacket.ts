@@ -189,6 +189,11 @@ export const VERIFIED_TRYOUT_PACKET_IDS = [
   'n1-2',
   'n1-3',
   'n1-4',
+  'n1-12',
+  // Temporarily unpublished pending complete source verification:
+  // 'n1-15' (Paket 15 / 2017.07) and 'n1-18' (Paket 18 / 2018.12)
+  'n1-16',
+  'n1-17',
 ] as const;
 
 export function isVerifiedTryOutPacket(packetId: string): boolean {
@@ -693,6 +698,8 @@ const N1_SESSIONS: SessionSeedSpec[] = [
     yearLabel: 'Desember 2015',
     fileId: '14gz-OC_aYPH6iPVAScoFNM8f-68HzBKB',
     directAudioUrl: 'https://files.catbox.moe/8o3176.m4a',
+    dokkaiCount: 25,
+    choukaiCount: 37,
   },
   {
     id: 'n1-13',
@@ -721,6 +728,8 @@ const N1_SESSIONS: SessionSeedSpec[] = [
     yearLabel: 'Desember 2017',
     fileId: '1UEjGjKW532lioJYH_s4v1O-DUu6pb5q1',
     directAudioUrl: 'https://files.catbox.moe/afjymx.m4a',
+    dokkaiCount: 25,
+    choukaiCount: 35,
   },
   {
     id: 'n1-17',
@@ -728,6 +737,8 @@ const N1_SESSIONS: SessionSeedSpec[] = [
     yearLabel: 'Juli 2018',
     fileId: '1j4qkXniIaurqjB6AiKV_Y89_NcEuiKYV',
     directAudioUrl: 'https://files.catbox.moe/9vlon0.m4a',
+    dokkaiCount: 25,
+    choukaiCount: 35,
   },
   {
     id: 'n1-18',

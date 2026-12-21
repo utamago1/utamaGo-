@@ -4445,7 +4445,6 @@ export default function App() {
                     onResetPartForm={handleResetPartForm}
                     onTogglePacketPart={handleTogglePacketPart}
                     onReportCompleted={handleReportCompleted}
-                    onNavigateAnki={() => handleSelectTab('anki')}
                     onNavigateLearn={() => handleSelectTab('learn')}
                     beginnerProgress={beginnerProgress}
                     onStartFiveMinuteSession={() => handleStartDailyDrill(5, 0)}

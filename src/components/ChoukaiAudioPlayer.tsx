@@ -1014,30 +1014,7 @@ export function ChoukaiAudioPlayer({
     emitAudioState(currentTime, nextSpeed);
   };
 
-  const isFallbackLayer =
-    streamMode === 'drive-native' ||
-    streamMode === 'mse' ||
-    streamMode === 'blob';
 
-  const statusText =
-    streamMode === 'drive-embed'
-      ? 'Pemutar Audio Resmi · Tekan tombol Putar di bawah'
-      : isPlaying
-        ? 'Sedang diputar · Tetap berjalan saat memilih jawaban'
-        : streamMode === 'blob' &&
-            isLoading &&
-            blobProgressPct > 0 &&
-            blobProgressPct < 100
-          ? `Mengunduh audio Choukai (${blobProgressPct}%)`
-          : isLoading
-            ? isFallbackLayer
-              ? 'Memuat audio dari server cadangan'
-              : 'Memuat audio Choukai'
-            : duration <= 0
-              ? 'Siap diputar · Tekan Putar Audio'
-              : isRemoteStream
-                ? 'Audio Resmi Siap · Posisi & kecepatan tersimpan otomatis'
-                : 'Audio Terstruktur (Mondai 1–5) · Posisi & kecepatan tersimpan';
 
   return (
     <div
@@ -1187,10 +1164,10 @@ export function ChoukaiAudioPlayer({
         />
       )}
 
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
               isPlaying
                 ? 'bg-primary text-on-primary'
                 : 'bg-primary-container text-on-primary-container'
@@ -1211,14 +1188,9 @@ export function ChoukaiAudioPlayer({
               <Headphones className="h-4 w-4" aria-hidden="true" />
             )}
           </span>
-          <div className="min-w-0">
-            <p className="break-words font-display text-sm font-bold leading-snug text-on-surface">
-              {title}
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium leading-snug text-on-surface-variant">
-              {statusText}
-            </p>
-          </div>
+          <p className="min-w-0 truncate font-display text-sm font-bold text-on-surface">
+            {title}
+          </p>
         </div>
 
         {streamMode !== 'drive-embed' && (
@@ -1226,7 +1198,7 @@ export function ChoukaiAudioPlayer({
             type="button"
             onClick={handleCycleSpeed}
             aria-label={`Ubah kecepatan audio, saat ini ${playbackRate} kali`}
-            className="m3-tactile min-h-[48px] shrink-0 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 font-mono text-xs font-bold tabular-nums text-on-surface hover:bg-surface-container-high"
+            className="m3-tactile min-h-[44px] shrink-0 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 font-mono text-xs font-bold tabular-nums text-on-surface hover:bg-surface-container-high"
           >
             {playbackRate.toFixed(2).replace(/\.00$/, '.0')}x
           </button>
@@ -1282,9 +1254,9 @@ export function ChoukaiAudioPlayer({
           </div>
         </div>
       ) : (
-        <div className="mt-3.5 space-y-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="w-11 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-on-surface-variant">
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="w-11 shrink-0 font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
               {formatAudioTime(currentTime)}
             </span>
             <input
@@ -1295,59 +1267,63 @@ export function ChoukaiAudioPlayer({
               disabled={duration <= 0}
               onChange={(e) => handleSeek(Number(e.target.value))}
               aria-label="Posisi pemutaran audio Choukai"
-              className="h-2.5 w-full cursor-pointer accent-red-600 disabled:cursor-not-allowed"
+              className="h-2 w-full cursor-pointer accent-red-600 disabled:cursor-not-allowed"
             />
-            <span className="w-11 shrink-0 text-right font-mono text-[11px] font-semibold tabular-nums text-on-surface-variant">
+            <span className="w-11 shrink-0 text-right font-mono text-xs font-semibold tabular-nums text-on-surface-variant">
               {formatAudioTime(duration)}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleSeek(currentTime - 15)}
-                aria-label="Mundur 15 detik"
-                className="m3-tactile inline-flex min-h-[48px] items-center gap-1 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>-15d</span>
-              </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSeek(currentTime - 15)}
+              aria-label="Mundur 15 detik"
+              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>−15d</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={togglePlay}
-                aria-label={isPlaying ? 'Jeda audio Choukai' : 'Putar audio Choukai'}
-                className="m3-tactile inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
-              >
-                {isPlaying ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    <span>Jeda</span>
-                  </>
-                ) : isLoading ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    <span>Memuat</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                    <span>Putar Audio</span>
-                  </>
-                )}
-              </button>
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={isPlaying ? 'Jeda audio Choukai' : 'Putar audio Choukai'}
+              className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover"
+            >
+              {isPlaying ? (
+                <>
+                  <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>Jeda</span>
+                </>
+              ) : isLoading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>
+                    {streamMode === 'blob' &&
+                    blobProgressPct > 0 &&
+                    blobProgressPct < 100
+                      ? `Memuat ${blobProgressPct}%`
+                      : 'Memuat'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>Putar</span>
+                </>
+              )}
+            </button>
 
-              <button
-                type="button"
-                onClick={() => handleSeek(currentTime + 15)}
-                aria-label="Maju 15 detik"
-                className="m3-tactile inline-flex min-h-[48px] items-center gap-1 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high"
-              >
-                <span>+15d</span>
-                <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => handleSeek(currentTime + 15)}
+              aria-label="Maju 15 detik"
+              className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-outline bg-surface-container-low px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-high"
+            >
+              <span>+15d</span>
+              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}

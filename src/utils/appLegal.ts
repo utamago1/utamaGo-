@@ -1,5 +1,5 @@
 export const APP_NAME = 'UtamaGo!';
-export const APP_VERSION = 'v1.3.0';
+export const APP_VERSION = 'v1.4.0';
 export const LEGAL_EFFECTIVE_DATE_ID = '8 Desember 2026';
 export const LEGAL_EFFECTIVE_DATE_EN = 'December 8, 2026';
 export const SUPPORT_EMAIL = 'utamaryan1@gmail.com';
@@ -15,6 +15,16 @@ export interface AppChangelogRelease {
 }
 
 export const APP_CHANGELOG: readonly AppChangelogRelease[] = [
+  {
+    version: 'v1.4.0',
+    dateId: '20 Desember 2026',
+    titleId: '3 Paket Try Out JLPT N1 Baru & Tampilan Tryout Lebih Ringkas',
+    changesId: [
+      'Tambahan 3 paket Try Out JLPT N1 lengkap dengan kunci jawaban dan transkrip Choukai: Desember 2015, Desember 2017, dan Juli 2018.',
+      'Tampilan halaman Try Out dirapikan khusus layar HP: tab lebih ringkas, kartu Estimasi Skor lebih mudah dipahami pemula, pemutar audio dipusatkan di halaman kerjakan, dan navigasi halaman ujian lebih nyaman disentuh.',
+      'Pembaruan otomatis aplikasi lebih cepat mendeteksi versi terbaru saat halaman dimuat ulang.',
+    ],
+  },
   {
     version: 'v1.3.0',
     dateId: '8 Desember 2026',

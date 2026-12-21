@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -9,8 +8,8 @@ import {
   ChevronRight,
   FileDown,
   FileText,
-  Headphones,
   Lock,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -26,7 +25,6 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { vibrateError, vibrateSuccess, vibrateTap } from '../utils/haptics';
 import {
   evaluateJlptN1PacketScore,
-  JLPT_N1_OFFICIAL_TIMING,
   JLPT_N1_TOTAL_PASS_MIN,
 } from '../utils/jlptN1Scoring';
 import {
@@ -38,7 +36,6 @@ import {
 } from '../utils/jlptN2Scoring';
 import {
   evaluateJlptN3PacketScore,
-  JLPT_N3_OFFICIAL_TIMING,
   JLPT_N3_TOTAL_PASS_MIN,
 } from '../utils/jlptN3Scoring';
 import type { ComputedTryOutReport } from '../utils/jlptReport';
@@ -46,7 +43,6 @@ import type { StoredTryOutPacketState } from '../utils/storage';
 import {
   ALL_TRYOUT_PACKETS,
   evaluatePartFormProgress,
-  evaluatePartScore,
   getTryOutPacketById,
   getTryOutPacketParts,
   getTryOutPacketsByLevel,
@@ -73,13 +69,12 @@ import {
   createSampleCertificateData,
   type TryOutCertificateData,
 } from '../utils/tryOutCertificate';
-import { ChoukaiAudioPlayer } from './ChoukaiAudioPlayer';
 import { ChoukaiTranscriptPanel } from './ChoukaiTranscriptPanel';
 import { TryOutCertificateModal } from './TryOutCertificateModal';
 import { TryOutComparisonChart } from './TryOutComparisonChart';
 import { TryOutFormRunner } from './TryOutFormRunner';
 
-export type ReportTab = 'n2-official' | 'chart' | 'mini-sim' | 'sample';
+export type ReportTab = 'n2-official' | 'chart' | 'sample';
 
 interface ReportAndSimSectionProps {
   activeTab: ReportTab;
@@ -121,11 +116,34 @@ interface ReportAndSimSectionProps {
   onResetPartForm: (partId: TryOutPacketPartId) => void;
   onTogglePacketPart: (partId: TryOutPacketPartId) => void;
   onReportCompleted: (report: ComputedTryOutReport) => void;
-  onNavigateAnki: () => void;
   onNavigateLearn: () => void;
   beginnerProgress?: BeginnerProgressObject;
   onStartFiveMinuteSession?: () => void;
   learnerName?: string;
+}
+
+function getShortPartTitle(
+  level: TryOutLevelOption,
+  partId: TryOutPacketPartId,
+): string {
+  if (partId === 'choukai') return 'Choukai (Menyimak)';
+  if (level === 'N3') {
+    return partId === 'moji-bunpou'
+      ? 'Moji-Goi (Kosakata & Kanji)'
+      : 'Bunpou & Dokkai';
+  }
+  return partId === 'moji-bunpou'
+    ? 'Moji-Goi & Bunpou'
+    : 'Dokkai (Pemahaman Bacaan)';
+}
+
+function getSimpleSectionName(
+  level: TryOutLevelOption,
+  partId: TryOutPacketPartId,
+): string {
+  if (partId === 'choukai') return 'Choukai';
+  if (partId === 'dokkai') return 'Dokkai';
+  return level === 'N3' ? 'Moji-Goi + Bunpou' : 'Moji-Goi & Bunpou';
 }
 
 function getScoreBarTone(score: number): {
@@ -185,7 +203,6 @@ export function ReportAndSimSection({
   onReopenPartForm,
   onResetPartForm,
   onTogglePacketPart,
-  onNavigateAnki,
   onNavigateLearn,
   beginnerProgress,
   onStartFiveMinuteSession,
@@ -194,11 +211,6 @@ export function ReportAndSimSection({
   const { t } = useLanguage();
   const [partCompletionWarning, setPartCompletionWarning] = useState<{
     partId: TryOutPacketPartId;
-    message: string;
-  } | null>(null);
-  const [packetFeedback, setPacketFeedback] = useState<{
-    packetId: string;
-    tone: 'warning' | 'info';
     message: string;
   } | null>(null);
   const [certificateModalData, setCertificateModalData] =
@@ -251,10 +263,10 @@ export function ReportAndSimSection({
     activePacket.id,
     completedFirstPacketParts,
   );
-  const activePacketParts = useMemo(
-    () => getTryOutPacketParts(activePacket.id),
-    [activePacket.id],
-  );
+  const activePacketParts = useMemo(() => {
+    const parts = getTryOutPacketParts(activePacket.id);
+    return Array.from(new Map(parts.map((part) => [part.id, part])).values());
+  }, [activePacket.id]);
   const activePacketForms = useMemo(
     () => getCachedTryOutPacketForms(activePacket.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -461,135 +473,116 @@ export function ReportAndSimSection({
       ? activePacketParts.find((p) => p.id === activeFormPartId) ?? null
       : null;
 
+  const isTakingExam = activeTab === 'n2-official' && Boolean(activeFormPart);
+
   return (
-    <div className="w-full min-w-0 space-y-5">
-      <header className="w-full min-w-0 space-y-3">
-        <div className="flex min-w-0 flex-col justify-between gap-1 sm:flex-row sm:items-end">
-          <div className="min-w-0">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
-              {t('Try Out JLPT', 'JLPT Mock Exams')}
-            </h2>
-            <p className="mt-0.5 text-xs font-normal text-on-surface-variant sm:text-sm">
-              {t(
-                'Simulasi ujian resmi N3, N2 & N1 lengkap audio dan kunci jawaban.',
-                'Full N3, N2 & N1 exam simulations with audio and answer keys.',
-              )}
+    <div className="w-full min-w-0 space-y-5 pb-24">
+      {!isTakingExam && (
+        <header className="w-full min-w-0 space-y-3">
+          <div className="flex min-w-0 flex-col justify-between gap-1 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-extrabold tracking-tight text-on-surface sm:text-2xl">
+                {t('Try Out JLPT', 'JLPT Mock Exams')}
+              </h2>
+              <p className="mt-0.5 text-xs font-normal text-on-surface-variant sm:text-sm">
+                {t(
+                  'Simulasi ujian resmi N3, N2 & N1 lengkap audio dan kunci jawaban.',
+                  'Full N3, N2 & N1 exam simulations with audio and answer keys.',
+                )}
+              </p>
+            </div>
+
+            <p className="shrink-0 text-xs font-normal text-on-surface-variant sm:text-[13px]">
+              <span className="font-mono font-semibold tabular-nums text-on-surface">
+                {unlockedTotalCount}
+              </span>{' '}
+              {t('paket siap', 'packets ready')} ·{' '}
+              <span className="font-mono font-semibold tabular-nums text-on-surface">
+                {completedPacketsTotalCount}
+              </span>{' '}
+              {t('selesai', 'completed')}
+              {equivalentEstimate.level
+                ? ` · ${t('Setara', 'Est.')} ${equivalentEstimate.level}`
+                : ''}
             </p>
           </div>
 
-          <p className="shrink-0 text-xs font-normal text-on-surface-variant sm:text-[13px]">
-            <span className="font-mono font-semibold tabular-nums text-on-surface">
-              {unlockedTotalCount}
-            </span>{' '}
-            {t('paket siap', 'packets ready')} ·{' '}
-            <span className="font-mono font-semibold tabular-nums text-on-surface">
-              {completedPacketsTotalCount}
-            </span>{' '}
-            {t('selesai', 'completed')}
-            {equivalentEstimate.level
-              ? ` · ${t('Setara', 'Est.')} ${equivalentEstimate.level}`
-              : ''}
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label={t('Sub-menu Try Out', 'Mock Exam Tabs')}
-          className="no-scrollbar flex w-full min-w-0 gap-5 overflow-x-auto border-b border-outline-variant"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'n2-official'}
-            onClick={() => {
-              vibrateTap();
-              onTabChange('n2-official');
-            }}
-            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
-              activeTab === 'n2-official'
-                ? 'font-bold text-on-surface'
-                : 'font-medium text-on-surface-variant hover:text-on-surface'
-            }`}
+          <div
+            role="tablist"
+            aria-label={t('Sub-menu Try Out', 'Mock Exam Tabs')}
+            className="no-scrollbar flex w-full min-w-0 gap-4 overflow-x-auto border-b border-outline-variant"
           >
-            <span>{t('Paket', 'Packets')}</span>
-            {activeTab === 'n2-official' && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              />
-            )}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'n2-official'}
+              onClick={() => {
+                vibrateTap();
+                onTabChange('n2-official');
+              }}
+              className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
+                activeTab === 'n2-official'
+                  ? 'font-bold text-on-surface'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span>{t('Paket', 'Packets')}</span>
+              {activeTab === 'n2-official' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                />
+              )}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'chart'}
-            onClick={() => {
-              vibrateTap();
-              onTabChange('chart');
-            }}
-            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
-              activeTab === 'chart'
-                ? 'font-bold text-on-surface'
-                : 'font-medium text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <span>{t('Grafik & Nilai', 'Charts & Scores')}</span>
-            {activeTab === 'chart' && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              />
-            )}
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'chart'}
+              onClick={() => {
+                vibrateTap();
+                onTabChange('chart');
+              }}
+              className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
+                activeTab === 'chart'
+                  ? 'font-bold text-on-surface'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span>{t('Grafik & Nilai', 'Charts & Scores')}</span>
+              {activeTab === 'chart' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                />
+              )}
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'sample'}
-            onClick={() => {
-              vibrateTap();
-              onTabChange('sample');
-            }}
-            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
-              activeTab === 'sample'
-                ? 'font-bold text-on-surface'
-                : 'font-medium text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <span>{t('Contoh Laporan', 'Sample Report')}</span>
-            {activeTab === 'sample' && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              />
-            )}
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'mini-sim'}
-            onClick={() => {
-              vibrateTap();
-              onTabChange('mini-sim');
-            }}
-            className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
-              activeTab === 'mini-sim'
-                ? 'font-bold text-on-surface'
-                : 'font-medium text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            <span>{t('Mini Simulasi', 'Mini Simulation')}</span>
-            {activeTab === 'mini-sim' && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
-              />
-            )}
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'sample'}
+              onClick={() => {
+                vibrateTap();
+                onTabChange('sample');
+              }}
+              className={`relative min-h-[44px] shrink-0 whitespace-nowrap pb-2.5 text-sm ${
+                activeTab === 'sample'
+                  ? 'font-bold text-on-surface'
+                  : 'font-medium text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              <span>{t('Contoh Laporan', 'Sample Report')}</span>
+              {activeTab === 'sample' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary"
+                />
+              )}
+            </button>
+          </div>
+        </header>
+      )}
 
       {activeTab === 'chart' ? (
         <div className="space-y-4">
@@ -697,7 +690,6 @@ export function ReportAndSimSection({
             onSelectPacket={(packetId) => {
               if (isTryOutPacketUnlocked(packetId, completedFirstPacketParts)) {
                 const targetPacket = getTryOutPacketById(packetId);
-                setPacketFeedback(null);
                 onTabChange('n2-official');
                 onSelectedLevelChange(targetPacket.level);
                 onSelectPacket(packetId);
@@ -765,8 +757,8 @@ export function ReportAndSimSection({
           />
           )
         ) : packetOpened && isActivePacketUnlocked ? (
-          <div className="space-y-6">
-            <section className="space-y-4 border-b border-outline-variant pb-6">
+          <div className="space-y-4">
+            <section className="space-y-3 border-b border-outline-variant pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
@@ -775,261 +767,314 @@ export function ReportAndSimSection({
                     setPartCompletionWarning(null);
                     onPacketOpenedChange(false);
                   }}
-                  className="m3-tactile inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                  className="m3-tactile -ml-2 inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Daftar Paket {activePacket.level}</span>
                 </button>
 
-                <span className="font-mono text-xs font-bold text-primary">
-                  {activePacket.examCode} · {activePacket.yearLabel}
+                <span className="inline-flex items-center gap-1.5 text-xs text-on-surface-variant">
+                  <span className="rounded-md bg-primary-container px-2 py-0.5 font-semibold text-on-primary-container">
+                    Paket {activePacket.number}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activePacket.yearLabel}</span>
                 </span>
               </div>
 
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-xs font-bold text-primary">
-                    JLPT {activePacket.level} · Paket {activePacket.order}
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-extrabold text-on-surface">
-                    {activePacket.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-on-surface-variant sm:text-sm">
-                    Kumpulkan tiap bagian untuk melihat skor otomatis &amp; klaim +50 XP.
-                  </p>
-                </div>
+              <h3 className="font-display text-lg font-extrabold tracking-tight text-on-surface sm:text-xl">
+                {activePacket.title}
+              </h3>
 
-                <div className="shrink-0 sm:min-w-[180px]">
-                  <div className="flex items-center justify-between gap-4 text-xs font-bold">
-                    <span className="text-on-surface-variant">Progres</span>
-                    <span className="font-mono tabular-nums text-primary">
-                      {completedPacketParts.length}/{activePacketParts.length}{' '}
-                      Bagian
-                    </span>
-                  </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Progres</span>
+                  <span className="font-mono font-bold tabular-nums text-primary">
+                    {completedPacketParts.length}/{activePacketParts.length} bagian
+                  </span>
+                </div>
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+                  role="progressbar"
+                  aria-valuenow={packetProgressPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Progres ${activePacket.title}`}
+                >
                   <div
-                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
-                    role="progressbar"
-                    aria-valuenow={packetProgressPercent}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`Progres ${activePacket.title}`}
-                  >
-                    <div
-                      className="h-full rounded-full bg-primary transition-[width] duration-200"
-                      style={{ width: `${packetProgressPercent}%` }}
-                    />
-                  </div>
+                    className="h-full rounded-full bg-primary transition-[width] duration-200"
+                    style={{ width: `${packetProgressPercent}%` }}
+                  />
                 </div>
               </div>
             </section>
 
-            {activeJlptPacketScore && (
-              <section
-                aria-label={`Estimasi Skor JLPT ${activeJlptPacketScore.level} Paket Ini`}
-                className="space-y-4 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <p className="text-xs font-bold tracking-wide text-primary">
-                      Estimasi Skor JLPT {activeJlptPacketScore.level} · Bobot Resmi per Mondai
-                    </p>
-                    <h4 className="mt-1 font-display text-lg font-extrabold text-on-surface">
-                      {activeJlptPacketScore.summary.statusLabel}
-                    </h4>
-                    <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
-                      {activeJlptPacketScore.summary.statusDetail}
-                    </p>
-                  </div>
+            {activeJlptPacketScore && (() => {
+              const { level, passMin, summary } = activeJlptPacketScore;
+              const partKeys = ['moji-bunpou', 'dokkai', 'choukai'] as const;
+              const isPassed = summary.status === 'passed';
+              const totalPassed = summary.totalScaledScore >= passMin;
+              const failingParts = partKeys
+                .map((key) => ({
+                  key,
+                  name: getSimpleSectionName(level, key),
+                  sec: summary.parts[key],
+                }))
+                .filter((item) => !item.sec.passedCutoff);
+              const weakestPart = [...partKeys]
+                .map((key) => ({
+                  key,
+                  name: getSimpleSectionName(level, key),
+                  score: summary.parts[key].scaledScore,
+                }))
+                .sort((a, b) => a.score - b.score)[0];
 
-                  <div className="shrink-0 text-left sm:text-right">
-                    <p className="text-[11px] font-semibold text-on-surface-variant">
-                      Total Estimasi (Lulus ≥ {activeJlptPacketScore.passMin})
+              return (
+                <section
+                  aria-label={`Estimasi skor JLPT ${level}`}
+                  className="space-y-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-xs font-semibold text-on-surface-variant">
+                      Estimasi skor
                     </p>
-                    <p
-                      className={`font-mono text-2xl font-extrabold tabular-nums sm:text-3xl ${
-                        activeJlptPacketScore.summary.status === 'passed'
-                          ? 'text-success'
-                          : activeJlptPacketScore.summary.status === 'in-progress'
-                            ? 'text-on-surface'
-                            : 'text-primary'
-                      }`}
-                    >
-                      {activeJlptPacketScore.summary.submittedPartCount > 0
-                        ? activeJlptPacketScore.summary.totalScaledScore
-                        : '—'}
-                      <span className="text-sm font-bold text-on-surface-variant">
-                        /{JLPT_N2_TOTAL_MAX}
+                    {summary.isComplete && (
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                          isPassed
+                            ? 'bg-success/15 text-success'
+                            : 'bg-primary/15 text-primary'
+                        }`}
+                      >
+                        {isPassed ? 'Lulus' : 'Belum lulus'}
                       </span>
-                    </p>
+                    )}
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 gap-3 border-t border-outline-variant pt-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-outline-variant">
-                  {(['moji-bunpou', 'dokkai', 'choukai'] as const).map(
-                    (partKey, idx) => {
-                      const sec = activeJlptPacketScore.summary.parts[partKey];
+                  <p
+                    className={`font-mono text-3xl font-extrabold tabular-nums ${
+                      summary.isComplete
+                        ? isPassed
+                          ? 'text-success'
+                          : 'text-primary'
+                        : 'text-on-surface'
+                    }`}
+                  >
+                    {summary.submittedPartCount > 0
+                      ? summary.totalScaledScore
+                      : '—'}
+                    <span className="text-base font-semibold text-on-surface-variant">
+                      /{JLPT_N2_TOTAL_MAX}
+                    </span>
+                  </p>
+
+                  <div className="divide-y divide-outline-variant/70 border-t border-outline-variant pt-1">
+                    {partKeys.map((partKey) => {
+                      const sec = summary.parts[partKey];
+                      const sectionName = getSimpleSectionName(level, partKey);
+                      const isLow =
+                        summary.isComplete &&
+                        sec.scaledScore < JLPT_N2_SECTION_PASS_MIN;
                       return (
                         <div
                           key={partKey}
-                          className={idx > 0 ? 'sm:pl-4' : 'sm:pr-4'}
+                          className="flex items-center justify-between gap-2 py-2 text-xs"
                         >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-xs font-bold text-on-surface">
-                              {sec.japaneseLabel} · {sec.partLabel}
-                            </p>
-                            <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
-                              {sec.totalQuestions} soal
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-on-surface">
+                              {sectionName}
                             </span>
-                          </div>
-                          <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                            <p className="font-mono text-xl font-extrabold tabular-nums text-on-surface">
-                              {sec.isSubmitted ? sec.scaledScore : '—'}
-                              <span className="text-xs font-semibold text-on-surface-variant">
-                                /{JLPT_N2_SECTION_MAX}
-                              </span>
-                            </p>
-                            {sec.isSubmitted ? (
-                              <span
-                                className={`inline-flex items-center gap-1 text-xs font-bold ${
-                                  sec.passedCutoff
-                                    ? 'text-success'
-                                    : 'text-warning'
-                                }`}
-                              >
-                                {sec.passedCutoff ? (
-                                  <>
-                                    <CheckCircle2
-                                      className="h-3.5 w-3.5 shrink-0"
-                                      aria-hidden="true"
-                                    />
-                                    <span>≥ {JLPT_N2_SECTION_PASS_MIN}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <AlertCircle
-                                      className="h-3.5 w-3.5 shrink-0"
-                                      aria-hidden="true"
-                                    />
-                                    <span>&lt; {JLPT_N2_SECTION_PASS_MIN}</span>
-                                  </>
-                                )}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-on-surface-variant">
-                                {activeJlptPacketScore.level === 'N3' &&
-                                partKey === 'moji-bunpou'
-                                  ? submittedParts.includes('moji-bunpou') &&
-                                    !submittedParts.includes('dokkai')
-                                    ? 'Tunggu Bunpou & Dokkai'
-                                    : !submittedParts.includes('moji-bunpou') &&
-                                        submittedParts.includes('dokkai')
-                                      ? 'Tunggu Moji-Goi'
-                                      : 'Belum dikumpulkan'
-                                  : 'Belum dikumpulkan'}
+                            {isLow && (
+                              <span className="shrink-0 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                                terlalu rendah
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 font-mono text-[11px] tabular-nums text-on-surface-variant">
-                            {sec.isSubmitted
-                              ? `Poin ${sec.earnedRawPoints}/${sec.maxRawPoints} · ÷ ${sec.maxRawPoints} × 60`
-                              : `Maks ${sec.maxRawPoints} poin → ÷ ${sec.maxRawPoints} × 60`}
-                          </p>
+                          <span
+                            className={`shrink-0 font-mono text-sm font-bold tabular-nums ${
+                              isLow ? 'text-primary' : 'text-on-surface'
+                            }`}
+                          >
+                            {sec.isSubmitted ? sec.scaledScore : '—'}
+                            <span className="text-xs font-normal text-on-surface-variant">
+                              /{JLPT_N2_SECTION_MAX}
+                            </span>
+                          </span>
                         </div>
                       );
-                    },
-                  )}
-                </div>
+                    })}
+                  </div>
 
-                <div className="flex flex-col gap-3 border-t border-outline-variant pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  {activeJlptPacketScore.summary.isComplete ? (
-                    <>
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
-                          <Award
-                            className="h-4 w-4 shrink-0 text-primary"
-                            aria-hidden="true"
-                          />
-                          <span>Sertifikat Try Out UtamaGo! Siap Diunduh</span>
+                  {summary.isComplete ? (
+                    <div className="space-y-3 border-t border-outline-variant pt-3">
+                      <ul className="space-y-1.5 text-xs">
+                        <li className="flex items-center gap-2">
+                          {totalPassed ? (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-success"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <X
+                              className="h-3.5 w-3.5 shrink-0 text-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="text-on-surface">
+                            Total{' '}
+                            <span className="font-mono font-bold tabular-nums">
+                              {summary.totalScaledScore}
+                            </span>{' '}
+                            dari minimal {passMin}
+                          </span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          {failingParts.length === 0 ? (
+                            <>
+                              <Check
+                                className="h-3.5 w-3.5 shrink-0 text-success"
+                                aria-hidden="true"
+                              />
+                              <span className="text-on-surface">
+                                Semua bagian minimal {JLPT_N2_SECTION_PASS_MIN}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <X
+                                className="h-3.5 w-3.5 shrink-0 text-primary"
+                                aria-hidden="true"
+                              />
+                              <span className="text-on-surface">
+                                {failingParts
+                                  .map(
+                                    (item) =>
+                                      `${item.name} ${item.sec.scaledScore}`,
+                                  )
+                                  .join(', ')}
+                                , minimal {JLPT_N2_SECTION_PASS_MIN}
+                              </span>
+                            </>
+                          )}
+                        </li>
+                      </ul>
+
+                      {!isPassed && weakestPart && (
+                        <p className="text-xs text-on-surface-variant">
+                          Fokus latihan berikutnya:{' '}
+                          <span className="font-semibold text-on-surface">
+                            {weakestPart.name}
+                          </span>
+                          .
                         </p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-on-surface-variant">
-                          Format A4 ala laporan skor JLPT Jepang; nama lengkap bisa diatur sebelum unduh PDF/PNG.
-                        </p>
-                      </div>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => {
                           vibrateTap();
                           setCertificateModalData(
                             buildTryOutCertificateData({
-                              level: activeJlptPacketScore.level,
+                              level,
                               packetId: activePacket.id,
                               packetCode: activePacket.examCode,
                               packetTitle: activePacket.title,
                               participantName: learnerName || 'Pelajar UtamaGo!',
-                              summary: activeJlptPacketScore.summary,
+                              summary,
                             }),
                           );
                         }}
-                        className="m3-tactile inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                        className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
                       >
-                        <FileDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>Lihat &amp; Unduh Sertifikat PDF</span>
+                        <FileDown
+                          className="h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>Unduh Sertifikat PDF</span>
                       </button>
-                    </>
+                    </div>
                   ) : (
-                    <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                      <Award
-                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                    <p className="flex items-center gap-2 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
+                      <Lock
+                        className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
                         aria-hidden="true"
                       />
-                      <p className="leading-relaxed">
-                        Kumpulkan semua 3 bagian ({activeJlptPacketScore.summary.submittedPartCount}/3 selesai) untuk membuka{' '}
-                        <strong className="font-semibold text-on-surface">
-                          Sertifikat Try Out PDF ala UtamaGo!
-                        </strong>
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <details className="rounded-xl border border-outline-variant/80 bg-surface px-3.5 py-2.5 text-xs text-on-surface-variant">
-                  <summary className="cursor-pointer font-semibold text-on-surface select-none">
-                    Syarat lulus (≥ {activeJlptPacketScore.passMin}/180, min 19/bagian) &amp; rincian rumus
-                  </summary>
-                  <div className="mt-2 space-y-1.5 border-t border-outline-variant/60 pt-2 text-[11px] leading-relaxed">
-                    {activeJlptPacketScore.level === 'N1' && (
-                      <>
-                        <p className="font-semibold text-on-surface">
-                          Waktu resmi: {JLPT_N1_OFFICIAL_TIMING.totalMinutes} mnt (Bahasa &amp; Dokkai {JLPT_N1_OFFICIAL_TIMING.langAndReadingMinutes} mnt · Choukai {JLPT_N1_OFFICIAL_TIMING.choukaiMinutes} mnt)
-                        </p>
-                        <p className="font-mono">
-                          言語知識 ÷ {activeJlptPacketScore.summary.parts['moji-bunpou'].maxRawPoints} × 60 · 読解 ÷ {activeJlptPacketScore.summary.parts.dokkai.maxRawPoints} × 60 · 聴解 ÷ {activeJlptPacketScore.summary.parts.choukai.maxRawPoints} × 60
-                        </p>
-                      </>
-                    )}
-                    {activeJlptPacketScore.level === 'N3' && (
-                      <>
-                        <p className="font-semibold text-on-surface">
-                          Waktu resmi: {JLPT_N3_OFFICIAL_TIMING.totalMinutes} mnt (Moji-Goi {JLPT_N3_OFFICIAL_TIMING.mojiGoiMinutes} mnt · Bunpou &amp; Dokkai {JLPT_N3_OFFICIAL_TIMING.bunpouDokkaiMinutes} mnt · Choukai {JLPT_N3_OFFICIAL_TIMING.choukaiMinutes} mnt)
-                        </p>
-                        <p className="font-mono">
-                          言語知識 ÷ 58 × 60 · 読解 ÷ 60 × 60 · 聴解 ÷ {activeJlptPacketScore.summary.parts.choukai.maxRawPoints} × 60
-                        </p>
-                      </>
-                    )}
-                    <p>
-                      Syarat lulus JLPT {activeJlptPacketScore.level}: total minimal{' '}
-                      <strong className="font-mono text-on-surface">
-                        {activeJlptPacketScore.passMin}/180
-                      </strong>{' '}
-                      dan tiap bagian minimal{' '}
-                      <strong className="font-mono text-on-surface">19/60</strong>.
+                      <span>
+                        Selesaikan 3 bagian untuk membuka Sertifikat PDF
+                      </span>
                     </p>
+                  )}
+
+                  <div className="divide-y divide-outline-variant border-t border-outline-variant">
+                    <details className="group">
+                      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-on-surface select-none">
+                        <span>Cara membaca skor</span>
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-open:rotate-90"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="space-y-2 pb-3 text-xs leading-relaxed text-on-surface-variant">
+                        <p>
+                          Ada 3 bagian, nilai tiap bagian maksimal 60. Total
+                          maksimal 180.
+                        </p>
+                        <ul className="space-y-1 text-on-surface">
+                          <li className="flex items-center gap-1.5">
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-success"
+                              aria-hidden="true"
+                            />
+                            <span>Total minimal {passMin} dari 180</span>
+                          </li>
+                          <li className="flex items-center gap-1.5">
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-success"
+                              aria-hidden="true"
+                            />
+                            <span>Setiap bagian minimal 19 dari 60</span>
+                          </li>
+                        </ul>
+                        <div className="space-y-1">
+                          <p>40 + 30 + 30 = 100 → Lulus</p>
+                          <p>
+                            55 + 50 + 15 = 120 → Belum lulus, Choukai di bawah
+                            19
+                          </p>
+                        </div>
+                        <p>
+                          Jangan hanya mengejar total. Satu bagian yang terlalu
+                          rendah bisa membuat kamu tidak lulus.
+                        </p>
+                      </div>
+                    </details>
+
+                    <details className="group">
+                      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-on-surface select-none">
+                        <span>Lihat detail perhitungan</span>
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-on-surface-variant transition-transform group-open:rotate-90"
+                          aria-hidden="true"
+                        />
+                      </summary>
+                      <div className="space-y-1.5 pb-3 text-xs leading-relaxed text-on-surface-variant">
+                        <p className="font-semibold text-on-surface">
+                          Skor bagian = (poin benar ÷ poin maksimal) × 60
+                        </p>
+                        <p>
+                          Poin maksimal: {getSimpleSectionName(level, 'moji-bunpou')}{' '}
+                          {summary.parts['moji-bunpou'].maxRawPoints},{' '}
+                          {getSimpleSectionName(level, 'dokkai')}{' '}
+                          {summary.parts.dokkai.maxRawPoints},{' '}
+                          {getSimpleSectionName(level, 'choukai')}{' '}
+                          {summary.parts.choukai.maxRawPoints}.
+                        </p>
+                      </div>
+                    </details>
                   </div>
-                </details>
-              </section>
-            )}
+                </section>
+              );
+            })()}
 
             <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low">
               {activePacketParts.map((part) => {
@@ -1040,20 +1085,19 @@ export function ReportAndSimSection({
                   activePacketForms[part.id],
                   partValues,
                 );
-                const partScore = isSubmittedPart
-                  ? evaluatePartScore(activePacketForms[part.id], partValues)
-                  : null;
-                const jlptPartSummary =
-                  isSubmittedPart && activeJlptPacketScore
-                    ? activeJlptPacketScore.summary.parts[part.id]
-                    : null;
+                const totalChoices =
+                  partProgress.totalChoices || part.questionCount;
+                const shortTitle = getShortPartTitle(
+                  activePacket.level,
+                  part.id,
+                );
 
                 return (
-                  <article key={part.id} className="p-4 sm:p-6">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex items-start gap-4">
+                  <article key={part.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
                         <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-extrabold ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold ${
                             isCompleted
                               ? 'bg-success text-white'
                               : 'bg-primary-container text-on-primary-container'
@@ -1067,181 +1111,103 @@ export function ReportAndSimSection({
                         </span>
 
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold">
-                            <span className="text-primary">
-                              BAGIAN {part.order}
-                            </span>
-                            <span aria-hidden="true" className="text-outline">
-                              ·
-                            </span>
-                            <span className="font-mono text-on-surface-variant">
-                              {part.recommendedMinutes} mnt
-                            </span>
-                            <span aria-hidden="true" className="text-outline">
-                              ·
-                            </span>
-                            <span className="inline-flex items-center gap-1 font-mono text-warning">
-                              <Zap
-                                className="h-3.5 w-3.5 fill-amber-400 text-amber-500"
-                                aria-hidden="true"
-                              />
+                          <h4 className="font-display text-sm font-bold text-on-surface sm:text-base">
+                            {shortTitle}
+                          </h4>
+                          <p className="mt-0.5 text-xs text-on-surface-variant">
+                            {part.recommendedMinutes} mnt · {totalChoices} soal ·{' '}
+                            <span className="font-mono font-semibold text-primary">
                               +{part.xpReward} XP
                             </span>
-                            <span aria-hidden="true" className="text-outline">
-                              ·
-                            </span>
-                            <span className="font-mono tabular-nums text-on-surface-variant">
-                              {partProgress.answeredChoices}/
-                              {partProgress.totalChoices} terjawab
-                            </span>
-                            {partScore && (
-                              <>
-                                <span aria-hidden="true" className="text-outline">
-                                  ·
-                                </span>
-                                {activeJlptPacketScore?.level === 'N3' &&
-                                part.id === 'moji-bunpou' ? (
-                                  <span className="font-mono font-extrabold tabular-nums text-success">
-                                    Poin Moji-Goi {partScore.correctCount}/
-                                    {partScore.totalGradable} (
-                                    {partScore.accuracyPercent}%)
-                                  </span>
-                                ) : jlptPartSummary ? (
-                                  <span
-                                    className={`font-mono font-extrabold tabular-nums ${
-                                      jlptPartSummary.passedCutoff
-                                        ? 'text-success'
-                                        : 'text-warning'
-                                    }`}
-                                  >
-                                    {activeJlptPacketScore?.level === 'N3' &&
-                                    part.id === 'dokkai'
-                                      ? `Dokkai ${jlptPartSummary.scaledScore}/60 · Sesi ${partScore.accuracyPercent}%`
-                                      : `Skor ${activeJlptPacketScore?.level ?? 'JLPT'} ${jlptPartSummary.scaledScore}/60 (${partScore.accuracyPercent}%)`}
-                                  </span>
-                                ) : (
-                                  <span className="font-mono font-extrabold tabular-nums text-success">
-                                    Skor {partScore.accuracyPercent}%
-                                  </span>
-                                )}
-                              </>
-                            )}
-                          </div>
-
-                          <h4 className="mt-1 font-display text-base font-extrabold text-on-surface sm:text-lg">
-                            {part.title}
-                          </h4>
-                          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-                            {part.subtitle}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            vibrateTap();
-                            setPartCompletionWarning(null);
-                            onActiveFormPartChange(part.id);
-                          }}
-                          className="m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover sm:flex-none"
-                        >
-                          {part.audioSrc && (
-                            <Headphones
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>
-                            {isSubmittedPart
-                              ? 'Lihat Jawaban'
-                              : partProgress.answeredChoices > 0
-                                ? 'Lanjutkan'
-                                : 'Mulai Kerjakan'}
-                          </span>
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </button>
+                      <span className="shrink-0 font-mono text-xs font-bold tabular-nums text-on-surface-variant">
+                        {partProgress.answeredChoices}/{totalChoices}
+                      </span>
+                    </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isCompleted && !partProgress.isReadyToSubmit) {
-                              vibrateError();
-                              setPartCompletionWarning({
-                                partId: part.id,
-                                message: `Semua ${partProgress.totalRequired} isian & soal pada ${part.title} wajib diisi terlebih dahulu (${partProgress.missingRequired.length} masih kosong).`,
-                              });
-                              return;
-                            }
-                            vibrateSuccess();
-                            setPartCompletionWarning(null);
-                            onTogglePacketPart(part.id);
-                          }}
-                          aria-pressed={isCompleted}
-                          className={`m3-tactile inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-bold sm:flex-none ${
-                            isCompleted
-                              ? 'border-success/50 bg-success-container text-on-success-container hover:opacity-90'
-                              : 'border-outline text-on-surface hover:bg-surface-container'
-                          }`}
-                        >
-                          <CheckCircle2
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {isCompleted ? 'Selesai' : 'Tandai Selesai'}
-                          </span>
-                        </button>
-                      </div>
+                    <div className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          vibrateTap();
+                          setPartCompletionWarning(null);
+                          onActiveFormPartChange(part.id);
+                        }}
+                        className="m3-tactile inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
+                      >
+                        <span>
+                          {isSubmittedPart
+                            ? 'Lihat Jawaban'
+                            : partProgress.answeredChoices > 0
+                              ? 'Lanjutkan'
+                              : 'Mulai Kerjakan'}
+                        </span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isCompleted && !partProgress.isReadyToSubmit) {
+                            vibrateError();
+                            setPartCompletionWarning({
+                              partId: part.id,
+                              message: `Semua ${partProgress.totalRequired} isian & soal pada ${shortTitle} wajib diisi terlebih dahulu (${partProgress.missingRequired.length} masih kosong).`,
+                            });
+                            return;
+                          }
+                          vibrateSuccess();
+                          setPartCompletionWarning(null);
+                          onTogglePacketPart(part.id);
+                        }}
+                        aria-pressed={isCompleted}
+                        className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold ${
+                          isCompleted
+                            ? 'text-success hover:bg-surface-container'
+                            : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                        }`}
+                      >
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {isCompleted ? 'Selesai' : 'Tandai Selesai'}
+                        </span>
+                      </button>
                     </div>
 
                     {partCompletionWarning?.partId === part.id && (
                       <p
                         role="alert"
-                        className="mt-3 rounded-xl bg-primary-container px-3.5 py-2.5 text-xs font-semibold text-on-primary-container"
+                        className="rounded-xl bg-primary-container px-3 py-2 text-xs font-semibold text-on-primary-container"
                       >
                         {partCompletionWarning.message}
                       </p>
                     )}
 
-                    {part.audioSrc && part.audioFileName && (
-                      <div className="mt-4 space-y-3">
-                        <ChoukaiAudioPlayer
-                          key={part.audioSrc}
-                          src={part.audioSrc}
-                          fallbackSrc={part.fallbackAudioSrc}
-                          fileName={part.audioFileName}
-                          title={`Audio Choukai — ${activePacket.title}`}
-                          album={`${activePacket.title} — Choukai`}
-                          initialTime={choukaiAudio.currentTime}
-                          initialPlaybackRate={choukaiAudio.playbackRate}
-                          onAudioStateChange={onAudioStateChange}
+                    {part.id === 'choukai' &&
+                      (isSubmittedPart &&
+                      activePacketChoukaiTranscript.length > 0 ? (
+                        <ChoukaiTranscriptPanel
+                          packetTitle={activePacket.title}
+                          sections={activePacketChoukaiTranscript}
                         />
-                        {activePacketChoukaiTranscript.length > 0 &&
-                          (isSubmittedPart ? (
-                            <ChoukaiTranscriptPanel
-                              packetTitle={activePacket.title}
-                              sections={activePacketChoukaiTranscript}
-                            />
-                          ) : (
-                            <p className="flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-xs text-on-surface-variant">
-                              <Lock
-                                className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
-                                aria-hidden="true"
-                              />
-                              <span>
-                                Transkrip Choukai (聴力原文) akan terbuka
-                                otomatis pada halaman evaluasi setelah kamu
-                                mengumpulkan jawaban Choukai.
-                              </span>
-                            </p>
-                          ))}
-                      </div>
-                    )}
+                      ) : (
+                        <p className="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                          <Lock
+                            className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
+                            aria-hidden="true"
+                          />
+                          <span>Transkrip terbuka setelah dikumpulkan</span>
+                        </p>
+                      ))}
                   </article>
                 );
               })}
@@ -1255,7 +1221,6 @@ export function ReportAndSimSection({
                   type="button"
                   onClick={() => {
                     vibrateTap();
-                    setPacketFeedback(null);
                     onSelectedLevelChange(null);
                   }}
                   className="m3-tactile mb-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
@@ -1299,7 +1264,6 @@ export function ReportAndSimSection({
                             type="button"
                             onClick={() => {
                               vibrateTap();
-                              setPacketFeedback(null);
                               onSelectPacket(packet.id);
                               onPacketOpenedChange(true);
                             }}
@@ -1387,7 +1351,7 @@ export function ReportAndSimSection({
                   unlocked: unlockedN3Count,
                   total: TRYOUT_N3_PACKETS.length,
                   completed: completedN3Count,
-                  range: '2010–2012',
+                  range: '2010–2018',
                   questions: '101–102 soal',
                 },
                 {
@@ -1403,8 +1367,8 @@ export function ReportAndSimSection({
                   unlocked: unlockedN1Count,
                   total: TRYOUT_N1_PACKETS.length,
                   completed: completedN1Count,
-                  range: '2010–2011',
-                  questions: '106–108 soal',
+                  range: '2010–2018',
+                  questions: '105–108 soal',
                 },
               ].map((card) => (
                 <button
@@ -1412,7 +1376,6 @@ export function ReportAndSimSection({
                   type="button"
                   onClick={() => {
                     vibrateTap();
-                    setPacketFeedback(null);
                     onSelectedLevelChange(card.level);
                   }}
                   className="m3-tactile group flex w-full min-w-0 flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container-low p-5 text-left transition-colors hover:border-outline sm:p-6"
@@ -1465,7 +1428,7 @@ export function ReportAndSimSection({
             </div>
           </div>
         )
-      ) : activeTab === 'sample' ? (
+      ) : (
         <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-7">
           <div className="flex flex-col justify-between gap-4 border-b border-outline-variant pb-5 sm:flex-row sm:items-center">
             <div>
@@ -1578,53 +1541,6 @@ export function ReportAndSimSection({
             *{SAMPLE_N3_REPORT.disclaimer}
           </p>
         </div>
-      ) : (
-        <section className="rounded-2xl border border-outline-variant bg-surface-container-low p-5 sm:p-7">
-          <div className="flex items-start gap-3.5">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-container-high text-on-surface-variant">
-              <Lock className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-display text-base font-extrabold text-on-surface sm:text-lg">
-                Mini Simulasi sedang diperbarui
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-on-surface-variant sm:text-sm">
-                Sementara ini, gunakan 15 Paket Try Out JLPT N3, N2 &amp; N1 yang sudah dilengkapi audio dan kunci resmi.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              onClick={() => {
-                vibrateTap();
-                onTabChange('n2-official');
-                onSelectedLevelChange(null);
-                onPacketOpenedChange(false);
-              }}
-              className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover"
-            >
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>Buka 15 Paket Try Out Terverifikasi</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onNavigateAnki}
-              className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-outline px-4 py-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
-            >
-              <span>Latih Kosakata Anki</span>
-            </button>
-            <button
-              type="button"
-              onClick={onNavigateLearn}
-              className="m3-tactile inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-outline px-4 py-2.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
-            >
-              <span>Pelajari Materi Bunpou</span>
-            </button>
-          </div>
-        </section>
       )}
       <TryOutCertificateModal
         open={Boolean(certificateModalData)}
