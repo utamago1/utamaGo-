@@ -9,6 +9,8 @@ export interface JapaneseReadingResult {
   romaji: string;
   speechText: string;
   tipId?: string;
+  isIrregular?: boolean;
+  irregularReason?: string;
 }
 
 const DIGITS_KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const;
@@ -163,11 +165,39 @@ export function convertNumberToJapanese(
     romajiParts.push(...part.romajiParts);
   }
 
+  const irregularNotes: string[] = [];
+  const checkUnderTenThousandIrregulars = (partValue: number, hasHigherUnit: boolean) => {
+    const thou = Math.floor(partValue / 1000);
+    const hund = Math.floor((partValue % 1000) / 100);
+    if (thou === 1 && hasHigherUnit) {
+      irregularNotes.push('1.000 di tengah angka dibaca いっせん (issen)');
+    } else if (thou === 3) {
+      irregularNotes.push('3.000 mengalami rendaku: さんぜん (sanzen)');
+    } else if (thou === 8) {
+      irregularNotes.push('8.000 mengalami sokuon: はっせん (hassen)');
+    }
+    if (hund === 3) {
+      irregularNotes.push('300 mengalami rendaku: さんびゃく (sanbyaku)');
+    } else if (hund === 6) {
+      irregularNotes.push('600 berubah jadi p + っ: ろっぴゃく (roppyaku)');
+    } else if (hund === 8) {
+      irregularNotes.push('800 berubah jadi p + っ: はっぴゃく (happyaku)');
+    }
+  };
+
+  if (oku > 0) checkUnderTenThousandIrregulars(oku, false);
+  if (man > 0) checkUnderTenThousandIrregulars(man, oku > 0);
+  if (rest > 0) checkUnderTenThousandIrregulars(rest, false);
+
+  const uniqueIrregularNotes = Array.from(new Set(irregularNotes));
+  const isIrregular = uniqueIrregularNotes.length > 0;
+  const irregularReason = isIrregular ? `${uniqueIrregularNotes.join('; ')}.` : undefined;
+
   let tipId: string | undefined;
   if (oku > 0) {
     tipId = `1 oku (億) = 100 juta. ${formatIndonesianGrouping(clamped)} dibagi per 4 nol di belakang.`;
   } else if (man > 0) {
-    tipId = `Ingat pola Jepang per 4 nol: 1 man (万) = 10.000, jadi ${formatIndonesianGrouping(clamped)} dibaca ${man} man${rest > 0 ? ` + ${formatIndonesianGrouping(rest)}` : ''}.`;
+    tipId = `Ingat pola Jepang per 4 nol: 1 man (万) = 10.000, jadi ${formatIndonesianGrouping(clamped)} dibaca ${formatIndonesianGrouping(man)} man${rest > 0 ? ` + ${formatIndonesianGrouping(rest)}` : ''}.`;
   } else if (
     Math.floor((clamped % 1000) / 100) === 3 ||
     Math.floor((clamped % 1000) / 100) === 6 ||
@@ -182,12 +212,14 @@ export function convertNumberToJapanese(
   }
 
   if (asYen) {
-    const formattedYen = `¥${clamped.toLocaleString('en-US')} (${kanji}円)`;
+    const formattedYen = `¥${formatIndonesianGrouping(clamped)} (${kanji}円)`;
     return {
       japanese: formattedYen,
       kana: `${kana}えん`,
       romaji: `${romajiParts.join(' ')} en`,
       speechText: `${kana}えん`,
+      isIrregular,
+      irregularReason,
       tipId:
         tipId ??
         'Saat belanja atau menyebut gaji di Jepang, cukup tambahkan "en" (円) di akhir angka.',
@@ -195,10 +227,12 @@ export function convertNumberToJapanese(
   }
 
   return {
-    japanese: kanji,
+    japanese: `${formatIndonesianGrouping(clamped)} (${kanji})`,
     kana,
     romaji: romajiParts.join(' '),
     speechText: kana,
+    isIrregular,
+    irregularReason,
     tipId,
   };
 }
@@ -419,11 +453,26 @@ export function convertDateToJapanese(
     tips.push(`Tanggal ${d} termasuk bacaan khusus (${dayEntry.romaji}) yang wajib dihafalkan.`);
   }
 
+  const irregularReasons: string[] = [];
+  if (monthEntry.irregular) {
+    irregularReasons.push(
+      `Bulan ${m} memakai bacaan khusus (${monthEntry.kana} / ${monthEntry.romaji})`,
+    );
+  }
+  if (dayEntry.isSpecial) {
+    irregularReasons.push(
+      `Tanggal ${d} memakai bacaan khusus (${dayEntry.kana} / ${dayEntry.romaji})`,
+    );
+  }
+
   return {
     japanese: `${m}月${d}日`,
     kana: `${monthEntry.kana} ${dayEntry.kana}`,
     romaji: `${monthEntry.romaji} ${dayEntry.romaji}`,
     speechText: `${monthEntry.kana}${dayEntry.kana}`,
+    isIrregular: irregularReasons.length > 0,
+    irregularReason:
+      irregularReasons.length > 0 ? `${irregularReasons.join('; ')}.` : undefined,
     tipId:
       tips.join(' ') ||
       'Selain tanggal 1–10, 14, 19, 20, 24, dan 29, cukup tambahkan "-nichi" di akhir angka.',

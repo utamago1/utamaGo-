@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
-  Briefcase,
   Check,
   ChevronDown,
   ChevronRight,
@@ -204,7 +203,6 @@ export function HomeScreen({
   onOpenWritingStudio,
   onOpenChallenges,
   onCloseChallenges,
-  onOpenWorkInterview,
   onCloseWorkInterview,
   onOpenNumberHelper,
   onCloseNumberHelper,
@@ -983,39 +981,6 @@ export function HomeScreen({
               />
             </button>
 
-            {onOpenWorkInterview && (
-              <button
-                type="button"
-                onClick={() => {
-                  vibrateTap();
-                  onOpenWorkInterview();
-                }}
-                className="m3-tactile group flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-container-low sm:px-5"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <Briefcase
-                    className="h-4 w-4 shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-display text-sm font-semibold text-on-surface group-hover:text-primary">
-                      {t('Bahasa Kerja & Wawancara', 'Japan Work & Interview')}
-                    </p>
-                    <p className="truncate text-xs font-normal text-on-surface-variant">
-                      {t(
-                        'Perkenalan · Mensetsu · Tempat Kerja · CV & KK',
-                        'Intro · Interview Q&A · Workplace · CV & KK',
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-on-surface-variant group-hover:text-primary"
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-
             {onOpenNumberHelper && (
               <button
                 type="button"
@@ -1036,8 +1001,8 @@ export function HomeScreen({
                     </p>
                     <p className="truncate text-xs font-normal text-on-surface-variant">
                       {t(
-                        'Konverter harga ¥, jam, tanggal + suara',
-                        'Convert ¥ prices, times & dates with audio',
+                        'Konverter ¥, persen, pecahan, era, counter + suara',
+                        'Convert ¥, percent, fractions, eras & counters + audio',
                       )}
                     </p>
                   </div>
