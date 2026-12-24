@@ -905,3 +905,26 @@ select:focus-visible {
   opacity: 0.08;
 }
 
+/* Global background scroll lock when any blocking modal/popup is open */
+html.utamago-modal-open,
+body.utamago-modal-open {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+body.utamago-modal-open {
+  padding-right: var(--utamago-scrollbar-comp, 0px);
+}
+
+[role="dialog"][aria-modal="true"],
+[role="alertdialog"][aria-modal="true"],
+[data-scroll-lock="true"] {
+  overscroll-behavior: contain;
+}
+
+[role="dialog"][aria-modal="true"] *,
+[role="alertdialog"][aria-modal="true"] *,
+[data-scroll-lock="true"] * {
+  overscroll-behavior: contain;
+}
+

@@ -1776,6 +1776,7 @@ export function ChallengeRunnerModal({
             <div
               role="status"
               aria-live="assertive"
+              data-scroll-lock="true"
               onClick={handleAdvance}
               className="fixed inset-0 z-[60] flex cursor-pointer items-center justify-center bg-black/45 p-4"
             >

@@ -88,6 +88,7 @@ import {
   resolveDocumentTitle,
   type AppUrlRoute,
 } from './utils/urlRouting';
+import { useGlobalModalScrollLock } from './hooks/useGlobalModalScrollLock';
 import {
   analyzeJlptWeaknessesCore,
   type WeaknessActionTarget,
@@ -489,6 +490,7 @@ function resolveInitialInstantProfile(
 
 export default function App() {
   useGlobalModalFocusTrap();
+  useGlobalModalScrollLock();
   const { themeMode, isDark, setThemeMode, toggleDarkLight } = useThemeMode();
   const autostartMode = useMemo(() => isAutostartMode(), []);
 

@@ -72,15 +72,6 @@ export function ReadingVocabDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selected, onClose]);
 
-  useEffect(() => {
-    if (!selected || typeof document === 'undefined') return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [selected]);
-
   if (!selected) return null;
 
   const { entry, contextSentence } = selected;

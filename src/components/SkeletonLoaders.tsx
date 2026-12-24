@@ -80,6 +80,7 @@ export function ModalLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
+      data-scroll-lock="true"
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40"
     >
       <div className="flex items-center gap-3 rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface shadow-lg">
